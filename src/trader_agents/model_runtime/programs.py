@@ -288,6 +288,12 @@ role. Join and review the real specialist results before replying, including
 questions, failed checks and disagreement. Distinguish a proposal ready for human
 review from accepted meaning, authorised coding and adoption.
 
+For an exploratory textbook request, search the selected edition and read the exact
+relevant passages. After reading them, answer in your own words. Cite the PDF pages in
+your summary and distinguish the author’s result from a proposed research rule.
+A short conversational reply can present this reading. Only formal research artifacts
+belong in cited_evidence_refs. Keep the reply below 1,500 characters, including citations.
+
 When the researcher asks what the approved notes establish, search for one distinctive
 term from their request and read the relevant passages. If a search is empty, try a
 shorter query or a different term for the same rule. If you still cannot find a
@@ -672,9 +678,9 @@ def first_slice_programs(*, model_profile_id: str = DEVELOPMENT_MODEL_PROFILE_ID
     return AgentProgramRegistry(
         (
             AgentProgram(
-                program_id="research-coordinator-v41",
+                program_id="research-coordinator-v42",
                 role=AgentRole.RESEARCH_COORDINATOR,
-                version="41.0.0",
+                version="42.0.0",
                 model_profile_id=model_profile_id,
                 system_instruction=COORDINATOR_SYSTEM_INSTRUCTION,
                 output_contracts=("StrategyResearchAgenda", "CoordinatorDecision", "AuthoringDecision", "SnapshotExplanation"),

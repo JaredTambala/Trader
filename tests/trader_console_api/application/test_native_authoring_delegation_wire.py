@@ -454,7 +454,8 @@ def test_console_answer_retries_only_malformed_choice_then_runs_real_methods(
 
 
 
-def test_public_answer_completes_one_conversation_turn_without_a_delegation(authoring_host):
+@pytest.mark.parametrize("content_blocks", [False, True], ids=["plain-text", "text-block"])
+def test_public_answer_completes_one_conversation_turn_without_a_delegation(authoring_host, content_blocks):
     """Only public assistant content reaches the saved turn when the model chooses to answer."""
     host, _ = authoring_host
     profile = development_model_profiles().get(HY4_FLASH_EVALUATION_MODEL_PROFILE_ID)
@@ -467,7 +468,8 @@ def test_public_answer_completes_one_conversation_turn_without_a_delegation(auth
     def provider_reply(request):
         payload = _completion(profile.model, 1, "unused", {}).json()
         payload["choices"] = [{"index": 0, "finish_reason": "stop", "message": {
-            "role": "assistant", "content": answer, "reasoning": "private provider detail"}}]
+            "role": "assistant", "content": [{"type": "text", "text": answer}] if content_blocks else answer,
+            "reasoning": "private provider detail"}}]
         return httpx.Response(200, json=payload)
 
     async def exercise():

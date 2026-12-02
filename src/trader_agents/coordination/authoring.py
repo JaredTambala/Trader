@@ -340,6 +340,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 passages.clear()
                 if command.tool_name == "research_get_component_evidence" and result.observation.ok:
                     passages.extend({"source_id": item["source_id"], "chunk_id": item["chunk_id"],
+                                     "source_title": item.get("source_title"), "page": item.get("locator", {}).get("page"),
                                      "excerpt": item["excerpt"]}
                                     for item in result.observation.summary.get("chunks", ()))
                 safe = checkpoint_safe_observation(result.observation)
@@ -831,9 +832,21 @@ def _specialist_rejection(state: Mapping[str, Any], lifecycle: AuthoringCheckpoi
 
 
 def _can_reply(current: AuthoringCheckpoint, state: dict) -> bool:
-    return (not state["delegations"] and not state["specialist_returns"]
-            and not current.verification_issue and not current.observations
-            and current.invocation.intent.value in {"propose", "revise"})
+    if (state["delegations"] or state["specialist_returns"] or current.verification_issue
+            or current.invocation.intent.value not in {"propose", "revise"}):
+        return False
+    if not current.observations:
+        return True
+    reading_tools = {"research_get_conversation", "research_get_conversation_history",
+                     "research_search_component_evidence", "research_get_component_evidence"}
+    if any(item.tool_name not in reading_tools for item in current.observations):
+        return False
+    return any(
+        chunk.get("exploratory_book") is True and chunk.get("hash_verified") is True
+        and chunk.get("locator", {}).get("page")
+        for item in current.observations if item.tool_name == "research_get_component_evidence" and item.ok
+        for chunk in item.summary.get("chunks", ())
+    )
 
 
 def _validate_decision(decision, lifecycle, state):

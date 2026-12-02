@@ -32,6 +32,10 @@ reused-task messages are fixed reviewed explanations; arbitrary exception text r
 
 ## Mission and exclusive decisions
 
+When the researcher asks about a selected textbook, the Coordinator can search the pinned edition and open
+an exact page before answering. It explains what the authors observed and which choices a proposed signal
+would add. The reading supplies discussion evidence. Meaning acceptance and coding authorization belong to the researcher.
+
 When the researcher has authorized a component build, the Supervisor sees the delegation tool and Engineering role alongside its own current reads. It can send the accepted work directly to Engineering, which receives its brief and check grant from Trader.
 
 When Methods returns a formally checked proposal after an earlier failure, the Supervisor explains both outcomes.

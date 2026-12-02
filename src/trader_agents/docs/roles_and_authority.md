@@ -122,6 +122,11 @@ Suppose a researcher wants to build a signal using a rule from their approved co
 
 The implemented read authority covers these two tools. The [Supervisor design](../../../plans/agent_designs/research_coordinator.md#knowledge-investigation-and-definition-review) also describes broader bounded knowledge investigation and optional deep research by a knowledge worker. Such a worker would return evidence for review. Neither a generic dossier publication nor that optional worker is a prerequisite for the two current reads. See the [specialist guide](specialists.md#quantitative-methods-agent) for how Methods checks mixed provenance.
 
+In a textbook discussion the Coordinator can search the investigation’s selected edition, open relevant
+passages and answer with their PDF pages. Its working context contains a bounded excerpt. The saved tool
+observation retains the passage identity and locator. The researcher can then compare the author’s finding
+with the proposed signal before asking Methods to formalize it.
+
 ### Scoped component MCP authority
 
 The component authoring MCP boundary checks actual Governance keys `research_coordinator`, `quant_methods_agent`

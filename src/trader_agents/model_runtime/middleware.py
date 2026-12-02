@@ -543,11 +543,15 @@ class ResearchAgentMiddleware(AgentMiddleware[ResearchAgentState]):
         if (self.lifecycle.public_reply and self._final_schema is not None
                 and self.profile.response_strategy == "tool_strategy_auto" and not ai.invalid_tool_calls
                 and response.structured_response is None and not ai.tool_calls):
-            if isinstance(ai.content, str):
-                final = self.lifecycle.public_reply(ai.content, role_state)
-                if final is not None:
-                    self.lifecycle.validate_final(final, role_state)
-                    return _model_update(settled, final=final)
+            public_text = str(ai.text).strip()
+            final = self.lifecycle.public_reply(public_text, role_state)
+            if final is not None:
+                self.lifecycle.validate_final(final, role_state)
+                return _model_update(settled, final=final)
+            if len(public_text) > 1500:
+                raise _NativeToolSchemaError(
+                    "The public answer exceeds 1,500 characters. Give the essential finding, citation and "
+                    "next question in a shorter answer. Do not repeat tool calls.", structural=True)
             raise _NativeToolSchemaError(
                 f"Plain text was returned without a tool choice. Call {self._final_schema.__name__} "
                 "to deliver a public answer, or select one currently offered tool for research work.",
