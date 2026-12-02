@@ -10,7 +10,7 @@ import { CheckEvidence } from "./check-evidence";
 import { InvestigationEditor } from "./investigation-editor";
 import { ConversationPane } from "./conversation-pane";
 import { useResearchWorkspace } from "./use-research-workspace";
-import { sameReference, type DefinitionDetail, type Working } from "./client";
+import { engineeringStartKey, loadConversation, loadWorking, sameReference, type DefinitionDetail, type Working } from "./client";
 import styles from "./research-authoring.module.css";
 
 export type DefinitionWorkspaceContext = {
@@ -29,6 +29,7 @@ type Props = {
 
 function Workspace({ kind, title, renderDefinition }: Props) {
   const state = useResearchWorkspace();
+  const [startError, setStartError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const detail = state.detail ?? null;
   const working = state.working ?? null;
@@ -43,6 +44,31 @@ function Workspace({ kind, title, renderDefinition }: Props) {
     if (!saved) throw new Error("The definition has not been confirmed saved. Review the workspace message before retrying.");
     setEditingId(null);
   }
+  async function startEngineering(): Promise<boolean> {
+    if (!detail || !state.conversation) return false;
+    setStartError(null);
+    try {
+      const [current, conversation] = await Promise.all([
+        loadWorking(detail.item.lineage_root_id), loadConversation(state.conversation.conversation_id),
+      ]);
+      if (!current?.authorization_receipt_id || !sameReference(current.definition_ref, detail.item.definition_ref)) {
+        setStartError("The selected revision or permission changed. Refresh and review it before starting Engineering.");
+        return false;
+      }
+      const operationKey = await engineeringStartKey(conversation, current);
+      if (!operationKey) return true;
+      const started = await state.run({ kind: "conversation", conversationId: conversation.conversation_id, body: {
+        operation_key: operationKey, expected_revision: conversation.revision,
+        intent: "execute", text: "Have Strategy Engineering implement this exact accepted numerical signal in the local workspace and run its independent checks.",
+        context: { selected_ref: detail.item.definition_ref, evidence_refs: [] },
+      } });
+      if (!started) setStartError("Permission is saved. Check the conversation and retry the Engineering start if it was not queued.");
+      return started;
+    } catch {
+      setStartError("The Engineering start could not be confirmed. Refresh this investigation to inspect its activity and retry.");
+      return false;
+    }
+  }
   const selection = {
     ...(state.conversation ? { conversation: { conversationId: state.conversation.conversation_id, title: "Research conversation" } } : {}),
     ...(detail ? { definition: { definitionId: detail.item.definition_id, name: detail.item.name, kind: detail.item.kind } } : {}),
@@ -51,16 +77,19 @@ function Workspace({ kind, title, renderDefinition }: Props) {
     actions={<Link className={styles.libraryLink} href={workspaceHref("library", state.context)}>Open Library</Link>}
     conversation={<ConversationPane input={state.composer} key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null} selection={detail?.item.definition_ref ?? null} busy={disabled} refresh={state.refresh} run={state.run} reviewDefinition={definitionId => { setEditingId(null); state.navigate({ definitionId }); }} />}>
     <div className={styles.surface}>
+      {startError && <p role="alert">{startError}</p>}
       {state.error && <div role="alert" className={styles.error}><p>{state.error}</p><WorkbenchButton disabled={state.busy} onClick={state.refresh}>Refresh saved state</WorkbenchButton></div>}
       {state.pending && !state.busy && <div className={styles.recovery} role="status"><p>A saved command needs its original receipt. Retrying uses the same request.</p><WorkbenchButton variant="primary" onClick={() => void state.run(state.pending!, true)}>Retry saved command</WorkbenchButton></div>}
       {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
       {!state.loaded && !state.error && <p role="status">Opening research…</p>}
       {state.loaded && !matchingKind && <p>This definition belongs to {detail!.item.kind === "allocation" ? "capital allocation" : "signal research"}. <Link href={workspaceHref(detail!.item.kind === "allocation" ? "allocation" : "signals", state.context)}>Open its workspace</Link>.</p>}
-      {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null}>
+      {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null} numericalRevision={detail?.independent_numerical_cases ? detail.item.definition_id : undefined}
+        engineeringAuthorized={Boolean(detail && sameReference(detail.item.definition_ref, working?.definition_ref) && working?.authorization_receipt_id)}
+        resumeEngineering={working?.authorization_receipt_id && !working.latest_attempt && !state.conversation?.active_attempt && <WorkbenchButton disabled={disabled} onClick={() => void startEngineering()}>Start authorized Engineering</WorkbenchButton>}
+        review={detail && !editing && <ComponentReview key={detail.item.definition_id} detail={detail} working={working} busy={disabled} run={state.run} startEngineering={state.conversation ? startEngineering : undefined} edit={renderDefinition ? () => setEditingId(detail.item.definition_id) : undefined} evidence={<CheckEvidence detail={detail} />} />}>
         {renderDefinition ? renderDefinition({ detail, working, editing, busy: disabled, saveDefinition, cancelEdit: () => setEditingId(null) })
           : detail ? <section className={styles.meaning}><h2>{detail.item.name}</h2><p>{detail.item.purpose}</p></section>
           : <section className={styles.start}><h2>Start with a research idea</h2><p>Use the conversation to develop {kind === "signal" ? "a signal" : "an allocation method"}. Review the proposed definition here before authorizing its implementation.</p></section>}
-        {detail && !editing && <ComponentReview key={detail.item.definition_id} detail={detail} working={working} busy={disabled} run={state.run} edit={renderDefinition ? () => setEditingId(detail.item.definition_id) : undefined} evidence={<CheckEvidence detail={detail} />} />}
       </InvestigationEditor>}
     </div>
   </AuthoringWorkspaceFrame>;

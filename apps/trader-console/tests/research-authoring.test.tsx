@@ -8,7 +8,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ComponentReview } from "../src/features/research-authoring/component-review";
 import { ConversationPane } from "../src/features/research-authoring/conversation-pane";
-import { loadHistory, type Conversation, type DefinitionDetail, type ExactReference, type History, type Working } from "../src/features/research-authoring/client";
+import { client } from "../src/features/connection/client";
+import { engineeringStartKey, loadHistory, type Conversation, type DefinitionDetail, type ExactReference, type History, type Working } from "../src/features/research-authoring/client";
 import { loadLibrary, type LibraryPage } from "../src/features/component-library/client";
 import { recoveryKey, restoreCommand, retainCommand } from "../src/features/research-authoring/recovery";
 
@@ -19,7 +20,7 @@ const definition = pin("component_definition", "component_one");
 const formal = pin("component_formal_report", "formal_one");
 const implementation = pin("implementation_version", "implementation_one");
 const report = pin("implementation_validation_report", "validation_one");
-const detail: DefinitionDetail = { definition: { name: "Composite momentum" }, formal_blockers: [], technical_blockers: [], item: {
+const detail: DefinitionDetail = { definition: { name: "Composite momentum" }, formal_blockers: [], independent_numerical_cases: false, technical_blockers: [], item: {
   definition_id: "component_one", lineage_root_id: "component_one", definition_ref: definition,
   name: "Composite momentum", purpose: "Combine sector momentum and reversal", kind: "composite", created_at: "2026-11-15T10:00:00Z",
   formal: "passed", formal_report_ref: formal, technical: "unchecked", human: "undecided", has_successor: false, scientific_status: "unassessed",
@@ -62,6 +63,51 @@ describe("Shared exact component review", () => {
     run.mockResolvedValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Authorize checks" }));
     expect(run.mock.calls[0]![0].body.budget).toEqual({ max_attempts: 2, max_wall_time_seconds: 120 });
+  });
+
+  it("starts Engineering only after the grant is saved for the accepted numerical revision", async () => {
+    const numerical = { ...detail, independent_numerical_cases: true, definition: { operation: "numerical_signal_v1" } };
+    const run = vi.fn().mockResolvedValue(true);
+    const start = vi.fn().mockResolvedValue(true);
+    const view = render(<ComponentReview detail={numerical} working={working} busy={false} run={run} startEngineering={start} />);
+    const note = () => fireEvent.change(screen.getByLabelText("Decision note"), { target: { value: "Use the selected turnover definition." } });
+    note();
+    fireEvent.click(screen.getByRole("button", { name: "Accept meaning" }));
+    expect(run.mock.calls[0]![0].body).toMatchObject({ action: "accept_meaning", definition_ref: definition, formal_report_ref: formal });
+    await waitFor(() => expect(screen.getByLabelText("Decision note")).toHaveValue(""));
+    expect(start).not.toHaveBeenCalled();
+    view.rerender(<ComponentReview detail={numerical} working={{ ...working, revision: 3, meaning_receipt_id: "meaning" }} busy={false} run={run} startEngineering={start} />);
+    run.mockResolvedValueOnce(false);
+    expect(screen.getByLabelText("Coding authorization note")).toHaveValue("Implement the accepted Composite momentum revision and run its independent checks.");
+    const authorize = screen.getByRole("button", { name: "Authorize Engineering and start" });
+    expect(authorize).toBeEnabled();
+    fireEvent.click(authorize);
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(2));
+    expect(start).not.toHaveBeenCalled();
+    fireEvent.click(authorize);
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    expect(run.mock.calls[2]![0].body).toMatchObject({ action: "authorize_work", definition_ref: definition, expected_revision: 3, rationale: "Implement the accepted Composite momentum revision and run its independent checks.", budget: { max_attempts: 2, max_wall_time_seconds: 120 } });
+  });
+
+  it("retries a failed pre-check turn once per predecessor and respects a pending dispatch", async () => {
+    const granted = { ...working, authorization_receipt_id: "grant" };
+    const base = "implement-grant";
+    const prior = { ...history.items[0]!, attempt_status: "failed" as const,
+      turn: { ...history.items[0]!.turn, intent: "execute" as const, operation_key: base } };
+    const retry = base + "-retry-" + prior.turn.turn_id;
+    const get = vi.spyOn(client, "GET");
+    try {
+      const reply = (items: History["items"]) => ({ data: { items, next_after_sequence: null }, response: new Response() });
+      get.mockResolvedValue(reply([prior]));
+      expect(await engineeringStartKey(conversation, granted)).toBe(retry);
+      expect(await engineeringStartKey(conversation, granted)).toBe(retry);
+      get.mockResolvedValue(reply([prior, { ...prior, attempt_status: null, turn: { ...prior.turn, sequence: 2, turn_id: "retry", operation_key: retry } }]));
+      expect(await engineeringStartKey(conversation, granted)).toBeNull();
+      get.mockResolvedValue(reply([{ ...prior, attempt_status: "succeeded" }]));
+      expect(await engineeringStartKey(conversation, granted)).toBeNull();
+    } finally {
+      get.mockRestore();
+    }
   });
 
   it("joins adoption and rejection to the actual checked implementation rather than only a green status", () => {

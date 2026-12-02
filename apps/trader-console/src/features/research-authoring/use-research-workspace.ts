@@ -72,6 +72,8 @@ export function useResearchWorkspace() {
   });
 
   function navigate(selection: { definitionId?: string; conversationId?: string }) {
+    if ((selection.definitionId ?? context.definitionId) === context.definitionId &&
+        (selection.conversationId ?? context.conversationId) === context.conversationId) return;
     router.replace(`${pathname}${contextSearch({ ...context, ...selection })}`, { scroll: false });
   }
 

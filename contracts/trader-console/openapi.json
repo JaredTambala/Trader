@@ -4451,6 +4451,11 @@
             "title": "Formal Blockers",
             "type": "array"
           },
+          "independent_numerical_cases": {
+            "default": false,
+            "title": "Independent Numerical Cases",
+            "type": "boolean"
+          },
           "item": {
             "$ref": "#/components/schemas/ComponentLibraryItem"
           },
@@ -5100,6 +5105,16 @@
         "additionalProperties": false,
         "description": "Public turn with server-derived dispatch and question disposition across all pages.",
         "properties": {
+          "attempt_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttemptStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "dispatch": {
             "anyOf": [
               {

@@ -419,6 +419,8 @@ def _runtime_owned_fields(tool_name: str, context: PolicyContext) -> frozenset[s
         "data_ensure_loaded": {"requested_by", "actor", "operation_id"},
         "research_compare_implementation": {"build_contract", "component_pins"},
     }.get(tool_name, set())
+    if tool_name == "coding_write_candidate_file" and context.runtime_state.get("numerical_assignment"):
+        fields.add("workspace_id")
     if tool_name in _STRATEGY_ATTRIBUTED_MUTATIONS:
         fields = {"requested_by", "actor"}
     if tool_name == "research_submit_python_revision" and isinstance(context.build_contract, ComponentEngineeringRequest):
@@ -705,6 +707,12 @@ def _bind_runtime_operation(
     """
     bound_arguments = dict(proposal.arguments)
     changed = False
+    if proposal.tool_name == "coding_write_candidate_file" and context.runtime_state.get("numerical_assignment"):
+        workspace_id = context.runtime_state.get("workspace_id")
+        if not workspace_id or context.runtime_state.get("workspace_destroyed"):
+            raise PolicyViolation("component_workspace_required", "A current authorized workspace is required to write source.")
+        bound_arguments["workspace_id"] = workspace_id
+        changed = True
     if (proposal.tool_name == "coding_create_workspace"
             and isinstance(context.build_contract, ComponentEngineeringRequest)):
         if {"attempt_id", "build_contract_id", "candidate_revision"}.intersection(bound_arguments):

@@ -71,6 +71,8 @@ The system-level and preceding specialist reviews establish these starting const
 - The agent has no broker, paper/live execution, infrastructure, unrestricted network, dependency-install, or
   production credential authority.
 
+A checked numerical assignment identifies its selected formula, named inputs and complete output contract in the accepted brief. Engineering writes the candidate into the investigation’s revision directory. The researcher can replay the independent cases on those files while the managed check retains its own report.
+
 ## Mission and exclusive decisions
 
 Produce the smallest admissible, inspectable strategy or risk candidate that faithfully implements an accepted build
@@ -780,8 +782,7 @@ no alternate executor and no model-writable approval tool.
 
 The investigation-to-construction handoff is explicit in Engineering-v22 and the `choose_build` tool description.
 The model sees that coding tools are unavailable during investigation, and chooses reuse, adapt or author using
-actual catalogue observations. The host does not select authorship on the model's behalf; phase and authority guards
-still control which tools appear next. Empty unfiltered catalogue evidence is sufficient to move to authorship,
+actual catalogue observations. For a numerical signal with an independently checked interface, a completed catalogue comparison can return `adapt_or_author`. In that case the host records `author` through the existing build transition and opens the revision workspace. Engineering still writes the source and decides when to submit it. Reuse and human-review dispositions retain their own paths. Empty unfiltered catalogue evidence is sufficient to move to authorship,
 without inventing a tool name or repeating discovery.
 
 

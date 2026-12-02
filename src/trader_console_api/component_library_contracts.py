@@ -81,6 +81,7 @@ class ComponentLibraryDetail(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     item: ComponentLibraryItem
     definition: dict[str, Any]
+    independent_numerical_cases: bool = False
     numerical_examples: dict[str, list[NumericalExampleResult]] = Field(default_factory=dict)
     formal_blockers: tuple[str, ...]
     technical_blockers: tuple[str, ...]

@@ -23,7 +23,7 @@ function example(profile: Profile, name: string): BehaviorCase {
 }
 function context(profile: Profile): DefinitionWorkspaceContext {
   const definition = frozen.components[profile].definition;
-  return { detail: { definition, formal_blockers: [], technical_blockers: [], item: {
+  return { detail: { definition, formal_blockers: [], independent_numerical_cases: false, technical_blockers: [], item: {
     definition_id: definition.definition_id, lineage_root_id: definition.definition_id,
     definition_ref: { artifact_type: "component_definition", uri: `research://postgres/component_definition/${definition.definition_id}`, path: null, metadata: { payload_sha256: "a".repeat(64) } },
     name: definition.name, purpose: definition.purpose, kind: definition.kind as "signal" | "composite" | "allocation",

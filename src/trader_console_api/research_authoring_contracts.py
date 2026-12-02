@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer
 from trader_research.foundation import ArtifactReference
 from trader_research.governance import AuthoringReservation, ComponentDecisionReceipt
 from trader_research.governance.agentic import (
-    ConversationAttempt, ConversationContext, PublicSnapshot, PublicTurn, TurnDispatch, TurnReceipt,
+    AttemptStatus, ConversationAttempt, ConversationContext, PublicSnapshot, PublicTurn, TurnDispatch, TurnReceipt,
 )
 
 
@@ -137,6 +137,7 @@ class ConversationHistoryItem(_Closed):
 
     turn: PublicTurn
     dispatch: TurnDispatch | None
+    attempt_status: AttemptStatus | None = None
     question_status: Literal["open", "answered", "stale"] | None
 
 

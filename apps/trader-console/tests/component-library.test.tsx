@@ -24,7 +24,7 @@ describe("Component Library", () => {
     vi.clearAllMocks();
     window.history.replaceState(null, "", "/library");
     vi.mocked(loadLibrary).mockResolvedValue({ items: [item], next_cursor: "exact-snapshot-cursor" });
-    vi.mocked(loadDefinition).mockResolvedValue({ item, definition: {}, formal_blockers: [], technical_blockers: ["Full output differs from the expected cash amount."] });
+    vi.mocked(loadDefinition).mockResolvedValue({ item, definition: {}, formal_blockers: [], independent_numerical_cases: false, technical_blockers: ["Full output differs from the expected cash amount."] });
   });
 
   it("sends typed server filters without accepting ambiguous or invented status values", () => {

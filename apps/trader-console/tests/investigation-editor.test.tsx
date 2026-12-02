@@ -28,6 +28,16 @@ describe("investigation editor", () => {
     expect(screen.queryByTitle("Investigation code workspace")).toBeNull();
   });
 
+  it("shows the replay command for the selected numerical revision", () => {
+    window.history.replaceState(null, "", "/signals?conversation_id=pilot&definition_id=component_turnover&view=code");
+    const view = render(<InvestigationEditor conversation={bound} numericalRevision="component_turnover" review={<button>Authorize Engineering</button>}>Definition</InvestigationEditor>);
+    expect(screen.getByRole("button", { name: "Authorize Engineering" })).toBeVisible();
+    expect(screen.queryByText(/rerun\.py/)).toBeNull();
+    view.rerender(<InvestigationEditor conversation={bound} numericalRevision="component_turnover" engineeringAuthorized>Definition</InvestigationEditor>);
+    expect(screen.getByText("python /workspace/authored/component_turnover/rerun.py")).toBeVisible();
+    expect(screen.getByText("authored/component_turnover/")).toBeVisible();
+  });
+
   it("opens a direct link and explains an unbound selection without exposing the prior editor", () => {
     window.history.replaceState(null, "", "/allocation?conversation_id=pilot&view=code");
     const view = render(<InvestigationEditor conversation={bound}>First</InvestigationEditor>);

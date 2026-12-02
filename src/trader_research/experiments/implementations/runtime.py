@@ -230,7 +230,8 @@ def instantiate_component(implementation: ImplementationVersion, *, parameters: 
     Raises:
         ValueError: The kind/profile or static source policy is unsupported.
     """
-    from .isolation.adapters import ManagedAllocationPolicy, ManagedCompositeSignal, ManagedSessionSignal
+    from .isolation.adapters import ManagedAllocationPolicy, ManagedCompositeSignal, ManagedNumericalSignal, ManagedSessionSignal
+    from trader_research.methodology.numerical_conformance import VALIDATOR as NAMED_VALIDATOR
     from .isolation.process import ManagedProcess
 
     implementation = ImplementationVersion.from_dict(implementation.to_dict())
@@ -242,7 +243,9 @@ def instantiate_component(implementation: ImplementationVersion, *, parameters: 
     if blockers:
         raise ValueError("Managed component source blocked: " + "; ".join(blockers))
     worker = ManagedProcess(implementation.to_dict(), {"parameters": dict(parameters)}, deadline=deadline)
-    proxy = {"signal": ManagedSessionSignal, "composite": ManagedCompositeSignal,
+    signal = (ManagedNumericalSignal if implementation.runtime_requirements["component"]["validator"] == NAMED_VALIDATOR
+              else ManagedSessionSignal)
+    proxy = {"signal": signal, "composite": ManagedCompositeSignal,
              "allocation": ManagedAllocationPolicy}[implementation.implementation_kind]
     return proxy(worker, implementation.implementation_kind, implementation.implementation_version_id)
 

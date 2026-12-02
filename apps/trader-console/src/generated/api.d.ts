@@ -3335,6 +3335,11 @@ export interface components {
             };
             /** Formal Blockers */
             formal_blockers: string[];
+            /**
+             * Independent Numerical Cases
+             * @default false
+             */
+            independent_numerical_cases: boolean;
             item: components["schemas"]["ComponentLibraryItem"];
             /** Numerical Examples */
             numerical_examples?: {
@@ -3606,6 +3611,7 @@ export interface components {
          * @description Public turn with server-derived dispatch and question disposition across all pages.
          */
         ConversationHistoryItem: {
+            attempt_status?: components["schemas"]["AttemptStatus"] | null;
             dispatch: components["schemas"]["TurnDispatch"] | null;
             /** Question Status */
             question_status: ("open" | "answered" | "stale") | null;

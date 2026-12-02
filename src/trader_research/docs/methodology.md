@@ -84,6 +84,8 @@ The formal meaning check requires a selected variant, a complete timing contract
 least one available example. Its versioned case record identifies the values as illustrative. A researcher
 can accept the checked meaning. Engineering admission requires a separately supported implementation check.
 
+A calculation with an independently worked suite can proceed from meaning review to a bounded Engineering grant. A suite matches the exact selected expressions, observation definitions, timing, units and missing-value rules. The point-in-time volume suite includes opposing turnover and raw-volume directions, known turnover with an unknown return, repeating fractions, invalid numbers and information arriving after the close. Its case artifact binds the suite to the complete definition digest. Worked examples remain available for other proposals while independent answers are being prepared.
+
 The initial supported operations are `ranked_session_return`, `weighted_score_sum` and `capped_positive`.
 Return leaves require lookback plus one completed total-return levels. Signed ranks are dimensionless, not expected
 returns. Composite weights are finite decimal strings, nonnegative and exactly sum to one. Allocators support

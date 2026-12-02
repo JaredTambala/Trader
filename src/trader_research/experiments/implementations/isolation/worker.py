@@ -13,6 +13,8 @@ from trader.portfolio import AllocationPolicy, AllocationResult
 from ..bundles import PythonSourceBundle
 from ..domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from ..runtime import _call_supported, _factory, _load_implementation_source
+from .named_signal import named_inputs, named_output
+from trader_research.methodology.numerical_conformance import VALIDATOR as NAMED_VALIDATOR
 from .codec import component_input, component_output, json_default, risk_context
 from .window_transport import WindowDecoder
 
@@ -61,6 +63,7 @@ def main() -> None:
     incoming, outgoing = sys.stdin.buffer, sys.stdout
     instance = None
     component_kind = None
+    named_observations = None
     windows = WindowDecoder()
     while True:
         raw = incoming.readline(MAX_FRAME_BYTES + 1)
@@ -72,8 +75,14 @@ def main() -> None:
             request = json.loads(raw)
             with contextlib.redirect_stdout(sys.stderr):
                 if request["operation"] == "initialize" and instance is None:
+                    binding = request["implementation"]["runtime_requirements"].get("component", {})
+                    if request["implementation"]["implementation_kind"] == "signal" and binding.get("validator") == NAMED_VALIDATOR:
+                        named_observations = dict(request["arguments"]["parameters"]["observations"])
                     instance, value = _initialize(request)
                     component_kind = value.get("implementation_kind")
+                elif request["operation"] == "component" and component_kind == "signal" and named_observations is not None:
+                    observations = named_inputs(request["input"], named_observations)
+                    value = named_output(instance.evaluate(observations))
                 elif request["operation"] == "component" and component_kind in PURE_COMPONENT_KINDS:
                     inputs = component_input(component_kind, request["input"])
                     result = instance.allocate(inputs) if component_kind == "allocation" else instance.evaluate(inputs)

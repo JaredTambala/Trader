@@ -1,0 +1,156 @@
+{
+  "meaning": {
+    "observations": {
+      "daily_return": "Completed daily return for the current session (close_t / close_{t-1} - 1)",
+      "prior_volume": "Raw share volume for the prior session",
+      "current_volume": "Raw share volume for the current session",
+      "prior_turnover": "Point-in-time turnover for the prior session",
+      "current_turnover": "Point-in-time turnover for the current session (shares traded divided by shares outstanding at session start)"
+    },
+    "raw": "current_turnover / prior_turnover - 1",
+    "score": "-sign(current_turnover / prior_turnover - 1) * daily_return",
+    "input_contract": {
+      "kind": "named_observations",
+      "clock": "completed_session_close",
+      "history_sessions": 2,
+      "horizon_sessions": 1
+    },
+    "output_contract": {
+      "kind": "scalar_score",
+      "units": "dimensionless"
+    },
+    "numeric_policy": "rational_half_even_12",
+    "missing_policy": "required_input_unavailable"
+  },
+  "provenance": "Manually worked from the frozen point-in-time turnover rule. Inputs are synthetic completed-session observations, with the return available at the close. Prior and current raw volumes are deliberately held at 1m and 1.5m across cases.",
+  "cases": [
+    {
+      "name": "rise",
+      "purpose": "Turnover grows from 2% to 3%. Half again as much activity reverses the positive daily return.",
+      "observations": {
+        "daily_return": "0.02",
+        "prior_volume": "1000000",
+        "current_volume": "1500000",
+        "prior_turnover": "0.02",
+        "current_turnover": "0.03"
+      },
+      "expected": {
+        "status": "available",
+        "raw": "0.5",
+        "score": "-0.02"
+      }
+    },
+    {
+      "name": "opposing_directions",
+      "purpose": "Turnover falls 25% while raw shares rise. The positive return keeps its sign.",
+      "observations": {
+        "daily_return": "0.016",
+        "prior_volume": "1000000",
+        "current_volume": "1500000",
+        "prior_turnover": "0.04",
+        "current_turnover": "0.03"
+      },
+      "expected": {
+        "status": "available",
+        "raw": "-0.25",
+        "score": "0.016"
+      }
+    },
+    {
+      "name": "turnover_flat",
+      "purpose": "The share count changes. Equal turnover gives a neutral score even though raw shares rise.",
+      "observations": {
+        "daily_return": "0.011",
+        "prior_volume": "1000000",
+        "current_volume": "1500000",
+        "prior_turnover": "0.02",
+        "current_turnover": "0.02"
+      },
+      "expected": {
+        "status": "available",
+        "raw": "0",
+        "score": "0"
+      }
+    },
+    {
+      "name": "negative_return",
+      "purpose": "Doubling turnover reverses a negative daily return.",
+      "observations": {
+        "daily_return": "-0.02",
+        "prior_volume": "1000000",
+        "current_volume": "1500000",
+        "prior_turnover": "0.015",
+        "current_turnover": "0.03"
+      },
+      "expected": {
+        "status": "available",
+        "raw": "1",
+        "score": "0.02"
+      }
+    },
+    {
+      "name": "zero_history",
+      "purpose": "Division by zero leaves both outputs unavailable.",
+      "observations": {
+        "daily_return": "0.01",
+        "prior_volume": "1000000",
+        "current_volume": "1500000",
+        "prior_turnover": "0",
+        "current_turnover": "0.02"
+      },
+      "expected": {
+        "status": "unavailable",
+        "raw": null,
+        "score": null
+      }
+    },
+    {
+      "name": "missing_history",
+      "purpose": "Missing prior turnover leaves both outputs unavailable.",
+      "observations": {
+        "daily_return": "0.012",
+        "prior_volume": "1000000",
+        "current_volume": "1500000",
+        "prior_turnover": null,
+        "current_turnover": "0.03"
+      },
+      "expected": {
+        "status": "unavailable",
+        "raw": null,
+        "score": null
+      }
+    },
+    {
+      "name": "missing_return",
+      "purpose": "Turnover can still be measured when the return is unknown.",
+      "observations": {
+        "daily_return": null,
+        "prior_volume": "1000000",
+        "current_volume": "1500000",
+        "prior_turnover": "0.03",
+        "current_turnover": "0.04"
+      },
+      "expected": {
+        "status": "unavailable",
+        "raw": "0.333333333333",
+        "score": null
+      }
+    },
+    {
+      "name": "rounding",
+      "purpose": "A repeating turnover ratio rounds to twelve decimal places.",
+      "observations": {
+        "daily_return": "0.013",
+        "prior_volume": "1000000",
+        "current_volume": "1500000",
+        "prior_turnover": "0.03",
+        "current_turnover": "0.02"
+      },
+      "expected": {
+        "status": "available",
+        "raw": "-0.333333333333",
+        "score": "0.013"
+      }
+    }
+  ]
+}

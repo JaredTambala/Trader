@@ -187,14 +187,17 @@ class ResearchAuthoringRepository:
                 "AND answers.payload->'context'->'selected_ref' IS NOT DISTINCT FROM "
                 "turns.payload->'context'->'selected_ref') THEN 'answered' "
                 "WHEN conversations.projection->'context'->'selected_ref' IS DISTINCT FROM "
-                "turns.payload->'context'->'selected_ref' THEN 'stale' ELSE 'open' END "
+                "turns.payload->'context'->'selected_ref' THEN 'stale' ELSE 'open' END, "
+                "(SELECT entry->>'status' FROM jsonb_array_elements(conversations.projection->'attempts') "
+                "WITH ORDINALITY AS attempts(entry, ordinal) WHERE entry->>'turn_id'=turns.turn_id "
+                "ORDER BY ordinal DESC LIMIT 1) "
                 "FROM research_conversation_turns turns JOIN research_conversations conversations USING(conversation_id) "
                 "WHERE turns.conversation_id=%s AND turns.sequence>%s ORDER BY turns.sequence LIMIT %s",
                 [conversation_id, after, limit + 1])
             rows = await cursor.fetchall()
             items = tuple(ConversationHistoryItem(turn=PublicTurn.model_validate(row[0]),
                 dispatch=TurnDispatch.model_validate(row[1]) if row[1] is not None else None,
-                question_status=row[2]) for row in rows[:limit])
+                question_status=row[2], attempt_status=row[3]) for row in rows[:limit])
             return ConversationHistoryPage(items=items,
                 next_after_sequence=items[-1].turn.sequence if len(rows) > limit else None)
 

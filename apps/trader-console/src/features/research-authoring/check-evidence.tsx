@@ -24,7 +24,7 @@ export function CheckEvidence({ detail }: { detail: DefinitionDetail }) {
   const formalRef = detail.item.formal_report_ref;
   const technicalRef = detail.item.technical_report_ref;
   const definitionId = detail.item.definition_id;
-  const expectedDescription = detail.definition.operation === "numerical_signal_v1"
+  const expectedDescription = detail.definition.operation === "numerical_signal_v1" && !detail.independent_numerical_cases
     ? "Worked examples calculated from this exact formula."
     : "Independent expected behavior for this exact meaning.";
   const formalUri = formalRef?.uri;
