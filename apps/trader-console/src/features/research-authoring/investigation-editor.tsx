@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
-import type { Conversation } from "./client";
+import type { Conversation, DefinitionDetail } from "./client";
 import { hasSelectedCalculation, SignalDraft, type DraftContext } from "./signal-draft";
 import styles from "./research-authoring.module.css";
 
@@ -44,9 +44,10 @@ function EditorOptions({ href, reload }: { href: string; reload(): void }) {
 }
 
 /** The API selects the conversation's port after ownership checks. The editor handles its own login. */
-export function InvestigationEditor({ conversation, children, review, numericalRevision, engineeringAuthorized = false, engineeringStatus, draft }: {
+export function InvestigationEditor({ conversation, children, review, detail, numericalRevision, engineeringAuthorized = false, engineeringStatus, draft }: {
+  detail?: DefinitionDetail;
   draft?: DraftContext;
-  conversation: Pick<Conversation, "editor_port"> | null;
+  conversation: (Pick<Conversation, "editor_port"> & Partial<Pick<Conversation, "conversation_id">>) | null;
   children: ReactNode;
   numericalRevision?: string;
   review?: ReactNode;
@@ -59,20 +60,31 @@ export function InvestigationEditor({ conversation, children, review, numericalR
   const [revision, setRevision] = useState(0);
   const [folder, setFolder] = useState<string>();
   const [version, setVersion] = useState<"saved" | "draft">();
-  if (!conversation) return <>{children}{review}</>;
+  if (!conversation && !detail) return <>{children}{review}</>;
 
-  const port = conversation.editor_port;
+  const port = conversation?.editor_port;
   const location = typeof window === "undefined" ? null : window.location;
   const editor = port && location ? new URL(`${location.protocol}//${location.hostname}:${port}/?folder=/workspace`) : null;
   const localEditor = editor && ["127.0.0.1", "localhost"].includes(editor.hostname) && editor.origin !== location?.origin;
   const opened = Boolean(localEditor && search?.get("view") === "code");
   const editable = localEditor && draft && hasSelectedCalculation(draft.detail);
-  const engineering = engineeringAuthorized && !draft?.working.adoption_receipt_id;
-  const selected = version ?? (engineering ? "saved" : "draft");
+  const checked = detail?.originating_conversation_id && detail.originating_conversation_id === conversation?.conversation_id
+    ? detail.checked_workspace_id : null;
+  const adopted = detail?.item.human === "adopted" || !!draft?.working.adoption_receipt_id;
+  const engineering = (engineeringAuthorized || !!checked) && !adopted;
+  const hasImplementation = adopted || !!detail?.item.implementation_ref;
+  const selected = version ?? (engineering || hasImplementation ? "saved" : "draft");
   const showVersion = editable && (opened || version !== undefined);
   const drafting = showVersion && selected === "draft";
-  const editorReady = !drafting || folder !== undefined;
-  if (drafting && folder && editor) editor.searchParams.set("folder", "/workspace/" + folder);
+  const unmatched = !drafting && !checked && hasImplementation;
+  const editorReady = !unmatched && (!drafting || !!folder);
+  const directory = drafting && folder ? `/workspace/${folder}`
+    : checked && detail ? `/workspace/authored/${detail.item.definition_id}` : undefined;
+  const file = drafting ? "definition.py" : `${checked}/candidate/implementation.py`;
+  if (directory && editor) {
+    editor.searchParams.set("folder", directory);
+    editor.searchParams.set("payload", JSON.stringify([["openFile", `vscode-remote://${editor.host}${directory}/${file}`]]));
+  }
 
   function selectView(code: boolean) {
     if (editable && opened && !code) setVersion(selected);
@@ -111,17 +123,20 @@ export function InvestigationEditor({ conversation, children, review, numericalR
     </div>
     {!localEditor && <p className={styles.notice}>{port
       ? "This editor requires a separate port on the local Console."
+      : detail && !detail.item.implementation_ref && !adopted ? "This definition has no checked Python implementation yet."
       : "No code workspace is connected to this conversation."}</p>}
+    {opened && unmatched && <p role="status">This workspace has no unique file matching the selected implementation. Check the original investigation’s connected folder.</p>}
     {drafting && <SignalDraft context={draft} code={opened} selectFolder={setFolder} />}
     <div hidden={opened || Boolean(drafting)}>{children}</div>
-    {!drafting && (!opened || (numericalRevision && !engineeringAuthorized)) && review}
+    {!drafting && (!opened || (numericalRevision && !checked && !unmatched && !engineeringAuthorized)) && review}
     {!drafting && <>
-    {opened && numericalRevision && !engineeringAuthorized && <p role="status">Engineering is waiting for permission on this revision. Its source will appear here after you authorize and start it.</p>}
-    {opened && numericalRevision && engineeringAuthorized && <section aria-label="Selected Engineering revision">
+    {opened && numericalRevision && !checked && !unmatched && !engineeringAuthorized && <p role="status">Engineering is waiting for permission on this revision. Its source will appear here after you authorize and start it.</p>}
+    {opened && numericalRevision && !unmatched && (checked || engineeringAuthorized) && <section aria-label="Selected Engineering revision">
       <details className={styles.replay} open={engineering}>
         <summary>Implementation and test command</summary>
-        <p>Under <code>authored/{numericalRevision}/</code>, open the candidate folder to see <code>implementation.py</code>.</p>
-        <p>Rerun the independent cases in the editor terminal with <code>python /workspace/authored/{numericalRevision}/rerun.py</code>.</p>
+        {checked ? <p>{detail?.item.name} · <code>{directory}/{file}</code></p>
+          : <p>Under <code>authored/{numericalRevision}/</code>, open the candidate folder to see <code>implementation.py</code>.</p>}
+        <p>Rerun the independent cases in the editor terminal with <code>python /workspace/authored/{numericalRevision}/rerun.py{checked && ` --workspace ${checked}`}</code>.</p>
       </details>
     </section>}
     </>}

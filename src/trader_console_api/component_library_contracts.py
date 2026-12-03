@@ -83,6 +83,12 @@ class ComponentLibraryDetail(BaseModel):
     definition: dict[str, Any]
     independent_numerical_cases: bool = False
     numerical_examples: dict[str, list[NumericalExampleResult]] = Field(default_factory=dict)
+    originating_conversation_id: str | None = Field(default=None, description=(
+        "Owner-visible conversation for the adopted check or, before adoption, the latest check. "
+        "Null when the retained evidence does not identify exactly one conversation."
+    ))
+    checked_workspace_id: str | None = Field(default=None, pattern=r"^coding_workspace_[a-zA-Z0-9_-]+$",
+        description="Unique local candidate folder matching the selected implementation in that conversation.")
     formal_blockers: tuple[str, ...]
     technical_blockers: tuple[str, ...]
 

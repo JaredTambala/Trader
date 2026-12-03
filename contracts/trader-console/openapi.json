@@ -4439,6 +4439,19 @@
         "additionalProperties": false,
         "description": "Canonical meaning and latest evidence, without source code or model traces.",
         "properties": {
+          "checked_workspace_id": {
+            "anyOf": [
+              {
+                "pattern": "^coding_workspace_[a-zA-Z0-9_-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unique local candidate folder matching the selected implementation in that conversation.",
+            "title": "Checked Workspace Id"
+          },
           "definition": {
             "additionalProperties": true,
             "title": "Definition",
@@ -4468,6 +4481,18 @@
             },
             "title": "Numerical Examples",
             "type": "object"
+          },
+          "originating_conversation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Owner-visible conversation for the adopted check or, before adoption, the latest check. Null when the retained evidence does not identify exactly one conversation.",
+            "title": "Originating Conversation Id"
           },
           "technical_blockers": {
             "items": {

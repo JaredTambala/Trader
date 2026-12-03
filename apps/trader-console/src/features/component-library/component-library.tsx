@@ -109,7 +109,12 @@ function Library() {
           {item.has_successor && <p>A later version exists. This view retains the selected version.</p>}
           {item.human === "adopted" && item.human_implementation_ref?.uri !== item.implementation_ref?.uri && <p>The adoption applies to an earlier checked implementation.</p>}
           <div className={styles.detailActions}>
-            <Link className={styles.open} href={workspaceHref(item.kind === "allocation" ? "allocation" : "signals", { definitionId: item.definition_id, savedScopeId: params.get("saved_scope_id") })}>Open in {item.kind === "allocation" ? "Capital allocation" : "Signal research"}</Link>
+            <Link className={styles.open} href={workspaceHref(item.kind === "allocation" ? "allocation" : "signals", {
+              definitionId: item.definition_id, conversationId: detail.originating_conversation_id,
+              savedScopeId: params.get("saved_scope_id"),
+            }) + (item.kind !== "allocation" && detail.checked_workspace_id ? "&view=code" : "")}>
+              Open in {item.kind === "allocation" ? "Capital allocation" : "Signal research"}
+            </Link>
             <WorkbenchButton onClick={() => navigate({ history: item.definition_id }, true)}>Version history</WorkbenchButton>
           </div>
           {!!detail.formal_blockers.length && <ul>{detail.formal_blockers.map((text, i) => <li key={i}>{text}</li>)}</ul>}

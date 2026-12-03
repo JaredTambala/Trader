@@ -843,6 +843,8 @@ implementation or adopted result. The conversational worker can consume that gra
 Only its retained independent checked implementation/report can later enter a distinct `adopt` or `reject` decision.
 The HTTP boundary cannot launch source code, fabricate a check or turn a conversation reply into approval.
 
+To revisit the code, select the exact signal version in **Library** and choose **Open in Signal research**. A matching file opens in the connected local editor. Choose **Research review** to see the definition and results. Without a verified editor target, the drill-down starts in review.
+
 If Engineering compiled the candidate but its check exceeded the transport deadline before dispatch, reopen that definition in the same conversation. Choose **Check saved candidate** and send the request. Trader verifies the previous build and the existing grant, then returns the new independent report in the dialogue. The Review panel lets you adopt or reject the checked version.
 
 A model failure can interrupt a numerical correction before packaging. Choose **Check saved candidate** to verify the closed write and use the original grant. Compare the resulting report in Research review with a local rerun in the editor. Adoption is a separate choice.

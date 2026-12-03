@@ -30,6 +30,8 @@ The same distinction matters during comparison. The server determines which sele
 4. **Follow the request into evidence.** Submit the revision, retain its execution identity and reopen **Execution details**. Compare the reported command state with the actual run identity. A warning about final experiment membership can coexist with an available producer result.
 5. **Interpret the account.** **Review execution** leads to performance, exposure, costs, warnings, charts, fills and risk evidence. Compare compatible runs. A completed cash account can have no fills and a valid zero result. A missing performance field needs its recorded reason. Save an observation on the exact experiment execution as a record of your interpretation.
 
+To revisit a rule you have already adopted, open **Library**, select the adopted version, then choose **Open in Signal research** or **Open in Capital allocation**. The workspace reopens the version alongside the conversation in which Engineering or Trader’s saved-candidate checker returned its checked implementation. Refreshing keeps both in view. If the saved evidence does not identify one accessible conversation, you can still inspect the adoption and its check. Sending a message there starts a new conversation.
+
 ### Try a different signal calculation
 
 After you authorize Engineering, the status under the tabs follows your request in either view.
@@ -47,7 +49,9 @@ whether to adopt a passing version.
 
 If the model stops after writing a correction, choose **Check saved candidate**. Trader compares the file with Engineering’s recorded write before running the remaining check. If the file is missing or has changed, Trader stops. A local terminal rerun alone does not record an official result.
 
-Choose **Code workspace** to open an adopted numerical signal's working draft. If Engineering is authorized and its work awaits adoption, you see **Engineering revision** first. Choose **Working draft** from the version menu to work on your own copy. The two files in Explorer let you ask separate questions about a proposed change.
+Select a signal in **Library**, then **Open in Signal research**. When the connected editor has an exact match, **Code workspace** opens `implementation.py` in code-server. **Saved version** opens the file you adopted, even if a more recent check used different code. Explorer shows this definition’s folders. Expand **Implementation and test command** to rerun that attempt in the terminal. **Research review** takes you back to the calculation and worked examples. Without a connected editor or a matching file, you can still review the definition.
+
+If Engineering is authorized and its work awaits adoption, you see **Engineering revision** first. Choose **Working draft** from the version menu to work on your own copy. The two files in Explorer let you ask separate questions about a proposed change.
 
 1. What should the signal return? Save a revised expression in `definition.py`. **Research review** updates the formula and worked examples. For a close of 110 and a previous EMA of 100, reducing the weight on today's close from 30% to 20% changes the expected EMA from 103 to 102.
 2. What does the code return? Choose **Run checks**. If the Python still uses 30%, the row shows 103 alongside the expected 102. Update `implementation.py` and check again, or leave the implementation to Engineering. For a historical series, yesterday's EMA must also have been computed with the revised weight.
