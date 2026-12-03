@@ -21,12 +21,19 @@ describe("investigation editor", () => {
     view.rerender(<InvestigationEditor conversation={bound}>Definition</InvestigationEditor>);
     const frame = screen.getByTitle("Investigation code workspace") as HTMLIFrameElement;
     expect(frame.getAttribute("allow")).toBe(`clipboard-read ${new URL(frame.src).origin}; clipboard-write ${new URL(frame.src).origin}`);
-    expect(screen.getByRole("link", { name: "Open editor in its own tab" })).toHaveAttribute("href", frame.src);
+    expect(screen.getByRole("button", { name: "Code workspace", pressed: true })).toBeVisible();
+    const options = screen.getByRole("button", { name: "Editor options" });
+    const menu = document.getElementById(options.getAttribute("popovertarget")!);
+    expect(menu).toHaveAttribute("popover", "auto");
+    expect(menu).toContainElement(screen.getByText("Open in new tab"));
+    expect(screen.getByText("Open in new tab")).toHaveAttribute("href", frame.src);
+    expect(menu).toContainElement(screen.getByText("Reload editor"));
     expect(frame.src).toBe(`http://${window.location.hostname}:18843/?folder=/workspace`);
     fireEvent.click(screen.getByRole("button", { name: "Research review" }));
     expect(window.location.search).toBe("?conversation_id=pilot");
     view.rerender(<InvestigationEditor conversation={bound}>Definition</InvestigationEditor>);
     expect(screen.getByText("Definition")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Editor options" })).toBeNull();
     expect(screen.queryByTitle("Investigation code workspace")).toBeNull();
   });
 
