@@ -344,7 +344,19 @@ class CodingWorkspaceService:
                     raise ValueError("Candidate source already exists without its private manifest")
                 candidate.mkdir(parents=True, exist_ok=True)
                 self._write_manifest(workspace_path, manifest)
+            seed_digest = None
             if self.investigation_sources is not None:
+                review = self.investigation_sources / "review.json"
+                if not candidate_revision and review.is_file():
+                    seed_digest = json.loads(review.read_bytes()).get("implementation_seed")
+                if seed_digest:
+                    source = (self.investigation_sources / "draft-source.py").read_bytes()
+                    if sha256(source).hexdigest() != seed_digest:
+                        raise ValueError("The researcher source differs from the authorized revision.")
+                    write = self.write_candidate_file(workspace_id, "implementation.py", source.decode(),
+                                                      operation_id="researcher-seed")
+                    if not write.ok:
+                        raise ValueError("Could not stage the authorized researcher source.")
                 pointer = self.investigation_sources / "current-workspace.json"
                 if not already_open or not pointer.exists():
                     payload = {"workspace_id": workspace_id, "candidate_revision": candidate_revision}
@@ -357,7 +369,8 @@ class CodingWorkspaceService:
             )
         return success_result(
             command=CODING_CREATE_WORKSPACE,
-            data={"workspace": {**manifest, "policy": self.policy.public_summary()}},
+            data={"workspace": {**manifest, "policy": self.policy.public_summary(),
+                                **({"implementation_seed": seed_digest} if seed_digest else {})}},
         )
 
     def get_workspace(self, workspace_id: str) -> ApplicationResult:

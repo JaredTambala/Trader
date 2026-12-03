@@ -318,7 +318,8 @@ class _EngineeringInvocation:
                 if phase is AgentPhase.INVESTIGATE and (life["catalogue_result_count"] == 0 or life["comparison_completed"]):
                     visible = []
                 if phase is AgentPhase.CONSTRUCT:
-                    visible = [tool for tool in visible if tool.name == CODING_WRITE_CANDIDATE_FILE]
+                    visible = [tool for tool in visible if tool.name == CODING_WRITE_CANDIDATE_FILE or
+                               (tool.name == "coding_read_candidate_file" and life.get("candidate_files", {}).get("implementation.py"))]
                     continuation = ("Write implementation.py using coding_write_candidate_file. Trader binds this write "
                                     "to the current authorized workspace. Implement the selected expression and the "
                                     "candidate_interface in lifecycle.numerical_assignment.")
@@ -1171,6 +1172,8 @@ def _update_lifecycle(
         workspace = _mapping(summary.get("workspace"))
         state["workspace_id"] = str(workspace.get("workspace_id") or "")
         state["workspace_destroyed"] = False
+        if component and workspace.get("implementation_seed"):
+            state["candidate_files"] = {"implementation.py": workspace["implementation_seed"]}
     elif name == "coding_run_check" and observation.ok:
         check = _mapping(summary.get("check"))
         check_name = str(check.get("check_name") or "")

@@ -733,6 +733,10 @@ engineering synthesis, the coordinator delegates reconciliation back to a later 
 
 ## Reusable-component invocation and recovery
 
+A numerical successor may pin a researcher-written candidate by digest. The authorized workspace verifies
+the frozen source and reports its identity before Engineering chooses to check or edit it. The specialist
+works on a separate candidate so the researcher's draft and earlier accepted implementation remain intact.
+
 The reusable-component capability uses `ComponentEngineeringRequest` as the discriminated entry to the existing
 `StrategyEngineeringAgent` graph. Its complete semantic authority is canonical `ComponentPins`; session, branch,
 conversation, working identity, expected working revision, human authoring receipt and bounded `max_repairs` identify

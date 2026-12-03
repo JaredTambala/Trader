@@ -106,7 +106,7 @@ def _steps(sdk, request, delegation, *, source=SIGNAL, version="1"):
     ]
 
 
-@pytest.mark.parametrize("loss", [_WRITE, _SUBMIT, "repair", "rejected_reply_loss"])
+@pytest.mark.parametrize("loss", [_WRITE, _SUBMIT, "repair", "rejected_reply_loss", "seed"])
 def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_path, loss):
     """Recover exact effects or admit a fresh revision against the original managed checks."""
     sources = tmp_path / "visible"
@@ -149,6 +149,14 @@ def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_
 
     async def run():
         steps = _steps(sdk, request, delegation)
+        if loss == "seed":
+            from hashlib import sha256
+            import json
+
+            sources.mkdir(exist_ok=True)
+            (sources / "draft-source.py").write_text(SIGNAL)
+            (sources / "review.json").write_text(json.dumps({"implementation_seed": sha256(SIGNAL.encode()).hexdigest()}))
+            return await reopen([steps[0], steps[-1]])
         if loss in {"repair", "rejected_reply_loss"}:
             broken = SIGNAL.replace("return ranked_session_return(inputs, **self.parameters)",
                                     'return ranked_session_return(inputs, **{**self.parameters, "negate": True})')
@@ -195,7 +203,8 @@ def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_
     repaired = loss in {"repair", "rejected_reply_loss"}
     assert result.status.value == "ready", (result.blockers, sdk.outputs.get(_SUBMIT, {}).get("errors"),
                                              sdk.outputs.get(_SUBMIT, {}).get("data", {}).get("validation_report"))
-    assert sdk.calls.count(_WRITE) == sdk.calls.count(_SUBMIT) == (2 if repaired else 1)
+    assert sdk.calls.count(_SUBMIT) == (2 if repaired else 1)
+    assert sdk.calls.count(_WRITE) == (0 if loss == "seed" else sdk.calls.count(_SUBMIT))
     assert sdk.calls.count(_STATUS) == int(loss == _WRITE)
     state = ctx["human"].read(ctx["working_id"])
     assert [attempt.status for attempt in state.attempts] == (

@@ -1,6 +1,7 @@
 """Publish read-only, exact-revision replay material alongside the agent's live source."""
 
 from collections.abc import Mapping
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -22,6 +23,12 @@ def editor_revision(root: Path, brief: ComponentBrief) -> Path:
         raise ValueError("Invalid investigation revision directory.")
     directory.mkdir(parents=True, exist_ok=True)
     evidence = {key: manifest[key] for key in ("definition_id", "definition_digest", "cases", "rejections")}
+    seed = brief.definition.to_dict()["field_origins"].get("implementation_seed")
+    if seed:
+        saved = directory / "draft-source.py"
+        if saved.is_symlink() or not saved.is_file() or sha256(saved.read_bytes()).hexdigest() != seed["reference"]:
+            raise ValueError("Reopen the original investigation to recover the exact researcher implementation.")
+        evidence["implementation_seed"] = seed["reference"]
     if isinstance(manifest["provenance"], Mapping):
         evidence.update(provenance=dict(manifest["provenance"]), numeric_policy=manifest["numeric_policy"])
     evidence.update(pins=brief.pins.model_dump(mode="json"), parameters=brief.definition.to_dict()["parameters"])

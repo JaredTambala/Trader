@@ -270,6 +270,10 @@ The library-produced `data_quality_report` variant `equity_observation_eligibili
 
 ## Reusable-component authoring implementation contract
 
+When workspace creation installs a pinned researcher candidate, the returned workspace includes
+`implementation_seed`, the SHA-256 of the initial `implementation.py`. Engineering may inspect or check
+that file before writing a replacement. Local draft execution is outside the agent tool catalogue.
+
 The workbench implementation authorized on 2026-11-15 uses the same deterministic services for human HTTP commands
 and specialist MCP calls. This subsection fixes the new adapter boundary; it does not claim registration or runtime
 qualification before the corresponding tools and role tests pass. The canonical

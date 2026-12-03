@@ -96,6 +96,10 @@ leave a workspace behind.
 
 ## Reusable component authoring
 
+When a researcher supplies Python with a numerical successor, the authorized workspace starts with
+that exact candidate. Engineering can inspect it, submit it for the controlled checks or repair it.
+The check of a writable draft in the Console carries no authority into this process.
+
 The same Strategy Engineering graph accepts `ComponentEngineeringRequest` for a signal, composite signal or allocation
 method. It receives exact definition, formal-report and independent-case references plus the current human work grant;
 it does not receive a second editable equation or a strategy/order stand-in. Through MCP it reads the current working
