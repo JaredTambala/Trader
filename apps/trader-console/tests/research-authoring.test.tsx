@@ -7,14 +7,21 @@ import { createRef } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ComponentReview } from "../src/features/research-authoring/component-review";
+import { InvestigationEditor } from "../src/features/research-authoring/investigation-editor";
+import { localDraft, type Schema } from "../src/features/research-authoring/client";
 import { ConversationPane } from "../src/features/research-authoring/conversation-pane";
 import { client } from "../src/features/connection/client";
 import { engineeringStartKey, loadHistory, type Conversation, type DefinitionDetail, type ExactReference, type History, type Working } from "../src/features/research-authoring/client";
 import { loadLibrary, type LibraryPage } from "../src/features/component-library/client";
 import { recoveryKey, restoreCommand, retainCommand } from "../src/features/research-authoring/recovery";
 
-vi.mock("../src/features/research-authoring/client", async importOriginal => ({ ...await importOriginal<object>(), loadHistory: vi.fn(), loadDefinition: vi.fn() }));
+vi.mock("../src/features/research-authoring/client", async importOriginal => ({ ...await importOriginal<object>(), loadHistory: vi.fn(), loadDefinition: vi.fn(), localDraft: vi.fn() }));
 vi.mock("../src/features/component-library/client", () => ({ loadLibrary: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  useRouter: () => ({ replace: (url: string) => window.history.replaceState(null, "", url) }),
+}));
 const pin = (type: string, name: string): ExactReference => ({ artifact_type: type, path: null, uri: `research://postgres/${type}/${name}`, metadata: { payload_sha256: "a".repeat(64) } });
 const definition = pin("component_definition", "component_one");
 const formal = pin("component_formal_report", "formal_one");
@@ -27,6 +34,57 @@ const detail: DefinitionDetail = { definition: { name: "Composite momentum" }, f
 } };
 const working: Working = { working_id: "component_one", revision: 2, definition_ref: definition, definition: detail.definition,
   meaning_receipt_id: null, authorization_receipt_id: null, adoption_receipt_id: null, latest_attempt: null };
+
+it("opens an adopted signal's draft in one click, keeps the editor in review and invalidates stale checks", async () => {
+  window.history.replaceState(null, "", "/signals?conversation_id=conversation_one");
+  const meaning = { parameters: { selected: "ema", variants: [{ key: "ema", raw: "close", score: "raw" }] } };
+  const expected = { raw: "102", score: "8" };
+  const preview: Schema["SignalDraftView"] = {
+    definition: meaning, fingerprint: "first", folder: "draft_one", source_sha256: "source",
+    changed: true, edited_code: false, examples: [{ name: "rising", inputs: {close: "110"}, ...expected }],
+  };
+  let saved = preview;
+  vi.mocked(localDraft).mockImplementation(async (_, request) => request.action === "check"
+    ? {...saved, comparisons: [{name: "rising", example: true, passed: false, expected, actual: {raw: "103", score: "7"}}]}
+    : saved);
+  const context = { detail: {...detail, definition: meaning}, working: {...working, adoption_receipt_id: "adopted"}, busy: false,
+    conversationId: "conversation_one", saveDefinition: vi.fn() };
+  const editor = () => <InvestigationEditor draft={context} engineeringAuthorized conversation={{editor_port: 18843}}>
+    Adopted definition
+  </InvestigationEditor>;
+  const view = render(editor());
+  expect(screen.getByText("Adopted definition")).toBeVisible();
+  expect(screen.getAllByRole("button", {name: /code workspace/i})).toHaveLength(1);
+  fireEvent.click(screen.getByText("Code workspace"));
+  view.rerender(editor());
+  fireEvent.click(await screen.findByText("Run checks"));
+  const frame = screen.getByTitle("Investigation code workspace") as HTMLIFrameElement;
+  expect(new URL(frame.src).searchParams.get("folder")).toBe("/workspace/draft_one");
+  fireEvent.click(screen.getByText("Research review"));
+  view.rerender(editor());
+  expect(screen.getByTitle("Investigation code workspace")).toBe(frame);
+  expect(await screen.findByText("Mismatch")).toBeTruthy();
+  saved = {...preview, fingerprint: "second", edited_code: true};
+  await waitFor(() => expect(screen.getByText("Previous check is out of date.")).toBeTruthy(), {timeout: 4000});
+  expect(screen.queryByText("Mismatch")).toBeNull();
+  fireEvent.change(screen.getByRole("combobox", {name: "Version"}), {target: {value: "saved"}});
+  expect(screen.getByText("Adopted definition")).toBeVisible();
+  expect(context.saveDefinition).not.toHaveBeenCalled();
+});
+
+it("keeps the authorized Engineering revision visible on direct entry until the user chooses a draft", () => {
+  window.history.replaceState(null, "", "/signals?view=code");
+  vi.mocked(localDraft).mockClear();
+  const meaning = { parameters: { selected: "ema", variants: [{key: "ema"}] } };
+  const context = { detail: {...detail, definition: meaning}, working, busy: false,
+    conversationId: "conversation_one", saveDefinition: vi.fn() };
+  render(<InvestigationEditor draft={context} numericalRevision="component_one" engineeringAuthorized
+    conversation={{editor_port: 18843}}>Definition</InvestigationEditor>);
+  expect(screen.getByRole("combobox", {name: "Version"})).toHaveDisplayValue("Engineering revision");
+  expect(screen.getByText("authored/component_one/")).toBeVisible();
+  expect(localDraft).not.toHaveBeenCalled();
+  window.history.replaceState(null, "", "/");
+});
 const conversation: Conversation = { agent_activities: [], conversation_id: "conversation_one", revision: 3,
   context: { selected_ref: definition }, snapshot: { revision: 3, active_attempt_id: null, attempt_status: null, selected: { selected_ref: definition }, last_turn_sequence: 2 }, active_attempt: null };
 const history: History = { next_after_sequence: null, items: [{ question_status: null, dispatch: { turn_id: "one", status: "ready" }, turn: {

@@ -1,4 +1,13 @@
 .surface { padding: 24px; min-width: 0; }
+.draft { margin-bottom: 18px; overflow-wrap: anywhere; }
+.comparison { overflow-x: auto; }
+.comparison table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.comparison th, .comparison td { text-align: left; vertical-align: top; padding: 10px 12px; line-height: 1.6; border-bottom: 1px solid var(--border); }
+.comparison th { font-weight: 500; }
+.comparison small { display: block; font-weight: 400; }
+.comparison details { margin-block: 14px; }
+.comparison summary { cursor: pointer; }
+.comparison thead, .comparison th small { color: var(--muted); }
 .editorActions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
 .investigationBar {
   position: sticky;

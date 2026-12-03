@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 import type { Conversation } from "./client";
+import { hasSelectedCalculation, SignalDraft, type DraftContext } from "./signal-draft";
 import styles from "./research-authoring.module.css";
 
 const paths = {
@@ -43,7 +44,8 @@ function EditorOptions({ href, reload }: { href: string; reload(): void }) {
 }
 
 /** The API selects the conversation's port after ownership checks. The editor handles its own login. */
-export function InvestigationEditor({ conversation, children, review, numericalRevision, engineeringAuthorized = false, resumeEngineering }: {
+export function InvestigationEditor({ conversation, children, review, numericalRevision, engineeringAuthorized = false, resumeEngineering, draft }: {
+  draft?: DraftContext;
   conversation: Pick<Conversation, "editor_port"> | null;
   children: ReactNode;
   numericalRevision?: string;
@@ -55,6 +57,8 @@ export function InvestigationEditor({ conversation, children, review, numericalR
   const router = useRouter();
   const search = useSearchParams();
   const [revision, setRevision] = useState(0);
+  const [folder, setFolder] = useState<string>();
+  const [version, setVersion] = useState<"saved" | "draft">();
   if (!conversation) return <>{children}{review}</>;
 
   const port = conversation.editor_port;
@@ -62,8 +66,16 @@ export function InvestigationEditor({ conversation, children, review, numericalR
   const editor = port && location ? new URL(`${location.protocol}//${location.hostname}:${port}/?folder=/workspace`) : null;
   const localEditor = editor && ["127.0.0.1", "localhost"].includes(editor.hostname) && editor.origin !== location?.origin;
   const opened = Boolean(localEditor && search?.get("view") === "code");
+  const editable = localEditor && draft && hasSelectedCalculation(draft.detail);
+  const engineering = engineeringAuthorized && !draft?.working.adoption_receipt_id;
+  const selected = version ?? (engineering ? "saved" : "draft");
+  const showVersion = editable && (opened || version !== undefined);
+  const drafting = showVersion && selected === "draft";
+  const editorReady = !drafting || folder !== undefined;
+  if (drafting && folder && editor) editor.searchParams.set("folder", "/workspace/" + folder);
 
   function selectView(code: boolean) {
+    if (editable && opened && !code) setVersion(selected);
     const params = new URLSearchParams(search?.toString());
     if (code) params.set("view", "code");
     else params.delete("view");
@@ -81,25 +93,39 @@ export function InvestigationEditor({ conversation, children, review, numericalR
           <Icon name="code" />Code workspace
         </button>
       </div>
-      {opened && editor && <div className={styles.editorTools}>
-        <EditorOptions href={editor.href} reload={() => setRevision(value => value + 1)} />
+      {(showVersion || opened) && <div className={styles.editorTools}>
+        {showVersion && <label className={styles.versionSelector}>
+          <Icon name={selected} />
+          <select aria-label="Version" value={selected} disabled={draft.busy} onChange={event => {
+            setFolder(undefined);
+            setVersion(event.target.value === "draft" ? "draft" : "saved");
+          }}>
+            <option value="draft">Working draft</option>
+            <option value="saved">{engineering ? "Engineering revision" : "Saved version"}</option>
+          </select>
+          <Icon name="chevron" />
+        </label>}
+        {opened && editorReady && editor && <EditorOptions href={editor.href} reload={() => setRevision(value => value + 1)} />}
       </div>}
     </div>
     {!localEditor && <p className={styles.notice}>{port
       ? "This editor requires a separate port on the local Console."
       : "No code workspace is connected to this conversation."}</p>}
-    <div hidden={opened}>{children}</div>
-    {(!opened || (numericalRevision && !engineeringAuthorized)) && review}
+    {drafting && <SignalDraft context={draft} code={opened} selectFolder={setFolder} />}
+    <div hidden={opened || Boolean(drafting)}>{children}</div>
+    {!drafting && (!opened || (numericalRevision && !engineeringAuthorized)) && review}
+    {!drafting && <>
     {opened && numericalRevision && !engineeringAuthorized && <p role="status">Engineering is waiting for permission on this revision. Its source will appear here after you authorize and start it.</p>}
     {opened && numericalRevision && engineeringAuthorized && <section aria-label="Selected Engineering revision">
-      <details className={styles.replay} open>
+      <details className={styles.replay} open={engineering}>
         <summary>Implementation and test command</summary>
         <p>Under <code>authored/{numericalRevision}/</code>, open the candidate folder to see <code>implementation.py</code>.</p>
         <p>Rerun the independent cases in the editor terminal with <code>python /workspace/authored/{numericalRevision}/rerun.py</code>.</p>
       </details>
       {resumeEngineering}
     </section>}
-    {opened && editor && <div hidden={!opened}><iframe key={revision} title="Investigation code workspace" className={styles.editor}
+    </>}
+    {editorReady && (opened || drafting) && editor && <div hidden={!opened}><iframe key={revision} title="Investigation code workspace" className={styles.editor}
       src={editor.href} allow={`clipboard-read ${editor.origin}; clipboard-write ${editor.origin}`} referrerPolicy="no-referrer" /></div>}
   </>;
 }

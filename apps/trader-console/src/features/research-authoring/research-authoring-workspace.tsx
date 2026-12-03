@@ -83,7 +83,9 @@ function Workspace({ kind, title, renderDefinition }: Props) {
       {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
       {!state.loaded && !state.error && <p role="status">Opening research…</p>}
       {state.loaded && !matchingKind && <p>This definition belongs to {detail!.item.kind === "allocation" ? "capital allocation" : "signal research"}. <Link href={workspaceHref(detail!.item.kind === "allocation" ? "allocation" : "signals", state.context)}>Open its workspace</Link>.</p>}
-      {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null} numericalRevision={detail?.independent_numerical_cases ? detail.item.definition_id : undefined}
+      {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={`${state.conversation?.conversation_id}:${detail?.item.definition_id}`} conversation={state.conversation ?? null} numericalRevision={detail?.independent_numerical_cases ? detail.item.definition_id : undefined}
+        draft={state.conversation?.editable_workspace && detail?.definition.operation === "numerical_signal_v1" && working
+          ? { conversationId: state.conversation.conversation_id, detail, working, saveDefinition, busy: disabled } : undefined}
         engineeringAuthorized={Boolean(detail && acceptedCurrentMeaning(detail, working) && working?.authorization_receipt_id)}
         resumeEngineering={working?.authorization_receipt_id && !working.latest_attempt && !state.conversation?.active_attempt && <WorkbenchButton disabled={disabled} onClick={() => void startEngineering()}>Start authorized Engineering</WorkbenchButton>}
         review={detail && !editing && <ComponentReview key={detail.item.definition_id} detail={detail} working={working} busy={disabled} run={state.run} startEngineering={state.conversation ? startEngineering : undefined} edit={renderDefinition ? () => setEditingId(detail.item.definition_id) : undefined} evidence={<CheckEvidence detail={detail} />} />}>
