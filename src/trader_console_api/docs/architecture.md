@@ -1178,6 +1178,15 @@ decision changes between pages, filtering, owner/scope isolation and exact reope
 
 ## Human research authoring and continuing dialogue
 
+The local editor exposes a writable numerical draft separately from checked revisions. The service resolves
+the conversation and base under the caller's identity, then reads two bounded regular files from the configured
+directory. The preview identifies both files and the base. Checking uses those captured bytes after the
+database transaction ends. Only an explicit check runs Python. Results are transient and confer no approval.
+
+Preparing a successor freezes edited Python by digest in the authored area. The subsequent revision command
+records that digest in the definition. A failed save leaves the working version unchanged. The worker verifies
+the frozen copy when opening the authorized revision, even if the researcher has since edited the draft.
+
 `routers.research_authoring` exposes the single authenticated `/api/research` command/query surface.
 `services.research_authoring` requires a trusted human principal and calls the actual Methodology, component-decision
 and conversation services. A body cannot supply its actor, owner or scope. The repository binds the configured scope

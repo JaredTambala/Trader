@@ -38,6 +38,38 @@ class ComponentRevisionRequest(_Closed):
     definition: dict[str, Any]
 
 
+class SignalDraftRequest(_Closed):
+    """Operate on an owned editor draft without supplying paths, source or expected answers."""
+
+    action: Literal["open", "preview", "check", "prepare"]
+    working_id: str = Field(min_length=1, max_length=200)
+    base_ref: ArtifactReference
+    fingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
+class DraftComparison(_Closed):
+    """One worked or independent case and its separate container output."""
+
+    name: str
+    example: bool
+    expected: dict[str, Any]
+    actual: dict[str, Any]
+    passed: bool
+
+
+class SignalDraftView(_Closed):
+    """Preview of exact saved files, separate from a retained review and admission."""
+
+    folder: str
+    fingerprint: str
+    source_sha256: str
+    definition: dict[str, Any]
+    examples: list[dict[str, Any]]
+    changed: bool
+    edited_code: bool
+    comparisons: list[DraftComparison] | None = None
+
+
 class ComponentCheckRequest(_Closed):
     """Check one exact retained meaning; no implementation or worker is invented."""
 
@@ -124,6 +156,7 @@ class ConversationView(_Closed):
     activity: ConversationActivity | None = None
     agent_activities: tuple[ObservedAgentActivity, ...] = ()
     editor_port: int | None = Field(default=None, ge=1024, le=65535)
+    editable_workspace: bool | None = None
 
 
 class ConversationCommandResponse(_Closed):

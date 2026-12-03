@@ -246,6 +246,9 @@ def create_app(
             ResearchAuthoringRepository(database, configured_settings.scope.scope_id,
                                        component_corpus_path=configured_settings.component_corpus_path),
             editor_ports=configured_settings.research_editor_ports,
+            workspaces=configured_settings.research_editor_workspaces,
+            source_root=configured_settings.research_editor_source_root,
+            draft_image=configured_settings.research_draft_image,
         )
         app.state.strategy_candidate_service = StrategyCandidateService(
             StrategyCandidateRepository(database),
