@@ -1151,6 +1151,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research/conversations/{conversation_id}/signal-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signal Draft
+         * @description Open, preview, check or freeze the two editor files for one exact owned revision.
+         */
+        post: operations["signal_draft_api_research_conversations__conversation_id__signal_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research/conversations/{conversation_id}/turns": {
         parameters: {
             query?: never;
@@ -3644,6 +3664,8 @@ export interface components {
             context: components["schemas"]["ConversationContext-Output"];
             /** Conversation Id */
             conversation_id: string;
+            /** Editable Workspace */
+            editable_workspace?: boolean | null;
             /** Editor Port */
             editor_port?: number | null;
             /** Revision */
@@ -4076,6 +4098,26 @@ export interface components {
          * @enum {string}
          */
         DispatchStatus: "ready" | "queued" | "dispatched" | "cancelled" | "stale";
+        /**
+         * DraftComparison
+         * @description One worked or independent case and its separate container output.
+         */
+        DraftComparison: {
+            /** Actual */
+            actual: {
+                [key: string]: unknown;
+            };
+            /** Example */
+            example: boolean;
+            /** Expected */
+            expected: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+            /** Passed */
+            passed: boolean;
+        };
         /**
          * EquityQualificationPolicy
          * @description Optional study-specific session and decision-window eligibility requirements.
@@ -6377,6 +6419,48 @@ export interface components {
             session_digest: string;
             /** Session Id */
             session_id: string;
+        };
+        /**
+         * SignalDraftRequest
+         * @description Operate on an owned editor draft without supplying paths, source or expected answers.
+         */
+        SignalDraftRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "open" | "preview" | "check" | "prepare";
+            base_ref: components["schemas"]["ArtifactReference"];
+            /** Fingerprint */
+            fingerprint?: string | null;
+            /** Working Id */
+            working_id: string;
+        };
+        /**
+         * SignalDraftView
+         * @description Preview of exact saved files, separate from a retained review and admission.
+         */
+        SignalDraftView: {
+            /** Changed */
+            changed: boolean;
+            /** Comparisons */
+            comparisons?: components["schemas"]["DraftComparison"][] | null;
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
+            /** Edited Code */
+            edited_code: boolean;
+            /** Examples */
+            examples: {
+                [key: string]: unknown;
+            }[];
+            /** Fingerprint */
+            fingerprint: string;
+            /** Folder */
+            folder: string;
+            /** Source Sha256 */
+            source_sha256: string;
         };
         /**
          * SignalMarker
@@ -11019,6 +11103,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    signal_draft_api_research_conversations__conversation_id__signal_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignalDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalDraftView"];
                 };
             };
             /** @description Unauthorized */

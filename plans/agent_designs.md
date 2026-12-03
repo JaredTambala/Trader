@@ -18,6 +18,9 @@ authoritative in this workbook and its owning records.
 
 ## How shared decisions apply to component authoring
 
+A researcher may propose meaning and Python together. Engineering receives the pinned Python as a starting
+candidate only under a fresh grant for the successor. Local previews and checks do not grant authority.
+
 A worked numerical example can support a decision about meaning. It carries the exact definition and calculation choice through review. Engineering needs independent expected results and a separate human coding decision.
 
 For component authoring, the Supervisor selects fields supported by an exact passage. The host owns the binding and Methods owns the semantic proposal. Disputed source values remain available for human review.

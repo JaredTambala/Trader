@@ -14,6 +14,7 @@ from ..research_authoring_contracts import (
     ComponentAttemptPage, ComponentCheckRequest, ComponentCheckResponse, ComponentCreateRequest,
     ComponentDecisionResponse, ComponentOpenRequest, ComponentReceiptPage, ComponentRevisionRequest,
     ComponentWorkingView, ConversationCommandResponse, ConversationHistoryPage, ConversationView,
+    SignalDraftRequest, SignalDraftView,
 )
 from ..services.research_authoring import (
     ComponentDecisionConflict, ComponentDecisionDenied, ComponentDecisionNotFound, ConsoleDatabaseUnavailable,
@@ -60,6 +61,13 @@ async def _run(response: Response, operation: Awaitable[T]) -> T | JSONResponse:
                 return JSONResponse(status_code=status, content=ApiError(code=code, message=message).model_dump(),
                                     headers={"Cache-Control": "no-store"})
         raise
+
+
+@router.post("/conversations/{conversation_id}/signal-draft", response_model=SignalDraftView, responses=_ERRORS)
+async def signal_draft(conversation_id: Identity, request_body: SignalDraftRequest, response: Response,
+                       principal: Principal, service: Service) -> SignalDraftView | JSONResponse:
+    """Open, preview, check or freeze the two editor files for one exact owned revision."""
+    return await _run(response, service.signal_draft(conversation_id, request_body, principal))
 
 
 @router.post("/components", response_model=ComponentWorkingView, status_code=201, responses=_ERRORS)

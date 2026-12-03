@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+from pathlib import Path
+
 from trader.runtime.operator_control import is_human_operator_principal
 from trader_research.foundation import ApplicationResult, ArtifactReference
 from trader_research.foundation import ResearchArtifactNotFound as ResearchArtifactNotFound
@@ -19,8 +22,9 @@ from ..research_authoring_contracts import (
     ComponentAttemptPage, ComponentCheckRequest, ComponentCheckResponse, ComponentCreateRequest,
     ComponentDecisionResponse, ComponentOpenRequest, ComponentReceiptPage, ComponentRevisionRequest,
     ComponentWorkingView, ConversationCommandResponse, ConversationHistoryPage,
-    ConversationView,
+    ConversationView, SignalDraftRequest, SignalDraftView,
 )
+from .signal_drafts import draft_base, signal_draft
 from ..repositories.research_authoring import (
     ResearchAuthoringRepository, ResearchAuthoringSession,
 )
@@ -40,14 +44,41 @@ class ResearchAuthoringInvalid(RuntimeError):
 class ResearchAuthoringService:
     """Translate authenticated HTTP intent without duplicating domain decision logic.
 
-    The HTTP surface records public intent and formal meaning checks. It never
-    calls a model, launches generated code, or publishes a pretend worker status.
+    Formal commands record public intent. Explicit local draft checks delegate
+    a saved snapshot to the isolated Research container after the transaction.
     """
 
-    def __init__(self, repository: ResearchAuthoringRepository, *, editor_ports: dict[str, int] | None = None) -> None:
+    def __init__(self, repository: ResearchAuthoringRepository, *, editor_ports: dict[str, int] | None = None,
+                 workspaces: dict[str, Path] | None = None, source_root: Path | None = None,
+                 draft_image: str | None = None) -> None:
         """Bind the server-owned repository and transactional scope."""
         self._repository = repository
         self._editor_ports = dict(editor_ports or {})
+        self._workspaces = dict(workspaces or {})
+        self._source_root = source_root
+        self._draft_image = draft_image
+        self._draft_check = asyncio.Lock()
+
+    async def signal_draft(self, conversation_id: str, request: SignalDraftRequest,
+                           principal: TraderPrincipal) -> SignalDraftView:
+        """Resolve both owned resources before any local file or container access."""
+        conversation = await self.read_conversation(conversation_id, principal)
+        if not conversation.editable_workspace or not self._source_root or not self._draft_image:
+            raise ResearchAuthoringInvalid("No writable investigation is configured for this conversation.")
+        trusted = self._source_root / conversation_id
+        if trusted.parent != self._source_root:
+            raise ResearchAuthoringInvalid("Invalid editor binding.")
+        base, initial = await self._repository.execute(_owner(principal), lambda session: draft_base(session, request))
+        args = (self._workspaces[conversation_id], trusted, self._draft_image, request, base, initial)
+        try:
+            if request.action == "check":
+                if self._draft_check.locked():
+                    raise ComponentDecisionConflict("Another draft check is running. Retry when it finishes.")
+                async with self._draft_check:
+                    return await asyncio.to_thread(signal_draft, *args)
+            return await asyncio.to_thread(signal_draft, *args)
+        except OSError as exc:
+            raise ResearchAuthoringInvalid("Cannot read this draft. Reopen it and check that both files are saved.") from exc
 
     async def create_component(self, request: ComponentCreateRequest, principal: TraderPrincipal) -> ComponentWorkingView:
         """Retain canonical original meaning and open its root in one transaction."""
@@ -144,7 +175,8 @@ class ResearchAuthoringService:
 
     def _with_editor(self, conversation: ConversationView) -> ConversationView:
         port = self._editor_ports.get(conversation.conversation_id)
-        return conversation.model_copy(update={"editor_port": port})
+        editable = bool(port and self._draft_image and conversation.conversation_id in self._workspaces)
+        return conversation.model_copy(update={"editor_port": port, "editable_workspace": editable})
 
     async def submit_turn(self, conversation_id: str, request: TurnCommand,
                           principal: TraderPrincipal) -> ConversationCommandResponse:

@@ -25,6 +25,7 @@ const config: NextConfig = {
       "/api/research/conversations",
       "/api/research/conversations/:conversation_id",
       "/api/research/conversations/:conversation_id/turns",
+      "/api/research/conversations/:conversation_id/signal-draft",
       "/api/hypothesis-briefs",
       "/api/hypothesis-briefs/:brief_id",
       "/api/library/components",

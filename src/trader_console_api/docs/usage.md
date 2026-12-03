@@ -1313,6 +1313,16 @@ Real query, authorization and late-commit examples are exercised by
 
 ### Research authoring and public conversation API
 
+For local numerical drafts, configure `TRADER_CONSOLE_RESEARCH_EDITOR_WORKSPACES` as a JSON map from
+conversation ID to the absolute host directory mounted writable at `/workspace`. Use the same IDs as the
+editor ports, keep the authored source root separate and set `TRADER_CONSOLE_RESEARCH_DRAFT_IMAGE` to the
+installed, digest-pinned local check image. The API process needs access to the local Docker runner.
+
+POST to `/api/research/conversations/{conversation_id}/signal-draft` with the working ID, exact base
+reference and action. `open` creates or resumes the copy. `preview` reads the two saved files.
+Send the returned fingerprint with `check` or `prepare`. On conflict, review the latest preview.
+Submit the prepared meaning to the ordinary revision endpoint with the reason and expected revision.
+
 All `/api/research` routes require the authenticated owning human and the server-configured scope. Requests cannot set
 actor, owner or scope, and responses disable caching. Install the existing Research artifact, component-decision and
 conversation schemas explicitly before serving these routes; requests never create tables. The new routes reuse the

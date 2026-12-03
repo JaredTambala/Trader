@@ -30,4 +30,14 @@ The same distinction matters during comparison. The server determines which sele
 4. **Follow the request into evidence.** Submit the revision, retain its execution identity and reopen **Execution details**. Compare the reported command state with the actual run identity. A warning about final experiment membership can coexist with an available producer result.
 5. **Interpret the account.** **Review execution** leads to performance, exposure, costs, warnings, charts, fills and risk evidence. Compare compatible runs. A completed cash account can have no fills and a valid zero result. A missing performance field needs its recorded reason. Save an observation on the exact experiment execution as a record of your interpretation.
 
+### Try a different signal calculation
+
+Choose **Code workspace** to open an adopted numerical signal's working draft. If Engineering is authorized and its work awaits adoption, you see **Engineering revision** first. Choose **Working draft** from the version menu to work on your own copy. The two files in Explorer let you ask separate questions about a proposed change.
+
+1. What should the signal return? Save a revised expression in `definition.py`. **Research review** updates the formula and worked examples. For a close of 110 and a previous EMA of 100, reducing the weight on today's close from 30% to 20% changes the expected EMA from 103 to 102.
+2. What does the code return? Choose **Run checks**. If the Python still uses 30%, the row shows 103 alongside the expected 102. Update `implementation.py` and check again, or leave the implementation to Engineering. For a historical series, yesterday's EMA must also have been computed with the revised weight.
+3. Do you want to keep the change? Give a reason and choose **Save as new revision**. Accept its meaning and authorize Engineering when ready. Engineering starts with your edited Python if you supplied it. The earlier version retains its original decisions.
+
+Switch between **Code workspace** and **Research review** to see the same draft as code or worked examples. An editor save updates the draft only. Select **Saved version** from the version menu to inspect the adopted rule or choose **Propose a change** in the conversation to ask about another source. Your saved draft remains available. To reload the editor or open it in a separate tab, use **Editor options** (⋯) beside the version menu.
+
 The [frontend API reference](api.md) covers the browser request functions and the wire operations used by feature clients. The [Console API reference](../trader_console_api/api.md) gives the server contract, including operations outside this browser integration surface.

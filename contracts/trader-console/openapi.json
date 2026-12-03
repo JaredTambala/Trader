@@ -5234,6 +5234,17 @@
             "title": "Conversation Id",
             "type": "string"
           },
+          "editable_workspace": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editable Workspace"
+          },
           "editor_port": {
             "anyOf": [
               {
@@ -6278,6 +6289,43 @@
         ],
         "title": "DispatchStatus",
         "type": "string"
+      },
+      "DraftComparison": {
+        "additionalProperties": false,
+        "description": "One worked or independent case and its separate container output.",
+        "properties": {
+          "actual": {
+            "additionalProperties": true,
+            "title": "Actual",
+            "type": "object"
+          },
+          "example": {
+            "title": "Example",
+            "type": "boolean"
+          },
+          "expected": {
+            "additionalProperties": true,
+            "title": "Expected",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "example",
+          "expected",
+          "actual",
+          "passed"
+        ],
+        "title": "DraftComparison",
+        "type": "object"
       },
       "EquityQualificationPolicy": {
         "additionalProperties": false,
@@ -12352,6 +12400,114 @@
           "review_node_keys"
         ],
         "title": "SessionReviewLinkContract",
+        "type": "object"
+      },
+      "SignalDraftRequest": {
+        "additionalProperties": false,
+        "description": "Operate on an owned editor draft without supplying paths, source or expected answers.",
+        "properties": {
+          "action": {
+            "enum": [
+              "open",
+              "preview",
+              "check",
+              "prepare"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "base_ref": {
+            "$ref": "#/components/schemas/ArtifactReference"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "working_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Working Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "working_id",
+          "base_ref"
+        ],
+        "title": "SignalDraftRequest",
+        "type": "object"
+      },
+      "SignalDraftView": {
+        "additionalProperties": false,
+        "description": "Preview of exact saved files, separate from a retained review and admission.",
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "comparisons": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DraftComparison"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparisons"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "title": "Definition",
+            "type": "object"
+          },
+          "edited_code": {
+            "title": "Edited Code",
+            "type": "boolean"
+          },
+          "examples": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "source_sha256": {
+            "title": "Source Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder",
+          "fingerprint",
+          "source_sha256",
+          "definition",
+          "examples",
+          "changed",
+          "edited_code"
+        ],
+        "title": "SignalDraftView",
         "type": "object"
       },
       "SignalMarker": {
@@ -19268,6 +19424,111 @@
           }
         },
         "summary": "Read Conversation",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/conversations/{conversation_id}/signal-draft": {
+      "post": {
+        "description": "Open, preview, check or freeze the two editor files for one exact owned revision.",
+        "operationId": "signal_draft_api_research_conversations__conversation_id__signal_draft_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignalDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalDraftView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Signal Draft",
         "tags": [
           "research-authoring"
         ]

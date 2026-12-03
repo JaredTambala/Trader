@@ -24,6 +24,11 @@ function result<T>(response: { data?: T; error?: unknown; response: Response }):
 export async function loadDefinition(definitionId: string, signal?: AbortSignal): Promise<DefinitionDetail> {
   return result(await client.GET("/api/library/components/{definition_id}", { params: { path: { definition_id: definitionId } }, signal }));
 }
+export async function localDraft(conversationId: string, body: Schema["SignalDraftRequest"], signal?: AbortSignal) {
+  return result(await client.POST("/api/research/conversations/{conversation_id}/signal-draft", {
+    params: { path: { conversation_id: conversationId } }, body, signal,
+  }));
+}
 export async function loadWorking(workingId: string, signal?: AbortSignal): Promise<Working | null> {
   const response = await client.GET("/api/research/components/{working_id}", { params: { path: { working_id: workingId } }, signal });
   if (response.response.status === 404) return null;
