@@ -881,6 +881,10 @@ resolution accepts an implementation ID or canonical URI and returns admission e
 bounded request. Comparison accepts one exact implementation plus typed build-contract fields and returns match,
 difference, and unknown rows. It does not make the Strategy Engineering reuse/adapt/author decision or claim efficacy.
 
+Component search returns the exact version, admission references and comparison pins. Resolve the version
+to inspect its runtime requirements. When ranked matches exceed the observation budget, `omitted_for_size`
+counts the trailing rows left out of the requested page. Narrow the query to inspect other candidates.
+
 The Coding Workspace contract separates a pinned read-only repository snapshot from candidate writes. Workspace
 identity is derived from the attempt and build-contract identities. Repository and candidate paths are normalized and
 bounded by suffix and size policy. Dependency resolution is an allowlist verdict and performs no installation.
