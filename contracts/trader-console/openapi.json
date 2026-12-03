@@ -4835,6 +4835,19 @@
             ],
             "title": "Meaning Receipt Id"
           },
+          "remaining_checks": {
+            "anyOf": [
+              {
+                "maximum": 32.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Checks"
+          },
           "revision": {
             "title": "Revision",
             "type": "integer"

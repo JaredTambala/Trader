@@ -410,6 +410,10 @@ snapshot; it has its own writer and does not acquire the active research fence.
 
 ## Original-rule semantic loop
 
+Engineering can resume a failed check in a new delegation under the original grant. The work read identifies the latest reservation for that grant. Engineering verifies the failed attempt, definition, formal report and cases, then compares the retained implementation. The next submission names that implementation as its predecessor. The independent checker decides whether the repair passed.
+
+If the model fails after the repair write, `check_retained` joins the closed delegation to its verified checkpoint. The checker requires a settled construction step, one source digest and a failed predecessor on the same grant. It dispatches through submission-only MCP and reconciles the new receipt after interruption. The returned report must match the saved source digest.
+
 For a numerical proposal, the Coordinator selects the named-observation interface. Methods supplies the formula variants and example inputs. The host adds the admitted contract and provenance before the existing MCP definition call. This keeps model-authored mathematics inspectable alongside the exact definition returned to the conversation.
 
 The Methods specialist uses LangChain's `create_agent` for its model/tool loop. The model receives actual MCP tools

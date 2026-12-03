@@ -118,13 +118,35 @@ def test_bound_investigation_exposes_exact_candidate_and_retains_source_after_cl
     assert service.write_candidate_file(workspace, "implementation.py", source).ok
     visible = sources / workspace / "candidate" / "implementation.py"
     assert visible.read_text() == source
-    assert [path for path in sources.rglob("*") if path.is_file()] == [visible]
+    pointer = sources / "current-workspace.json"
+    assert {path for path in sources.rglob("*") if path.is_file()} == {visible, pointer}
+    assert json.loads(pointer.read_text())["workspace_id"] == workspace
     assert not other.write_candidate_file(workspace, "implementation.py", "pass").ok
     package = service.package_candidate(workspace).data["candidate_package"]
     assert package["source_hash"] == sha256(visible.read_bytes()).hexdigest()
     assert service.destroy_workspace(workspace).ok
     assert visible.read_text() == source
     assert not service.create_workspace(**identity).ok
+
+
+def test_closed_write_requires_exact_author_definition_source_and_isolated_compile(tmp_path: Path) -> None:
+    """A new checker can package the pinned single file without moving the public workspace."""
+    runner = _Runner(ContainerExecution(exit_code=0, stdout="ok", stderr=""))
+    root = tmp_path / "visible"
+    service = CodingWorkspaceService(_service(tmp_path).policy, runner=runner, investigation_sources=root)
+    ws = service.create_workspace(attempt_id="author", build_contract_id="meaning").data["workspace"]["workspace_id"]
+    source = "def build_component(parameters): return parameters\n"
+    assert service.write_candidate_file(ws, "implementation.py", source).ok
+    assert service.destroy_workspace(ws).ok
+    args = dict(workspace_id=ws, author="author", definition_id="meaning",
+                source_hash=sha256(source.encode()).hexdigest(), checker="checker")
+    for changes in ({"author": "other"}, {"definition_id": "other"}, {"source_hash": "a" * 64}):
+        with pytest.raises(ValueError):
+            service.package_closed_write(**{**args, **changes})
+    package = service.package_closed_write(**args)
+    assert package["attempt_id"] == "checker" and package["source_hash"] == args["source_hash"]
+    assert json.loads((root / "current-workspace.json").read_text())["workspace_id"] == ws
+    assert (root / ws / "candidate" / "implementation.py").read_text() == source
 
 
 def test_bound_revision_rejects_a_redirected_candidate_folder(tmp_path: Path) -> None:

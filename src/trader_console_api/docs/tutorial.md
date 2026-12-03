@@ -845,6 +845,8 @@ The HTTP boundary cannot launch source code, fabricate a check or turn a convers
 
 If Engineering compiled the candidate but its check exceeded the transport deadline before dispatch, reopen that definition in the same conversation. Choose **Check saved candidate** and send the request. Trader verifies the previous build and the existing grant, then returns the new independent report in the dialogue. The Review panel lets you adopt or reject the checked version.
 
+A model failure can interrupt a numerical correction before packaging. Choose **Check saved candidate** to verify the closed write and use the original grant. Compare the resulting report in Research review with a local rerun in the editor. Adoption is a separate choice.
+
 For a manual edit, submit `/revisions` with the exact base reference, current working revision, complete successor
 meaning, rationale and a new operation key. The new definition and selection receipt commit together; a stale edit
 rolls both back. The previous meaning/grant no longer applies to the edited rule, while its checked results remain

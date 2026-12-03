@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import TYPE_CHECKING, Any
 
 from mcp.shared.exceptions import McpError
@@ -74,7 +75,8 @@ async def _load_submission(worker, state, turn) -> _Submission:
     if (delegation.delegation_id not in authoring.verified_delegation_ids or len(returns) != 1
             or returns[0].status.value != "failed" or returns[0].attempt_id != delegation.attempt_id
             or delegation.session_id != prior.session_id or returns[0].session_id != prior.session_id
-            or "component_deadline_unavailable" not in {issue.code for issue in returns[0].blockers}):
+            or not {"component_deadline_unavailable", "model_call_failed"}.intersection(
+                issue.code for issue in returns[0].blockers)):
         raise _CheckUnavailable("There is no verified failure before dispatch of the saved independent check.")
     saved = await worker.checkpointer.aget_tuple(specialist_thread_config(
         session_id=prior.session_id, delegation_id=delegation.delegation_id))
@@ -91,17 +93,23 @@ def _sealed_submission(native, request, source, delegation, returned, session_di
     life = role["lifecycle"]
     handoff = life.get("check_handoff")
     command = validate_pending_command(native)
-    if (native["checkpoint_version"] != NATIVE_CHECKPOINT_VERSION or not handoff
+    if (native["checkpoint_version"] != NATIVE_CHECKPOINT_VERSION
             or pins["role"] != returned.role or pins["program_id"] != returned.program_id
             or pins["model_profile_id"] != returned.model_profile_id or pins["tool_catalog_id"] != returned.tool_catalog_id
             or pins["session_digest"] != session_digest or pins["session_id"] != delegation.session_id
             or pins["invocation_id"] != engineering_invocation_id(delegation, request)
-            or role["invocation_id"] != pins["invocation_id"] or role["phase"] != "admit"
+            or role["invocation_id"] != pins["invocation_id"]
             or life["component_request_digest"] != json_payload_hash(request.model_dump(mode="json"))
-            or life["candidate_attempt_id"] != delegation.attempt_id or "compile" not in life["checks_passed"]
+            or life["candidate_attempt_id"] != delegation.attempt_id
+            or life["submission_history"] or life["admission_failed"] or life["admission_passed"]):
+        raise _CheckUnavailable("The closed build identity or submission history does not match.")
+    if "model_call_failed" in {issue.code for issue in returned.blockers}:
+        if command is not None or handoff or role["phase"] != "construct":
+            raise _CheckUnavailable("The saved write is not a settled, unsubmitted candidate.")
+        return _numerical_write(life, source, delegation, grant, working)
+    if (not handoff or role["phase"] != "admit" or "compile" not in life["checks_passed"]
             or handoff["files"] != life["candidate_files"] or not life["package_source_hash"]
             or handoff["files"].get(handoff["implementation_path"]) != life["package_source_hash"]
-            or life["submission_history"] or life["admission_failed"] or life["admission_passed"]
             or command is None or command.tool_name != "research_submit_python_revision" or command.recovery != "reconcile"):
         raise _CheckUnavailable("The closed handoff lacks a compiled package and an exact pending submission.")
     arguments = dict(command.arguments)
@@ -117,6 +125,31 @@ def _sealed_submission(native, request, source, delegation, returned, session_di
         raise _CheckUnavailable("The submission changed or its original check already has a reservation.")
     return _Submission(RetainedCandidate(life["package_id"], life["package_source_hash"], delegation.attempt_id),
                        arguments, source)
+
+
+def _numerical_write(life, source, delegation, grant, working) -> _Submission:
+    """Pin a single observed repair write when the next model call failed before handoff."""
+    files = life.get("candidate_files", {})
+    digest = files.get("implementation.py", "")
+    previous = next((a for a in reversed(working.attempts) if a.revision <= source.working_revision
+                     and a.authorization_receipt_id == grant.receipt_id), None)
+    if (not life.get("numerical_assignment") or life.get("component_kind") != "signal"
+            or not life.get("workspace_id") or life.get("package_id") or len(files) != 1
+            or not re.fullmatch("[a-f0-9]{64}", digest)
+            or not previous or previous.status != "failed" or previous.pins != grant.pins
+            or not previous.implementation_ref or not previous.report_ref
+            or life.get("repair_predecessor") != previous.implementation_ref.to_dict()
+            or life.get("prior_failure", {}).get("reservation_id") != previous.reservation_id):
+        raise _CheckUnavailable("The closed build has no verified numerical repair write.")
+    candidate = RetainedCandidate("retained_write_" + digest, digest, delegation.attempt_id, life["workspace_id"])
+    arguments = {
+        "name": life["component_name"], "implementation_kind": "signal", "version": "repair-" + digest[:16],
+        "factory_name": "build_component", "candidate_package_id": candidate.package_id,
+        "definition_ref": grant.pins.definition_ref.to_dict(), "formal_report_ref": grant.pins.formal_report_ref.to_dict(),
+        "previous_implementation_ref": previous.implementation_ref.to_dict(),
+        "expected_revision": source.working_revision, "timeout_seconds": grant.command.budget.max_wall_time_seconds,
+    }
+    return _Submission(candidate, arguments, source)
 
 
 def _receipt(worker, submission, attempt_id, operation):

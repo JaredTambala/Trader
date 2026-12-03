@@ -10,6 +10,7 @@ Non-goals: Real human acceptance, historical fitness, profitability or Postgres 
 """
 
 from copy import deepcopy
+import json
 import sys
 
 import pytest
@@ -178,7 +179,39 @@ def test_component_catalogue_requires_scope_and_never_confuses_checking_with_ado
     assert not get_implementation(context["artifacts"], reference, component_authority=wrong).ok
     query = ImplementationSearchRequest(implementation_kinds=("allocation",), include_unadmitted=True)
     assert search_implementations(context["artifacts"], query).data["result_count"] == 0
-    assert search_implementations(context["artifacts"], query, component_authority=context["executor"]).data["result_count"] == 1
+    results = search_implementations(context["artifacts"], query, component_authority=context["executor"]).data
+    assert results["result_count"] == 1
+    row = results["implementations"][0]
+    assert row["implementation_uri"] == reference and not row["direct_reuse_eligible"]
+    assert "runtime_requirements" not in row
+    assert "python_bundle" in owned.data["implementation"]["runtime_requirements"]
+
+
+def test_component_catalogue_reports_rows_omitted_for_size(monkeypatch):
+    """A large discovery page keeps a ranked prefix and discloses the omitted matches."""
+    context = _setup("equal")
+    submit_python_revision(**_arguments(context, source="import os\n" + ALLOCATION))
+    query = ImplementationSearchRequest(implementation_kinds=("allocation",), include_unadmitted=True)
+
+    def search():
+        return search_implementations(context["artifacts"], query, component_authority=context["executor"])
+
+    row = search().data["implementations"][0]
+    rows = [
+        {**row, "catalogue_ref": f"implementation:{index:02}", "description": "d" * 2000,
+         "runtime_requirements": {"manifest": "m" * 8000}}
+        for index in reversed(range(20))
+    ]
+    monkeypatch.setattr("trader_research.experiments.implementations.catalog._canonical_rows", lambda *_: rows)
+    result = search().data
+    count = result["result_count"]
+    assert 0 < count < 20 and result["omitted_for_size"] == 20 - count
+    assert [item["catalogue_ref"] for item in result["implementations"]] == [
+        f"implementation:{index:02}" for index in range(count)
+    ]
+    assert len(json.dumps(result, separators=(",", ":")).encode()) < 32_000
+    rows[-1]["description"] = "x" * 32_000
+    assert not search().ok
 
 
 @pytest.mark.parametrize("body,expected_code", [("return {}", "user_exception"), ("while True: pass", "request_timeout")])

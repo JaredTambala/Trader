@@ -162,6 +162,8 @@ invented for ordinary draft ingredients proposed together for review.
 
 ## Conversation authoring responsibility
 
+A researcher can request a check of a closed numerical repair after a model failure. The new checker can submit only the write pinned by the original Engineering checkpoint. It cannot select another file, increase the grant, change expected answers or adopt the result.
+
 The same Research Coordinator interprets admitted public turns and chooses the genuine Methods or Engineering loop.
 Its provider choices and runtime admission use the same purpose-specific responsibility definition. Strategy agenda
 formation exposes only Data and Engineering, while component turns expose only Methods and Engineering. The shared

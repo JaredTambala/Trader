@@ -213,11 +213,16 @@ def _working_view(session: ResearchAuthoringSession, state: ComponentWorkingStat
     definition = session.decisions.evidence.get_definition(state.definition_ref)
     latest = next((item for item in reversed(state.attempts) if item.pins.definition_ref == state.definition_ref), None)
     meaning = next((receipt for receipt in reversed(state.receipts) if receipt.receipt_id == state.meaning_receipt_id), None)
+    grant = next((r for r in reversed(state.receipts) if r.receipt_id == state.authorization_receipt_id), None)
+    remaining = None
+    if grant and grant.command.budget and grant.pins and grant.pins.definition_ref == state.definition_ref:
+        used = sum(a.authorization_receipt_id == grant.receipt_id for a in state.attempts)
+        remaining = max(0, grant.command.budget.max_attempts - used)
     return ComponentWorkingView(working_id=state.working_id, revision=state.revision,
         accepted_formal_report_sha256=meaning.pins.formal_report_ref.metadata["payload_sha256"] if meaning and meaning.pins else None,
         definition_ref=state.definition_ref, definition=definition.to_dict(),
         meaning_receipt_id=state.meaning_receipt_id, authorization_receipt_id=state.authorization_receipt_id,
-        adoption_receipt_id=state.adoption_receipt_id, latest_attempt=latest)
+        adoption_receipt_id=state.adoption_receipt_id, latest_attempt=latest, remaining_checks=remaining)
 
 
 def _conversation_view(state: PublicConversation) -> ConversationView:

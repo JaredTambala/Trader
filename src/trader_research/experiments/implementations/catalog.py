@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+import json
 import re
 from typing import Any
 
@@ -167,6 +168,25 @@ def search_implementations(
         (row for row in rows if _row_matches(row, request)),
         key=lambda row: (-_search_score(row, request), str(row["catalogue_ref"])),
     )[: request.limit]
+    omitted = 0
+    if any(row["implementation_kind"] in PURE_COMPONENT_KINDS for row in ranked):
+        # Keep exact references and comparison pins. Full environments belong to
+        # exact resolution, and repeated manifests can exhaust a specialist turn.
+        for row in ranked:
+            if row["implementation_kind"] in PURE_COMPONENT_KINDS:
+                row.pop("runtime_requirements", None)
+        # Leave room for the request, identity and counts in a 32 KB observation.
+        budget = 31_500 - len(json.dumps(request.to_dict(), separators=(",", ":")))
+        for index, row in enumerate(ranked):
+            budget -= len(json.dumps(row, separators=(",", ":"))) + 1
+            if budget < 0:
+                if not index:
+                    return error_result(command=RESEARCH_SEARCH_IMPLEMENTATIONS,
+                                        code="implementation_catalog_row_too_large",
+                                        message="The first matching implementation exceeds the search response limit.")
+                omitted = len(ranked) - index
+                ranked = ranked[:index]
+                break
     catalogue_id = stable_research_id(
         "implementation_catalog_search",
         {
@@ -187,6 +207,7 @@ def search_implementations(
             "catalogue_id": catalogue_id,
             "request": request.to_dict(),
             "result_count": len(ranked),
+            **({"omitted_for_size": omitted} if omitted else {}),
             "implementations": ranked,
         },
     )

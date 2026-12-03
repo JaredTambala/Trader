@@ -8,6 +8,7 @@ import { workspaceHref } from "../shell/workspace-context";
 import { ComponentReview } from "./component-review";
 import { CheckEvidence } from "./check-evidence";
 import { InvestigationEditor } from "./investigation-editor";
+import { EngineeringStatus } from "./engineering-status";
 import { ConversationPane } from "./conversation-pane";
 import { useResearchWorkspace } from "./use-research-workspace";
 import { acceptedCurrentMeaning, engineeringStartKey, loadConversation, loadWorking, sameReference, type DefinitionDetail, type Working } from "./client";
@@ -30,12 +31,13 @@ type Props = {
 function Workspace({ kind, title, renderDefinition }: Props) {
   const state = useResearchWorkspace();
   const [startError, setStartError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const detail = state.detail ?? null;
   const working = state.working ?? null;
   const editing = Boolean(detail && editingId === detail.item.definition_id);
   const matchingKind = !detail || (kind === "signal" ? detail.item.kind !== "allocation" : detail.item.kind === "allocation");
-  const disabled = state.busy || Boolean(state.pending) || !state.loaded || state.unavailable;
+  const disabled = starting || state.busy || Boolean(state.pending) || !state.loaded || state.unavailable;
   async function saveDefinition(definition: Record<string, unknown>, rationale: string) {
     if (detail && (!working || !sameReference(working.definition_ref, detail.item.definition_ref))) throw new Error("Make this exact version current before editing.");
     const saved = working && detail
@@ -44,9 +46,10 @@ function Workspace({ kind, title, renderDefinition }: Props) {
     if (!saved) throw new Error("The definition has not been confirmed saved. Review the workspace message before retrying.");
     setEditingId(null);
   }
-  async function startEngineering(): Promise<boolean> {
+  async function startEngineering(repair?: string, retained?: boolean): Promise<boolean> {
     if (!detail || !state.conversation) return false;
     setStartError(null);
+    setStarting(true);
     try {
       const [current, conversation] = await Promise.all([
         loadWorking(detail.item.lineage_root_id), loadConversation(state.conversation.conversation_id),
@@ -55,11 +58,15 @@ function Workspace({ kind, title, renderDefinition }: Props) {
         setStartError("The selected revision or permission changed. Refresh and review it before starting Engineering.");
         return false;
       }
-      const operationKey = await engineeringStartKey(conversation, current);
-      if (!operationKey) return true;
+      const operationKey = await engineeringStartKey(conversation, current, repair);
+      if (!operationKey) { state.refresh(); return false; }
       const started = await state.run({ kind: "conversation", conversationId: conversation.conversation_id, body: {
         operation_key: operationKey, expected_revision: conversation.revision,
-        intent: "execute", text: "Have Strategy Engineering implement this exact accepted numerical signal in the local workspace and run its independent checks.",
+        intent: retained ? "check_retained" : "execute", text: retained
+          ? "Verify the saved Engineering correction for this revision and run the independent checks without rewriting or adopting it."
+          : repair
+          ? `Have Strategy Engineering correct failed check ${repair} for this exact numerical signal under its remaining grant. Read the failed cases. Use full precision for intermediate values, rounding raw and score only for output. Write a new candidate and rerun every independent case. Stop before adoption.`
+          : "Have Strategy Engineering implement this exact accepted numerical signal in the local workspace and run its independent checks.",
         context: { selected_ref: detail.item.definition_ref, evidence_refs: [] },
       } });
       if (!started) setStartError("Permission is saved. Check the conversation and retry the Engineering start if it was not queued.");
@@ -67,6 +74,8 @@ function Workspace({ kind, title, renderDefinition }: Props) {
     } catch {
       setStartError("The Engineering start could not be confirmed. Refresh this investigation to inspect its activity and retry.");
       return false;
+    } finally {
+      setStarting(false);
     }
   }
   const selection = {
@@ -87,7 +96,10 @@ function Workspace({ kind, title, renderDefinition }: Props) {
         draft={state.conversation?.editable_workspace && detail?.definition.operation === "numerical_signal_v1" && working
           ? { conversationId: state.conversation.conversation_id, detail, working, saveDefinition, busy: disabled } : undefined}
         engineeringAuthorized={Boolean(detail && acceptedCurrentMeaning(detail, working) && working?.authorization_receipt_id)}
-        resumeEngineering={working?.authorization_receipt_id && !working.latest_attempt && !state.conversation?.active_attempt && <WorkbenchButton disabled={disabled} onClick={() => void startEngineering()}>Start authorized Engineering</WorkbenchButton>}
+        engineeringStatus={detail?.independent_numerical_cases && state.conversation && working?.authorization_receipt_id
+          && !working.adoption_receipt_id && acceptedCurrentMeaning(detail, working)
+          && <EngineeringStatus key={working.authorization_receipt_id} conversation={state.conversation}
+            working={working} detail={detail} submitting={starting} busy={disabled} start={startEngineering} />}
         review={detail && !editing && <ComponentReview key={detail.item.definition_id} detail={detail} working={working} busy={disabled} run={state.run} startEngineering={state.conversation ? startEngineering : undefined} edit={renderDefinition ? () => setEditingId(detail.item.definition_id) : undefined} evidence={<CheckEvidence detail={detail} />} />}>
         {renderDefinition ? renderDefinition({ detail, working, editing, busy: disabled, saveDefinition, cancelEdit: () => setEditingId(null) })
           : detail ? <section className={styles.meaning}><h2>{detail.item.name}</h2><p>{detail.item.purpose}</p></section>

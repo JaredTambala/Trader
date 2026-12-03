@@ -1269,6 +1269,8 @@ Library searches return versions to inspect. Editing a component, retaining a hu
 
 The working view exposes `accepted_formal_report_sha256` from the current meaning receipt. When a fresh formal check changes the reference evidence, review and accept the new report before granting Engineering permission.
 
+The component working view includes `remaining_checks`. A null value means Trader cannot confirm a grant for this definition. A positive value counts unused checks under that grant. A failed check still consumes a slot. Consult the attempt history to compare submissions before making a separate adoption decision.
+
 The `independent_numerical_cases` flag identifies a revision whose passed formal report used the independent numerical suite. A researcher can request a new formal check on an existing definition and accept that evidence before authorizing Engineering. Starting Engineering queues an execute turn with the exact selected reference and current authorization. Each history item includes the latest attempt status for its own turn. When an execute turn fails before any source check, the Console can retry under the same grant using a new request key derived from the failed turn. Concurrent retries share that key.
 
 The detail response for a numerical signal includes `numerical_examples` keyed by calculation variant. Each row
@@ -1344,6 +1346,8 @@ existing Console pool and the canonical Research services.
 | `GET /conversations/{conversation_id}/turns` | `after_sequence` and `limit` (1–100); ordered public turns, actual dispatch dispositions, server-derived `question_status` and `next_after_sequence`. |
 
 Use the `check_retained` turn intent to check the saved package from the selected definition’s last failed build after a pre-dispatch deadline refusal. Send the current conversation revision and exact selected definition. The worker resolves the compiled package and existing human grant. Its public reply carries the independently checked version and report.
+
+For a numerical correction interrupted after writing, the same intent resolves a closed single-file write from the verified Engineering checkpoint. The caller supplies neither a file path nor code. The worker checks the digest, author, predecessor and authority before isolated compilation and submission.
 
 A client can select this intent without supplying a package ID or source. Trader binds those from the closed attempt.
 

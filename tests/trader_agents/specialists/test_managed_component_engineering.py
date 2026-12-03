@@ -106,7 +106,7 @@ def _steps(sdk, request, delegation, *, source=SIGNAL, version="1"):
     ]
 
 
-@pytest.mark.parametrize("loss", [_WRITE, _SUBMIT, "repair", "rejected_reply_loss", "seed"])
+@pytest.mark.parametrize("loss", [_WRITE, _SUBMIT, "repair", "rejected_reply_loss", "fresh_repair", "seed"])
 def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_path, loss):
     """Recover exact effects or admit a fresh revision against the original managed checks."""
     sources = tmp_path / "visible"
@@ -148,6 +148,7 @@ def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_
                 return error
 
     async def run():
+        nonlocal delegation, request
         steps = _steps(sdk, request, delegation)
         if loss == "seed":
             from hashlib import sha256
@@ -157,10 +158,25 @@ def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_
             (sources / "draft-source.py").write_text(SIGNAL)
             (sources / "review.json").write_text(json.dumps({"implementation_seed": sha256(SIGNAL.encode()).hexdigest()}))
             return await reopen([steps[0], steps[-1]])
-        if loss in {"repair", "rejected_reply_loss"}:
+        if loss in {"repair", "rejected_reply_loss", "fresh_repair"}:
             broken = SIGNAL.replace("return ranked_session_return(inputs, **self.parameters)",
                                     'return ranked_session_return(inputs, **{**self.parameters, "negate": True})')
             bad = _steps(sdk, request, delegation, source=broken)
+            if loss == "fresh_repair":
+                await reopen(bad)
+                previous = ctx["human"].read(ctx["working_id"]).attempts[-1]
+                assert previous.status == "failed"
+                delegation = delegation.model_copy(update={"attempt_id": "fresh", "delegation_id": "fresh-delegation"})
+                trusted[0] = replace(trusted[0], delegation_id=delegation.delegation_id,
+                                     attempt_id=delegation.attempt_id, actor="agent:" + delegation.attempt_id)
+                request = request.model_copy(update={"expected_revision": previous.revision})
+                correction = _steps(sdk, request, delegation, version="2")
+                def choose(public):
+                    lifecycle = public.public_context["lifecycle"]
+                    assert lifecycle["failed_cases"]
+                    assert lifecycle["repair_predecessor"] == previous.implementation_ref.to_dict()
+                    return correction[0]
+                return await reopen([choose, *correction[1:]])
             successor = _steps(sdk, request, delegation, version="2")
             def repair(public):
                 evidence = [item["summary"]["implementation_validation_report"]
@@ -200,7 +216,7 @@ def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_
         return await reopen(steps[stop:])
 
     result = anyio.run(run)
-    repaired = loss in {"repair", "rejected_reply_loss"}
+    repaired = loss in {"repair", "rejected_reply_loss", "fresh_repair"}
     assert result.status.value == "ready", (result.blockers, sdk.outputs.get(_SUBMIT, {}).get("errors"),
                                              sdk.outputs.get(_SUBMIT, {}).get("data", {}).get("validation_report"))
     assert sdk.calls.count(_SUBMIT) == (2 if repaired else 1)
@@ -211,7 +227,11 @@ def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_
         ["failed", "completed"] if repaired else ["completed"])
     assert all(attempt.pins == grant.pins for attempt in state.attempts)
     if repaired:
-        assert sdk.outputs["coding_create_workspace"]["data"]["workspace"]["candidate_revision"] == 1
+        workspace = sdk.outputs["coding_create_workspace"]["data"]["workspace"]
+        if loss == "fresh_repair":
+            assert workspace["attempt_id"] == "fresh"
+        else:
+            assert workspace["candidate_revision"] == 1
         assert sdk.calls.count("coding_destroy_workspace") == 2
     visible_revisions = list(sources.glob("*/candidate/implementation.py"))
     assert len(visible_revisions) == (2 if repaired else 1)

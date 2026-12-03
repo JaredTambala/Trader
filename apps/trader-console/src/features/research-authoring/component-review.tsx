@@ -85,7 +85,6 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
         {isCurrent && !adopted && item.implementation_ref && item.technical_report_ref && <WorkbenchButton disabled={!canDecide} onClick={() => decision("reject")}>Reject implementation</WorkbenchButton>}
         {authorized && !adopted && <WorkbenchButton disabled={!canDecide} onClick={() => decision("revoke_authority")}>Revoke permission</WorkbenchButton>}
       </div>
-      {authorized && numerical && startEngineering && !attempt && !adopted && <WorkbenchButton disabled={busy} onClick={() => void startEngineering()}>Start authorized Engineering</WorkbenchButton>}
       {authorized && !numerical && !attempt && !adopted && <p>Checks are authorized. Use “Run authorized work” in the conversation to request execution.</p>}
       {adopted && <p>Available for reuse. Predictive value and portfolio performance remain unassessed.</p>}
     </>}

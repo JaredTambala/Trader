@@ -251,7 +251,13 @@ class _EngineeringInvocation:
                     raise PolicyViolation("component_prerequisite_unavailable",
                                           "Trader could not verify the current accepted brief or work permission.")
                 return name, arguments
-        candidate_uri = life.get("single_candidate_uri")
+        if life.get("prior_failure") and not life.get("repair_predecessor"):
+            if any(item["tool_name"] == "research_get_component_attempt" and not item["ok"]
+                   for item in state["observations"]):
+                raise PolicyViolation("component_repair_unavailable", "Trader could not verify the failed check.")
+            return "research_get_component_attempt", {"reservation_id": life["prior_failure"]["reservation_id"]}
+        candidate_uri = (life["prior_failure"]["implementation_ref"]["uri"] if life.get("prior_failure")
+                         else life.get("single_candidate_uri"))
         if candidate_uri and not life["comparison_completed"]:
             if any(item["tool_name"] == "research_compare_implementation" and not item["ok"]
                    for item in state["observations"]):
@@ -322,7 +328,8 @@ class _EngineeringInvocation:
                                (tool.name == "coding_read_candidate_file" and life.get("candidate_files", {}).get("implementation.py"))]
                     continuation = ("Write implementation.py using coding_write_candidate_file. Trader binds this write "
                                     "to the current authorized workspace. Implement the selected expression and the "
-                                    "candidate_interface in lifecycle.numerical_assignment.")
+                                    "candidate_interface and precision rule in lifecycle.numerical_assignment. "
+                                    "For a repair, correct the failed cases while preserving the accepted meaning.")
             if (phase is AgentPhase.CONSTRUCT and life.get("candidate_files", {}).get("implementation.py")
                     not in {None, sha256(b"").hexdigest()} and not life["workspace_destroyed"]):
                 visible = [tool for tool in visible if tool.name in {"coding_read_candidate_file", CODING_WRITE_CANDIDATE_FILE}]

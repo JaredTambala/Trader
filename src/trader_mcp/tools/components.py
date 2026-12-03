@@ -133,13 +133,21 @@ Tests and other inert package files remain part of the retained package identity
 """
     if services.coding is None or context.definition_ref is None:
         raise AuthoringToolDenied("submission requires controlled coding and an exact delegated definition")
-    package = services.coding.resolve_candidate_package(package_id)
     definition_id = context.definition_ref.uri.rsplit("/", 1)[-1]
     author = context.attempt_id
-    if retained := context.retained_candidate:
+    retained = context.retained_candidate
+    if retained and retained.closed_workspace_id:
+        if package_id != retained.package_id or package_id != "retained_write_" + retained.source_hash:
+            raise AuthoringToolDenied("saved write differs from the selected candidate")
+        package = services.coding.package_closed_write(workspace_id=retained.closed_workspace_id,
+            author=retained.author_attempt_id, definition_id=definition_id,
+            source_hash=retained.source_hash, checker=context.attempt_id)
+    else:
+        package = services.coding.resolve_candidate_package(package_id)
+    if retained:
         if package_id != retained.package_id or package["source_hash"] != retained.source_hash:
             raise AuthoringToolDenied("candidate differs from the exact package selected for checking")
-        author = retained.author_attempt_id
+        author = context.attempt_id if retained.closed_workspace_id else retained.author_attempt_id
     if package["attempt_id"] != author or package["build_contract_id"] != definition_id:
         raise AuthoringToolDenied("candidate package belongs to another delegated attempt or meaning")
     entry = PurePosixPath(package["implementation_path"])
@@ -340,9 +348,11 @@ def register_component_tools(
                 "remaining_attempts": max(0, grant.command.budget.max_attempts - consumed),
                 "max_wall_time_seconds": grant.command.budget.max_wall_time_seconds,
             }
-            latest = state.attempts[-1] if state.attempts else None
+            latest = next((a for a in reversed(state.attempts)
+                           if a.authorization_receipt_id == state.authorization_receipt_id), None)
             data["latest_attempt"] = None if latest is None else latest.model_dump(mode="json", include={
                 "reservation_id", "operation_key", "status", "revision", "implementation_ref", "report_ref",
+                "authorization_receipt_id",
             })
             return success_result(command="research_get_component_work", data={"working": data})
         return invoke("research_get_component_work", read)

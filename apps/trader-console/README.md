@@ -709,6 +709,8 @@ does not simulate API responses or model output. Screenshots are optional throug
 
 In a research conversation, select the component and choose **Check saved candidate** if its last Engineering build packaged the source but timed out before check dispatch. The system reply links the independent result. Open **Review** and use **Adopt checked version** when you want that exact implementation available for reuse.
 
+A model can stop after writing a correction and before handing it over for checking. In that case **Check saved candidate** verifies the closed write against the same grant, compiles a private copy and runs the checks. A missing or changed file cannot be submitted this way.
+
 ### Continuing dialogue and exact component review
 
 `ResearchAuthoringWorkspace` connects the Signal and Capital allocation entries to the real authenticated authoring
@@ -788,6 +790,16 @@ In a connected local investigation, **Code workspace** opens two editable files 
 While Engineering has permission and its work awaits adoption, the workspace opens the Engineering revision.
 Select **Working draft** from the version menu to edit your own copy. Switching to **Research review**
 keeps the same draft open in the editor.
+
+After authorization, the status beneath the tabs follows the start request for the selected revision
+and grant. It shows when the worker starts and what the agent last did. If the run stops before any
+implementation check, inspect **Agent report** when available. **Retry Engineering** resubmits under
+the existing grant only when the earlier start failed. Switching views or refreshing never retries.
+
+If the worker stopped after a failed check, **Correct and recheck** asks Engineering to diagnose
+the saved failure and write a new candidate. The action requires a confirmed check left on this
+grant. Both candidates remain available. The revision's rerun command follows the latest workspace.
+Append `--workspace` and the folder name to replay one submission. A passing check leaves adoption to you.
 
 1. Edit `raw` or `score` in `definition.py`. For a daily EMA with yesterday’s EMA supplied,
    changing `(3 * close + 7 * prior_ema) / 10` to `(2 * close + 8 * prior_ema) / 10`

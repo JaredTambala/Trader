@@ -86,6 +86,7 @@ class ComponentWorkingView(_Closed):
     meaning_receipt_id: str | None
     accepted_formal_report_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     authorization_receipt_id: str | None
+    remaining_checks: int | None = Field(default=None, ge=0, le=32)
     adoption_receipt_id: str | None
     latest_attempt: AuthoringReservation | None
 

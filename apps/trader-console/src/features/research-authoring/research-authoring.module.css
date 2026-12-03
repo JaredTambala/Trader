@@ -91,6 +91,32 @@
 .replay { margin: 0 0 14px; }
 .replay summary { width: fit-content; color: var(--muted); cursor: pointer; }
 .replay summary:hover { color: var(--text); }
+.engineeringStatus {
+  --status-color: var(--accent);
+  flex: 0 0 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 12px 4px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.engineeringStatus[data-tone="error"] { --status-color: var(--danger); }
+.engineeringStatus[data-tone="passed"] { --status-color: var(--success); }
+.engineeringStatus [role="status"] { flex: 1 1 250px; }
+.engineeringStatus strong { color: var(--status-color); font-weight: 600; }
+.engineeringStatus span { display: block; font-size: var(--text-small); }
+.engineeringStatus details { width: 100%; font-size: var(--text-small); }
+.engineeringStatus summary { color: var(--muted); cursor: pointer; }
+.engineeringStatus details p { max-height: 16vh; overflow: auto; }
+.engineeringStatus[data-tone="active"] strong::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: progressTurn 1s linear infinite;
+}
+@keyframes progressTurn { to { transform: rotate(360deg); } }
 .editor { display: block; width: 100%; height: 72vh; min-height: 420px; border: 1px solid var(--border); }
 .surface h2 { font-size: 18px; font-weight: 600; margin: 0 0 16px; }
 .surface p { max-width: 76ch; }

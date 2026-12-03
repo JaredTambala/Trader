@@ -26,6 +26,11 @@ canonical trial ledger; every suggestion and terminal trial remains recorded by 
 
 ## From implementation to evidence
 
+Component search keeps the implementation and validation references alongside the definition pins.
+Read the exact implementation to inspect its runtime requirements. This keeps repeated Python environment
+manifests out of discovery. If the response reports `omitted_for_size`, narrow the search to find other
+versions. Search alone cannot authorize reuse.
+
 The Console authoring boundary consumes this evidence without taking ownership of admission. A draft carries the exact
 implementation version ID, implementation kind, source hash, passed validation-report ID, strategy or risk
 specification ID, and the reuse/adaptation/authorship decision. Console preflight compares the nested report IDs and

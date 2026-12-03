@@ -8,6 +8,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ComponentReview } from "../src/features/research-authoring/component-review";
 import { InvestigationEditor } from "../src/features/research-authoring/investigation-editor";
+import { EngineeringStatus } from "../src/features/research-authoring/engineering-status";
 import { localDraft, type Schema } from "../src/features/research-authoring/client";
 import { ConversationPane } from "../src/features/research-authoring/conversation-pane";
 import { client } from "../src/features/connection/client";
@@ -148,6 +149,91 @@ describe("Shared exact component review", () => {
     fireEvent.click(authorize);
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
     expect(run.mock.calls[2]![0].body).toMatchObject({ action: "authorize_work", definition_ref: definition, expected_revision: 3, rationale: "Implement the accepted Composite momentum revision and run its independent checks.", budget: { max_attempts: 2, max_wall_time_seconds: 120 } });
+  });
+
+  it("shows success only for a matching grant, implementation and passing report", () => {
+    const checked = (grant: string, technical: "passed" | "blocked", evidence = report) =>
+      <EngineeringStatus conversation={conversation} submitting={false} busy={false} start={vi.fn()}
+        working={{...working, authorization_receipt_id: "grant", latest_attempt: {
+          authorization_receipt_id: grant, status: "completed", implementation_ref: implementation, report_ref: report,
+          reservation_id: "check", working_id: working.working_id, revision: 3, operation_key: "check-one",
+          actor: "strategy_engineering", requested_by: "researcher", scope_id: "lab", timeout_seconds: 120,
+          command_digest: "a".repeat(64), request_digest: "b".repeat(64), created_at: detail.item.created_at,
+          pins: {definition_ref: definition, formal_report_ref: formal, case_set_ref: pin("case_set", "one")},
+        }}}
+        detail={{...detail, item: {...detail.item, technical, implementation_ref: implementation, technical_report_ref: evidence}}} />;
+    const view = render(checked("earlier", "passed"));
+    expect(screen.getByText("Engineering outcome unconfirmed")).toBeVisible();
+    view.rerender(checked("grant", "passed", pin("implementation_validation_report", "other")));
+    expect(screen.getByText("Check outcome pending")).toBeVisible();
+    view.rerender(checked("grant", "blocked"));
+    expect(screen.getByText("Engineering check failed")).toBeVisible();
+    view.rerender(checked("grant", "passed"));
+    expect(screen.getByText("Engineering checks passed")).toBeVisible();
+  });
+
+  it("shows queued work and retains a failed start in both views without resubmitting", async () => {
+    const granted = { ...working, authorization_receipt_id: "grant" };
+    const prior = { ...history.items[0]!, attempt_status: "reserved" as const,
+      turn: { ...history.items[0]!.turn, intent: "execute" as const, operation_key: "implement-grant" } };
+    const start = vi.fn();
+    const get = vi.spyOn(client, "GET");
+    const page = (items: History["items"]) => ({ data: {items, next_after_sequence: null}, response: new Response() });
+    const editor = (c: Conversation) => <InvestigationEditor conversation={{ editor_port: 18843 }}
+      engineeringStatus={<EngineeringStatus conversation={c} working={granted} detail={detail} submitting={false} busy={false} start={start} />}>
+      Definition
+    </InvestigationEditor>;
+    window.history.replaceState(null, "", "/signals");
+    try {
+      get.mockResolvedValue(page([prior]));
+      const view = render(editor(conversation));
+      expect(await screen.findByText("Engineering queued")).toBeVisible();
+      expect(screen.queryByText("Start authorized Engineering")).toBeNull();
+      view.rerender(editor({...conversation,
+        active_attempt: { attempt_id: "attempt", turn_id: prior.turn.turn_id, writer_id: "worker", context: {}, job_ids: [], status: "running", stop_requested: false },
+        activity: { role: "strategy_engineering", stage: "tool_started", tool_name: "research_search_implementations" },
+      }));
+      expect(await screen.findByText("Engineering request running")).toBeVisible();
+      expect(screen.getByText(/Search implementations in progress/)).toBeVisible();
+      get.mockResolvedValue(page([{...prior, attempt_status: "failed"}]));
+      const stopped = {...conversation, revision: 4};
+      view.rerender(editor(stopped));
+      expect(await screen.findByText("Engineering stopped")).toBeVisible();
+      fireEvent.click(screen.getByText("Code workspace"));
+      view.rerender(editor(stopped));
+      expect(screen.getByText("Engineering stopped")).toBeVisible();
+      expect(start).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText("Retry Engineering"));
+      expect(start).toHaveBeenCalledOnce();
+      const failed: Working = {...granted, remaining_checks: 1, latest_attempt: {
+        status: "failed", authorization_receipt_id: "grant", reservation_id: "failed-check",
+        implementation_ref: implementation, report_ref: report, revision: 3, working_id: working.working_id,
+        operation_key: "check", actor: "strategy_engineering", requested_by: "researcher", scope_id: "lab",
+        command_digest: "a".repeat(64), request_digest: "b".repeat(64), created_at: detail.item.created_at,
+        timeout_seconds: 120, pins: {definition_ref: definition, formal_report_ref: formal, case_set_ref: pin("case_set", "one")},
+      }};
+      view.rerender(<EngineeringStatus conversation={stopped} detail={detail} working={failed}
+        submitting={false} busy={false} start={start} />);
+      fireEvent.click(await screen.findByText("Correct and recheck"));
+      expect(start).toHaveBeenLastCalledWith("failed-check", undefined);
+      expect(await engineeringStartKey(stopped, failed, "failed-check")).toContain("-retry-");
+      expect(await engineeringStartKey(stopped, failed)).toBeNull();
+      expect(await engineeringStartKey(stopped, failed, "stale")).toBeNull();
+      for (const remaining_checks of [null, 0])
+        expect(await engineeringStartKey(stopped, {...failed, remaining_checks}, "failed-check")).toBeNull();
+      expect(await engineeringStartKey(stopped, {...failed, latest_attempt: {...failed.latest_attempt!, status: "ambiguous"}}, "failed-check")).toBeNull();
+      get.mockResolvedValue(page([
+        {...prior, attempt_status: "failed", turn: {...prior.turn, created_at: "2026-12-01T00:00:00Z"}},
+        {...prior, turn: {...history.items[0]!.turn, in_reply_to_turn_id: prior.turn.turn_id, text: "model_call_failed"}},
+      ]));
+      view.rerender(<EngineeringStatus conversation={{...stopped, revision: 5}} detail={detail} working={failed}
+        submitting={false} busy={false} start={start} />);
+      fireEvent.click(await screen.findByText("Check saved candidate"));
+      expect(start).toHaveBeenLastCalledWith("failed-check", true);
+    } finally {
+      get.mockRestore();
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("retries a failed pre-check turn once per predecessor and respects a pending dispatch", async () => {

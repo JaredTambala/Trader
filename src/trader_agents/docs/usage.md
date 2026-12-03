@@ -159,6 +159,8 @@ through actual MCP tools. It is an operator diagnostic, not a new public resume 
 
 For an already sealed candidate whose check exceeded the transport deadline before dispatch, the Console worker accepts a `check_retained` turn. Use the same conversation and selected definition. Trader verifies the closed Engineering handoff and current grant, and checks the retained bytes without asking a model to generate source. An unresolved dispatch holds the conversation for receipt reconciliation.
 
+The same intent can recover a numerical correction when the next model call fails after a single recorded write. The earlier failed check and successor must share the grant and independent cases. A fresh checker verifies and compiles the exact file. It neither calls the model nor adopts the result.
+
 ### Data observation window
 
 When supplying a Data scope, include the entire approved observation window in `start` and `end`. A nonzero
