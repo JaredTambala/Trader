@@ -50,6 +50,16 @@ compiler-error cases. Knowledge candidate interpretation and method-card lifecyc
 
 ## Reusable component meaning
 
+A numerical draft has two independent representations. Trader reads assignments in `definition.py`
+as data and evaluates the selected raw and score expressions using the numerical review rules.
+Use integer ratios, named observations, arithmetic and `sign()`. A changed calculation flags unchanged
+source notes as inherited. Review the interpretation again before attributing a new rule to the original source.
+
+An explicit draft check sends the separate Python candidate and case inputs to a disposable local container.
+The calling process computes expected values and compares the returned outputs for worked examples and
+independent cases. A match establishes agreement on those inputs. Formal admission and predictive research
+remain separate decisions.
+
 `ComponentDefinition` is the single immutable semantic/configured record for an original signal, composite or
 allocation method. `ComponentServices` binds the authenticated requester and authorized scope at composition;
 a request cannot supply its own owner or retained identity. Names and purposes explain the research intention.

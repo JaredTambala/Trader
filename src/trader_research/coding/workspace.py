@@ -1166,6 +1166,7 @@ def _container_check_command(check_name: str) -> list[str]:
         ],
         "ruff": ["ruff", "check", "--no-cache", "/workspace/candidate"],
         "pytest": ["pytest", "-q", "/workspace/candidate"],
+        "signal_draft": ["python", "/workspace/candidate/draft_outputs.py"],
     }
     try:
         return commands[check_name]
