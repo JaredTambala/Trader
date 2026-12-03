@@ -148,7 +148,7 @@ schema bounds, and unknown fields fail validation.
 | `component_kind` | Exactly `signal`, `composite` or `allocation`; a brief cannot change kind inside one attempt. |
 | `purpose` | Bounded public research objective and intended use; no prospective performance promise is inferred. |
 | `entry` | One `component_research` entry containing attributed rules, evidence notes, public event, constraints, gaps and pinned ingredients. |
-| `interface_contract` | Exact supported input/output kinds, numerical/contract version and required full `validator_sha256`, supplied by trusted host composition; not an arbitrary package import or executable expression. |
+| `interface_contract` | The host pins the supported input/output kinds, numerical policy and formal meaning validator. For named observations it also pins the eligible independent case validators before the model proposes a formula. Methods checks the returned report against the pins for its validator family. |
 | `question_answers` | Exact question ID, field path, asked-against revision, human answer event and resulting request revision. Unrelated chat text is not an answer. |
 | `authority` | Verified scope for bounded formal-definition work, including any retained semantic acceptance receipt; no model-supplied actor impersonation. |
 | Resource limits | The session/delegation bounds calls and tokens. The Methods request additionally limits duration (1–600 seconds), artifact bytes (1,000–64,000) and revisions (0–8). The tighter applicable limit controls execution. |

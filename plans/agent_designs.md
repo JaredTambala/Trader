@@ -56,6 +56,8 @@ identities in code before retaining an executable command, rejecting model-suppl
 should retain exact semantic evidence and bounded source declarations while dropping superseded source excerpts;
 metadata must never be mistaken for independent implementation validity.
 
+For a checked numerical signal, Engineering can start fresh source after a catalogue comparison establishes that the compared implementation requires adaptation or authorship. The decision, source and subsequent independent report remain tied to the accepted revision and human grant.
+
 A closed Engineering build with a sealed, compiled package can be checked by a distinct submission-only attempt under the same current human grant after a verified pre-dispatch deadline refusal. The original author and closed outcome stay attributable. The independent report belongs to the checker.
 
 A specialist assignment may focus the work without copying the human brief. When the host already supplies that brief, a length-only rejection of the focus question can use the existing structural correction allowance.

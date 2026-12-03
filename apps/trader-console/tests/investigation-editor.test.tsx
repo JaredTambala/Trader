@@ -20,12 +20,24 @@ describe("investigation editor", () => {
     expect(window.location.search).toBe("?conversation_id=pilot&view=code");
     view.rerender(<InvestigationEditor conversation={bound}>Definition</InvestigationEditor>);
     const frame = screen.getByTitle("Investigation code workspace") as HTMLIFrameElement;
+    expect(frame.getAttribute("allow")).toBe(`clipboard-read ${new URL(frame.src).origin}; clipboard-write ${new URL(frame.src).origin}`);
+    expect(screen.getByRole("link", { name: "Open editor in its own tab" })).toHaveAttribute("href", frame.src);
     expect(frame.src).toBe(`http://${window.location.hostname}:18843/?folder=/workspace`);
     fireEvent.click(screen.getByRole("button", { name: "Research review" }));
     expect(window.location.search).toBe("?conversation_id=pilot");
     view.rerender(<InvestigationEditor conversation={bound}>Definition</InvestigationEditor>);
     expect(screen.getByText("Definition")).toBeVisible();
     expect(screen.queryByTitle("Investigation code workspace")).toBeNull();
+  });
+
+  it("shows the replay command for the selected numerical revision", () => {
+    window.history.replaceState(null, "", "/signals?conversation_id=pilot&definition_id=component_turnover&view=code");
+    const view = render(<InvestigationEditor conversation={bound} numericalRevision="component_turnover" review={<button>Authorize Engineering</button>}>Definition</InvestigationEditor>);
+    expect(screen.getByRole("button", { name: "Authorize Engineering" })).toBeVisible();
+    expect(screen.queryByText(/rerun\.py/)).toBeNull();
+    view.rerender(<InvestigationEditor conversation={bound} numericalRevision="component_turnover" engineeringAuthorized>Definition</InvestigationEditor>);
+    expect(screen.getByText("python /workspace/authored/component_turnover/rerun.py")).toBeVisible();
+    expect(screen.getByText("authored/component_turnover/")).toBeVisible();
   });
 
   it("opens a direct link and explains an unbound selection without exposing the prior editor", () => {

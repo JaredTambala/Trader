@@ -75,13 +75,16 @@ class ResearchAuthoringRepository:
             cursor = await connection.execute(
                 "SELECT working.projection, (SELECT attempt.payload FROM research_component_authoring_attempts attempt "
                 "WHERE attempt.working_id=working.working_id AND attempt.payload->'pins'->'definition_ref'->>'uri'="
-                "working.projection->'definition_ref'->>'uri' ORDER BY attempt.revision DESC LIMIT 1) "
-                "FROM research_component_working working WHERE working.working_id=%s AND working.requested_by=%s AND working.scope_id=%s",
+                "working.projection->'definition_ref'->>'uri' ORDER BY attempt.revision DESC LIMIT 1), "
+                "meaning.payload->'pins'->'formal_report_ref'->'metadata'->>'payload_sha256' "
+                "FROM research_component_working working LEFT JOIN research_component_decision_receipts meaning "
+                "ON meaning.working_id=working.working_id AND meaning.receipt_id=working.projection->>'meaning_receipt_id' "
+                "WHERE working.working_id=%s AND working.requested_by=%s AND working.scope_id=%s",
                 [working_id, owner, self._scope_id])
             row = await cursor.fetchone()
             if row is None:
                 raise ComponentDecisionNotFound("Component working state is unavailable in this owner/scope")
-            projection, latest = row
+            projection, latest, accepted_report_sha256 = row
             reference = ArtifactReference(**projection["definition_ref"])
             original_rows = connection.row_factory
             connection.row_factory = dict_row
@@ -98,7 +101,8 @@ class ResearchAuthoringRepository:
                 connection.row_factory = original_rows
             return ComponentWorkingView(working_id=working_id, revision=projection["revision"],
                 definition_ref=reference, definition=definition,
-                meaning_receipt_id=projection["meaning_receipt_id"], authorization_receipt_id=projection["authorization_receipt_id"],
+                meaning_receipt_id=projection["meaning_receipt_id"], accepted_formal_report_sha256=accepted_report_sha256,
+                authorization_receipt_id=projection["authorization_receipt_id"],
                 adoption_receipt_id=projection["adoption_receipt_id"],
                 latest_attempt=AuthoringReservation.model_validate(latest) if latest is not None else None)
 
@@ -187,14 +191,17 @@ class ResearchAuthoringRepository:
                 "AND answers.payload->'context'->'selected_ref' IS NOT DISTINCT FROM "
                 "turns.payload->'context'->'selected_ref') THEN 'answered' "
                 "WHEN conversations.projection->'context'->'selected_ref' IS DISTINCT FROM "
-                "turns.payload->'context'->'selected_ref' THEN 'stale' ELSE 'open' END "
+                "turns.payload->'context'->'selected_ref' THEN 'stale' ELSE 'open' END, "
+                "(SELECT entry->>'status' FROM jsonb_array_elements(conversations.projection->'attempts') "
+                "WITH ORDINALITY AS attempts(entry, ordinal) WHERE entry->>'turn_id'=turns.turn_id "
+                "ORDER BY ordinal DESC LIMIT 1) "
                 "FROM research_conversation_turns turns JOIN research_conversations conversations USING(conversation_id) "
                 "WHERE turns.conversation_id=%s AND turns.sequence>%s ORDER BY turns.sequence LIMIT %s",
                 [conversation_id, after, limit + 1])
             rows = await cursor.fetchall()
             items = tuple(ConversationHistoryItem(turn=PublicTurn.model_validate(row[0]),
                 dispatch=TurnDispatch.model_validate(row[1]) if row[1] is not None else None,
-                question_status=row[2]) for row in rows[:limit])
+                question_status=row[2], attempt_status=row[3]) for row in rows[:limit])
             return ConversationHistoryPage(items=items,
                 next_after_sequence=items[-1].turn.sequence if len(rows) > limit else None)
 

@@ -36,6 +36,23 @@ export async function loadHistory(conversationId: string, after: number, signal?
   return result(await client.GET("/api/research/conversations/{conversation_id}/turns", { params: { path: { conversation_id: conversationId }, query: { after_sequence: after, limit: 20 } }, signal }));
 }
 
+/** Reuse the grant on an explicit retry only when its last dispatch failed before any source check. */
+export async function engineeringStartKey(conversation: Conversation, working: Working): Promise<string | null> {
+  if (!working.authorization_receipt_id || working.latest_attempt || conversation.active_attempt) return null;
+  const base = "implement-" + working.authorization_receipt_id;
+  let end = conversation.snapshot.last_turn_sequence;
+  while (end > 0) {
+    const after = Math.max(0, end - 20);
+    const page = await loadHistory(conversation.conversation_id, after);
+    const previous = [...page.items].reverse().find(({ turn }) =>
+      turn.sequence <= end && turn.intent === "execute" && sameReference(exactReference(turn.context.selected_ref), working.definition_ref)
+      && (turn.operation_key === base || turn.operation_key.startsWith(base + "-retry-")));
+    if (previous) return previous.attempt_status === "failed" ? base + "-retry-" + previous.turn.turn_id : null;
+    end = after;
+  }
+  return base;
+}
+
 export async function loadCheckEvidence(definitionId: string, reference: ExactReference, offset = 0, signal?: AbortSignal): Promise<Schema["ComponentEvidencePage"]> {
   const kind = reference.artifact_type;
   if (kind !== "component_formal_report" && kind !== "component_reference_cases" && kind !== "implementation_validation_report") throw new Error("This reference is not a component check.");
@@ -80,6 +97,14 @@ export function referenceId(reference: ExactReference): string {
 }
 export function sameReference(left?: ExactReference | null, right?: ExactReference | null): boolean {
   return Boolean(left && right && left.uri === right.uri && left.metadata?.payload_sha256 === right.metadata?.payload_sha256);
+}
+
+/** A numerical grant is tied to the formal report the researcher actually reviewed. */
+export function acceptedCurrentMeaning(detail: DefinitionDetail, working?: Working | null): boolean {
+  if (!working?.meaning_receipt_id || !sameReference(working.definition_ref, detail.item.definition_ref)) return false;
+  if (detail.definition.operation !== "numerical_signal_v1") return true;
+  return Boolean(working.accepted_formal_report_sha256
+    && working.accepted_formal_report_sha256 === detail.item.formal_report_ref?.metadata?.payload_sha256);
 }
 
 /** Output schemas intentionally use plain dictionaries; validate the canonical pin at this boundary. */

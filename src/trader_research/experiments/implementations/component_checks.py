@@ -11,6 +11,9 @@ from typing import Any
 
 from trader_research.foundation import json_payload_hash
 
+from trader_research.methodology import numerical_conformance as conformance
+from trader_research.methodology.numerical_reference import reference_provenance
+from .isolation.named_signal import named_inputs, named_output
 from .domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from .isolation.codec import component_input, component_output
 from .isolation.process import ManagedProcess
@@ -37,14 +40,23 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
               "definition_digest", "provenance", "required_case_names", "cases", "rejections"}
     if kind not in PURE_COMPONENT_KINDS or not isinstance(manifest, Mapping) or set(manifest) != fields:
         raise ValueError("component reference manifest differs from the current closed contract")
-    if manifest["schema_version"] != "1" or manifest["provenance"] != "synthetic_engineering_fixture":
+    numerical = kind == "signal" and manifest["validator"] == conformance.VALIDATOR
+    known_provenance = manifest["provenance"] == "synthetic_engineering_fixture" or (
+        numerical and manifest["provenance"] == reference_provenance()
+    )
+    if manifest["schema_version"] != "1" or not known_provenance:
         raise ValueError("unsupported component reference schema or fixture provenance")
-    if manifest["numeric_policy"] != "decimal34_half_even_12":
+    if manifest["numeric_policy"] != ("rational_half_even_12" if numerical else "decimal34_half_even_12"):
         raise ValueError("unsupported independent-case numeric policy")
     cases, rejections = manifest["cases"], manifest["rejections"]
     if (not isinstance(cases, list) or not 1 <= len(cases) <= 32
             or not isinstance(rejections, list) or not 1 <= len(rejections) <= 16):
         raise ValueError("component reference cases and rejections must be bounded nonempty arrays")
+    observation_names = cases[0].get("input", {}).get("observations") if numerical and isinstance(cases[0], Mapping) else {}
+
+    def validate_input(payload):
+        return named_inputs(payload, observation_names) if numerical else component_input(kind, payload)
+
     names = []
     for case, rejection in [(item, False) for item in cases] + [(item, True) for item in rejections]:
         expected_fields = ({"name", "input", "expected_error", "input_contract"} if rejection else
@@ -55,22 +67,23 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
         if not isinstance(name, str) or not name.strip() or len(name) > 128:
             raise ValueError("component reference case requires a bounded name")
         names.append(name)
-        if case["input_contract"] != INPUT_CONTRACTS[kind]:
+        if case["input_contract"] != (conformance.INPUT if numerical else INPUT_CONTRACTS[kind]):
             raise ValueError("reference input contract differs from the component kind")
         if rejection:
             if case["expected_error"] != "invalid_input":
                 raise ValueError("unsupported reference rejection outcome")
             try:
-                component_input(kind, case["input"])
+                validate_input(case["input"])
             except ValueError:
                 pass
             else:
                 raise ValueError("reference rejection input is valid under the declared core contract")
         else:
-            if case["output_contract"] != OUTPUT_CONTRACTS[kind]:
+            if case["output_contract"] != (conformance.OUTPUT if numerical else OUTPUT_CONTRACTS[kind]):
                 raise ValueError("reference output contract differs from the component kind")
-            component_input(kind, case["input"])
-            if component_output(kind, case["expected"]).to_dict() != case["expected"]:
+            validate_input(case["input"])
+            expected = named_output(case["expected"]) if numerical else component_output(kind, case["expected"]).to_dict()
+            if expected != case["expected"]:
                 raise ValueError("independent expected output is not canonical")
     if len(set(names)) != len(names) or manifest["required_case_names"] != names:
         raise ValueError("reference manifest must retain every required case and rejection exactly once")
@@ -105,8 +118,11 @@ def check_component_cases(
             for _ in range(2):
                 instance = instantiate_component(implementation, parameters=parameters, deadline=deadline)
                 try:
-                    inputs = component_input(kind, case["input"])
-                    actual = (instance.allocate(inputs) if kind == "allocation" else instance.evaluate(inputs)).to_dict()
+                    if manifest["validator"] == conformance.VALIDATOR:
+                        actual = instance.evaluate(case["input"])
+                    else:
+                        inputs = component_input(kind, case["input"])
+                        actual = (instance.allocate(inputs) if kind == "allocation" else instance.evaluate(inputs)).to_dict()
                     result["actual"].append(actual)
                     if actual != case["expected"]:
                         result["blockers"].append("complete typed output differs from the independent expected result")

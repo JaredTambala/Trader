@@ -50,7 +50,7 @@ export function NumericalSignalReview({ context }: { context: DefinitionWorkspac
     <details className={styles.interface}><summary>Observations and units</summary>
       {Object.entries(observations).map(([name, description]) => <p key={name}><code>{name}</code> — {text(description)}</p>)}</details>
     <h3>Worked examples</h3>
-    <p>These examples show what each formula means. Independent tests of an implementation are still required. Expand a row to see its inputs, or switch calculations to compare scores.</p>
+    <p>These examples show what each formula means. The Review panel shows the separate implementation check. Expand a row to see its inputs, or switch calculations to compare scores.</p>
     <table className={styles.exampleTable}><thead><tr><th>Example</th><th>Raw value</th><th>Score</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.name}><th scope="row"><details><summary>{row.name}</summary>
         <dl className={styles.rules}>{Object.entries(row.inputs).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value ?? "Missing"}</dd></div>)}</dl>

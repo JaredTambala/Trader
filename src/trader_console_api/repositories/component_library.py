@@ -18,6 +18,7 @@ from trader_research.foundation import json_payload_hash
 from trader_research.foundation.artifacts import research_artifact_uri
 from trader_research.governance.artifacts import DOMAIN_OWNER_BY_ARTIFACT_TYPE
 from trader_research.methodology import ComponentDefinition
+from trader_research.methodology.numerical_conformance import VALIDATOR as NUMERICAL_CONFORMANCE
 from trader_research.methodology.numerical_review import OPERATION as NUMERICAL_OPERATION, numerical_review
 
 from ..component_library_contracts import (
@@ -143,6 +144,7 @@ def _detail(row: dict[str, Any], owner: str, scope: str) -> ComponentLibraryDeta
         )
         examples = numerical_review(definition).outcomes() if definition.operation == NUMERICAL_OPERATION else {}
         return ComponentLibraryDetail(item=item, definition=definition.to_dict(), numerical_examples=examples,
+                                      independent_numerical_cases=bool(formal and formal["payload"].get("validator") == NUMERICAL_CONFORMANCE),
                                       formal_blockers=tuple(formal["payload"]["blockers"]) if formal else (),
                                       technical_blockers=_public_blockers(report["payload"]["blockers"]) if report else ())
     except (KeyError, TypeError, ValueError) as exc:

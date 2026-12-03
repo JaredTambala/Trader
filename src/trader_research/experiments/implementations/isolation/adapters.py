@@ -36,6 +36,16 @@ class _ManagedComponent:
         self._worker.close()
 
 
+class ManagedNumericalSignal(_ManagedComponent):
+    """Expose the bound numerical signal through the existing isolated worker."""
+
+    def evaluate(self, sample: dict) -> dict:
+        """Check complete returned values after the worker enforces observation cutoffs."""
+        from .named_signal import named_output
+
+        return named_output(self._worker.request({"operation": "component", "input": sample}))
+
+
 class ManagedSessionSignal(_ManagedComponent):
     """SessionSignal proxy retaining no executable researcher object on the host."""
 

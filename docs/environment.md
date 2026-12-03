@@ -110,6 +110,7 @@ check image. The API and editor by themselves do not start an agent.
 
 During authorized implementation, open **authored** in the editor. Each candidate revision has its own
 directory. Its `candidate` folder contains the files written through the coding tools. The mount is read-only.
+For a numerical revision with independent cases, the editor shows the exact definition directory under **authored**. That directory contains `review.json`, the terminal replay command `rerun.py`, and one candidate directory per attempt. From the revision directory, run `./rerun.py` or `python rerun.py` as the editor user. Both print the definition and source digests and the result of every case. For the volume investigation the worker policy allows 48 tool calls and 24 mutations per turn, which cover workspace creation, writing, packaging, submission and verification. The separate human grant bounds the number and duration of source checks. By default it checks the most recently opened attempt. Pass an earlier workspace ID with `--workspace` to replay that candidate.
 Run tests there for inspection, or copy the files into the writable investigation folder to try a change.
 The dialogue shows the most recent reported action and time for each participating agent while the attempt
 runs. A queued turn can wait before the first agent reports. The conversation retains the outcome after it ends.

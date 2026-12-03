@@ -331,7 +331,8 @@ class CodingWorkspaceService:
                 **identity,
                 "status": "active",
             }
-            if workspace_path.exists():
+            already_open = workspace_path.exists()
+            if already_open:
                 existing = self._load_manifest(workspace_id)
                 if existing != manifest:
                     raise ValueError(
@@ -343,6 +344,11 @@ class CodingWorkspaceService:
                     raise ValueError("Candidate source already exists without its private manifest")
                 candidate.mkdir(parents=True, exist_ok=True)
                 self._write_manifest(workspace_path, manifest)
+            if self.investigation_sources is not None:
+                pointer = self.investigation_sources / "current-workspace.json"
+                if not already_open or not pointer.exists():
+                    payload = {"workspace_id": workspace_id, "candidate_revision": candidate_revision}
+                    self._write_bytes_atomic(pointer, json.dumps(payload).encode(), operation_id=workspace_id)
         except (OSError, ValueError) as exc:
             return error_result(
                 command=CODING_CREATE_WORKSPACE,

@@ -2,34 +2,42 @@
 
 import { useState, type ReactNode } from "react";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
-import { loadDefinition, sameReference, type DefinitionDetail, type ResearchCommand, type Schema, type Working } from "./client";
+import { acceptedCurrentMeaning, loadDefinition, sameReference, type DefinitionDetail, type ResearchCommand, type Schema, type Working } from "./client";
 import styles from "./research-authoring.module.css";
 
-export function ComponentReview({ detail, working, busy, run, edit, evidence }: {
+export function ComponentReview({ detail, working, busy, run, edit, evidence, startEngineering }: {
   detail: DefinitionDetail; working: Working | null; busy: boolean; run(command: ResearchCommand): Promise<boolean>;
-  edit?: () => void; evidence?: ReactNode;
+  edit?: () => void; evidence?: ReactNode; startEngineering?: () => Promise<boolean>;
 }) {
+  const numerical = detail.definition.operation === "numerical_signal_v1";
   const [note, setNote] = useState("");
-  const [attempts, setAttempts] = useState(1);
-  const [seconds, setSeconds] = useState(60);
+  const [attempts, setAttempts] = useState(numerical ? 2 : 1);
+  const [seconds, setSeconds] = useState(numerical ? 120 : 60);
   const [openError, setOpenError] = useState<string | null>(null);
   const item = detail.item;
   const isCurrent = sameReference(item.definition_ref, working?.definition_ref);
-  const accepted = isCurrent && Boolean(working?.meaning_receipt_id);
-  const meaningReviewOnly = detail.definition.operation === "numerical_signal_v1";
-  const authorized = isCurrent && Boolean(working?.authorization_receipt_id);
+  const accepted = acceptedCurrentMeaning(detail, working);
+  const meaningReviewOnly = numerical && !detail.independent_numerical_cases;
+  const authorized = accepted && Boolean(working?.authorization_receipt_id);
   const adopted = isCurrent && Boolean(working?.adoption_receipt_id);
   const attempt = isCurrent ? working?.latest_attempt : null;
+  const grantingEngineering = Boolean(numerical && startEngineering && accepted && !meaningReviewOnly && !authorized && !adopted);
+  const grantNote = `Implement the accepted ${item.name} revision and run its independent checks.`;
+  const [codingNote, setCodingNote] = useState(grantNote);
 
   function decision(action: Schema["ComponentDecisionCommand-Input"]["action"]) {
     if (!working) return;
     const body: Schema["ComponentDecisionCommand-Input"] = {
-      operation_key: crypto.randomUUID(), expected_revision: working.revision, action, definition_ref: item.definition_ref, rationale: note.trim(),
+      operation_key: crypto.randomUUID(), expected_revision: working.revision, action, definition_ref: item.definition_ref, rationale: action === "authorize_work" && grantingEngineering ? codingNote.trim() : note.trim(),
       ...(action === "accept_meaning" ? { formal_report_ref: item.formal_report_ref } : {}),
       ...(action === "authorize_work" ? { budget: { max_attempts: attempts, max_wall_time_seconds: seconds } } : {}),
       ...(action === "adopt" || action === "reject" ? { implementation_ref: item.implementation_ref, report_ref: item.technical_report_ref } : {}),
     };
-    void run({ kind: "decision", workingId: working.working_id, body }).then(saved => { if (saved) setNote(""); });
+    void run({ kind: "decision", workingId: working.working_id, body }).then(async saved => {
+      if (!saved) return;
+      setNote("");
+      if (action === "authorize_work" && numerical && startEngineering) await startEngineering();
+    });
   }
 
   async function open() {
@@ -57,8 +65,13 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence }: 
     {openError && <p role="alert">{openError}</p>}
     {!working ? <WorkbenchButton variant="primary" disabled={busy} onClick={() => void open()}>Open for review</WorkbenchButton> : <>
       {!isCurrent && <p className={styles.stale}>You are viewing a historical version. Making it current will require fresh meaning acceptance and permission for further work.</p>}
-      {!adopted && (!isCurrent || item.formal === "passed") && <WorkbenchField label="Decision note"><textarea rows={2} maxLength={4000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></WorkbenchField>}
-      {isCurrent && accepted && meaningReviewOnly && <p>Meaning accepted. Engineering needs independent implementation checks for this calculation before coding can be authorized.</p>}
+      {isCurrent && working?.meaning_receipt_id && !accepted && <p>The reference checks have changed. Inspect the new answers and accept their meaning before authorizing Engineering.</p>}
+      {grantingEngineering && <WorkbenchField label="Coding authorization note"><textarea rows={2} maxLength={4000} value={codingNote} disabled={busy} onChange={event => setCodingNote(event.target.value)} /></WorkbenchField>}
+      {!grantingEngineering && !adopted && (!isCurrent || item.formal === "passed") && <WorkbenchField label="Decision note"><textarea rows={2} maxLength={4000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></WorkbenchField>}
+      {isCurrent && meaningReviewOnly && <WorkbenchButton disabled={busy} onClick={() => void run({ kind: "check", workingId: working.working_id, body: { definition_ref: item.definition_ref } })}>Check for independent cases</WorkbenchButton>}
+      {isCurrent && accepted && meaningReviewOnly && <p>Meaning accepted. Independent implementation cases are required before Engineering can start.</p>}
+      {numerical && detail.independent_numerical_cases && <p>Independent cases are available for this exact calculation. Engineering will be checked against their saved answers.</p>}
+      {grantingEngineering && <p>Meaning accepted. Review the coding note and limits, then authorize Engineering. This click saves your permission and requests implementation.</p>}
       {isCurrent && accepted && !meaningReviewOnly && !authorized && !adopted && <div className={styles.budget}>
         <WorkbenchField label="Maximum attempts"><input type="number" min={1} max={32} step={1} value={attempts} onChange={event => setAttempts(event.target.valueAsNumber)} /></WorkbenchField>
         <WorkbenchField label="Seconds per attempt"><input type="number" min={1} max={3600} step={1} value={seconds} onChange={event => setSeconds(event.target.valueAsNumber)} /></WorkbenchField>
@@ -67,12 +80,13 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence }: 
         {!isCurrent ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("select_version")}>Make this version current</WorkbenchButton>
           : item.formal !== "passed" ? <WorkbenchButton variant="primary" disabled={busy} onClick={() => void run({ kind: "check", workingId: working.working_id, body: { definition_ref: item.definition_ref } })}>Check definition</WorkbenchButton>
           : !accepted ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("accept_meaning")}>Accept meaning</WorkbenchButton>
-          : !meaningReviewOnly && !authorized && !adopted ? <WorkbenchButton variant="primary" disabled={!canDecide || !Number.isInteger(attempts) || attempts < 1 || attempts > 32 || !Number.isInteger(seconds) || seconds < 1 || seconds > 3600} onClick={() => decision("authorize_work")}>Authorize checks</WorkbenchButton>
+          : !meaningReviewOnly && !authorized && !adopted ? <WorkbenchButton variant="primary" disabled={busy || !(grantingEngineering ? codingNote.trim() : note.trim()) || !Number.isInteger(attempts) || attempts < 1 || attempts > 32 || !Number.isInteger(seconds) || seconds < 1 || seconds > 3600} onClick={() => decision("authorize_work")}>{numerical && startEngineering ? "Authorize Engineering and start" : "Authorize checks"}</WorkbenchButton>
           : !adopted && item.technical === "passed" && item.implementation_ref && item.technical_report_ref ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("adopt")}>Adopt checked version</WorkbenchButton> : null}
         {isCurrent && !adopted && item.implementation_ref && item.technical_report_ref && <WorkbenchButton disabled={!canDecide} onClick={() => decision("reject")}>Reject implementation</WorkbenchButton>}
         {authorized && !adopted && <WorkbenchButton disabled={!canDecide} onClick={() => decision("revoke_authority")}>Revoke permission</WorkbenchButton>}
       </div>
-      {authorized && !attempt && !adopted && <p>Checks are authorized. Use “Run authorized work” in the conversation to request execution.</p>}
+      {authorized && numerical && startEngineering && !attempt && !adopted && <WorkbenchButton disabled={busy} onClick={() => void startEngineering()}>Start authorized Engineering</WorkbenchButton>}
+      {authorized && !numerical && !attempt && !adopted && <p>Checks are authorized. Use “Run authorized work” in the conversation to request execution.</p>}
       {adopted && <p>Available for reuse. Predictive value and portfolio performance remain unassessed.</p>}
     </>}
   </section>;

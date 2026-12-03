@@ -1,0 +1,49 @@
+"""Publish read-only, exact-revision replay material alongside the agent's live source."""
+
+from collections.abc import Mapping
+import json
+import os
+from pathlib import Path
+from stat import S_IXUSR
+import tempfile
+
+from trader_research.experiments.implementations.isolation import named_signal
+from trader_research.governance.orchestration.component_decisions import ComponentBrief
+from trader_research.methodology.numerical_conformance import VALIDATOR
+
+
+def editor_revision(root: Path, brief: ComponentBrief) -> Path:
+    """Prepare one accepted revision for local replay without putting answers in the candidate package."""
+    manifest = brief.reference_cases
+    if manifest.get("validator") != VALIDATOR:
+        return root
+    directory = root / manifest["definition_id"]
+    if directory.parent != root or directory.resolve() != directory:
+        raise ValueError("Invalid investigation revision directory.")
+    directory.mkdir(parents=True, exist_ok=True)
+    evidence = {key: manifest[key] for key in ("definition_id", "definition_digest", "cases", "rejections")}
+    if isinstance(manifest["provenance"], Mapping):
+        evidence.update(provenance=dict(manifest["provenance"]), numeric_policy=manifest["numeric_policy"])
+    evidence.update(pins=brief.pins.model_dump(mode="json"), parameters=brief.definition.to_dict()["parameters"])
+    files = {"review.json": json.dumps(evidence, sort_keys=True, indent=2).encode(),
+             "named_signal.py": Path(named_signal.__file__).read_bytes(),
+             "rerun.py": Path(__file__).with_name("rerun_numerical.py").read_bytes()}
+    for name, content in files.items():
+        target = directory / name
+        if target.is_symlink():
+            raise ValueError("The revision contains an unexpected linked file.")
+        launcher = name == "rerun.py"
+        if target.exists() and target.read_bytes() == content:
+            if not launcher or target.stat().st_mode & S_IXUSR:
+                continue
+        with tempfile.NamedTemporaryFile(dir=directory, delete=False) as tmp:
+            tmp.write(content)
+        try:
+            if name == "review.json" and target.exists() and target.read_bytes() != content:
+                raise ValueError("A different independent case set already exists for this workspace revision.")
+            if launcher:
+                Path(tmp.name).chmod(0o700)
+            os.replace(tmp.name, target)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
+    return directory

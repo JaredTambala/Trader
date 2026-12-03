@@ -204,6 +204,15 @@ class PostgresAuthoringHost:
                 sources = root / invocation.conversation_id
                 if sources.parent != root or sources.resolve() != sources:
                     raise AuthoringToolDenied("Investigation source directory is outside its configured root")
+            if sources is not None and context.role == "strategy_engineering_agent":
+                from trader_research.coding.investigation_review import editor_revision
+
+                self._guard(context, invocation, conversations, decisions)
+                grant = decisions.get_authoring_authority(context.require_working(), context.authorization_receipt_id)
+                if grant.pins.definition_ref != context.definition_ref:
+                    raise AuthoringToolDenied("The editor revision differs from the Engineering grant.")
+                brief = decisions.evidence.get_brief(grant.pins.definition_ref, grant.pins.formal_report_ref)
+                sources = editor_revision(sources, brief)
             coding = build_coding_workspace_service_provider(self.environment, investigation_sources=sources)
             provider = build_authoring_service_provider(artifact_store_provider=lambda: artifacts,
                 component_decision_store=decisions.store, conversation_store=conversations.store,

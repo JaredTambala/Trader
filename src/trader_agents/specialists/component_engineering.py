@@ -140,6 +140,11 @@ def update_component_lifecycle(
             )
         if definition.get("kind") not in {"signal", "composite", "allocation"}:
             raise ValueError("unsupported pure component meaning")
+        if definition.get("operation") == "numerical_signal_v1":
+            parameters = definition["parameters"]
+            choice = next(row for row in parameters["variants"] if row["key"] == parameters["selected"])
+            state["numerical_assignment"] = {"selected": choice, "observations": parameters["observations"],
+                "candidate_interface": summary["operation_meaning"]["candidate_interface"]}
         state.update(
             component_name=definition["name"],
             component_kind=definition["kind"],

@@ -3335,6 +3335,11 @@ export interface components {
             };
             /** Formal Blockers */
             formal_blockers: string[];
+            /**
+             * Independent Numerical Cases
+             * @default false
+             */
+            independent_numerical_cases: boolean;
             item: components["schemas"]["ComponentLibraryItem"];
             /** Numerical Examples */
             numerical_examples?: {
@@ -3465,6 +3470,8 @@ export interface components {
          * @description Current owned meaning and separate human facts, without growing history arrays.
          */
         ComponentWorkingView: {
+            /** Accepted Formal Report Sha256 */
+            accepted_formal_report_sha256?: string | null;
             /** Adoption Receipt Id */
             adoption_receipt_id: string | null;
             /** Authorization Receipt Id */
@@ -3606,6 +3613,7 @@ export interface components {
          * @description Public turn with server-derived dispatch and question disposition across all pages.
          */
         ConversationHistoryItem: {
+            attempt_status?: components["schemas"]["AttemptStatus"] | null;
             dispatch: components["schemas"]["TurnDispatch"] | null;
             /** Question Status */
             question_status: ("open" | "answered" | "stale") | null;

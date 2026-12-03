@@ -91,7 +91,7 @@ def _case_outcomes(manifest: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "case_outcomes": [
             {"name": case["name"], "status": case["expected"]["status"],
-             "reasons": case["expected"]["reasons"],
+             "reasons": case["expected"].get("reasons", []),
              "expected_digest": json_payload_hash(case["expected"])}
             for case in manifest["cases"]
         ],

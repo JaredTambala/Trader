@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer
 from trader_research.foundation import ArtifactReference
 from trader_research.governance import AuthoringReservation, ComponentDecisionReceipt
 from trader_research.governance.agentic import (
-    ConversationAttempt, ConversationContext, PublicSnapshot, PublicTurn, TurnDispatch, TurnReceipt,
+    AttemptStatus, ConversationAttempt, ConversationContext, PublicSnapshot, PublicTurn, TurnDispatch, TurnReceipt,
 )
 
 
@@ -52,6 +52,7 @@ class ComponentWorkingView(_Closed):
     definition_ref: ArtifactReference
     definition: dict[str, Any]
     meaning_receipt_id: str | None
+    accepted_formal_report_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     authorization_receipt_id: str | None
     adoption_receipt_id: str | None
     latest_attempt: AuthoringReservation | None
@@ -137,6 +138,7 @@ class ConversationHistoryItem(_Closed):
 
     turn: PublicTurn
     dispatch: TurnDispatch | None
+    attempt_status: AttemptStatus | None = None
     question_status: Literal["open", "answered", "stale"] | None
 
 

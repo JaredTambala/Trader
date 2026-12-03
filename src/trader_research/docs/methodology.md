@@ -80,9 +80,11 @@ Arithmetic and the sign function use exact rational values. A zero denominator o
 makes its result unavailable. The case's raw value and score are rounded half-even to twelve decimal places
 for display. Selecting another variant preserves the observations so differences in the outputs are inspectable.
 
-The formal meaning check requires a selected variant, a complete timing contract, attributed fields and at
-least one available example. Its versioned case record identifies the values as illustrative. A researcher
-can accept the checked meaning. Engineering admission requires a separately supported implementation check.
+The formal check requires a selected variant, a complete timing contract, attributed fields and at least one available example. The researcher can inspect the independently calculated answers before accepting the meaning and granting Engineering permission to implement it. Earlier meaning-only reports retain their illustrative examples. Run a fresh check to obtain implementation cases for that revision.
+
+A calculation with an independently worked suite can proceed from meaning review to a bounded Engineering grant. A suite matches the exact selected expressions, observation definitions, timing, units and missing-value rules. The point-in-time volume suite includes opposing turnover and raw-volume directions, known turnover with an unknown return, repeating fractions, invalid numbers and information arriving after the close. Its case artifact binds the suite to the complete definition digest. For other bounded formulas a separate reference evaluator reads the selected raw and score expressions. It calculates exact fractions on its own synthetic challenges and recalculates one complete example from the proposal when available. The checker freezes the expected raw value, score and availability, the reference provenance and the definition digest before Engineering runs. Both final numbers must match exactly after half-even rounding to twelve decimal places. If the independent challenges yield no available score, formal review retains the blocker.
+
+For example, a close of 102 in a range from 96 to 104 is three quarters of the way from low to high. With raw value `(close-low)/(high-low)` and signed score `2*raw-1`, the expected pair is `0.75` and `0.5`. An implementation that returns `0.75` for both fails the score check. A flat range has no defined location. Late observations are rejected before calculation. These checks establish what the implementation computes on the frozen inputs. Historical behavior requires separate data and research evidence.
 
 The initial supported operations are `ranked_session_return`, `weighted_score_sum` and `capped_positive`.
 Return leaves require lookback plus one completed total-return levels. Signed ranks are dimensionless, not expected

@@ -258,6 +258,11 @@ class _EngineeringInvocation:
                 raise PolicyViolation("component_comparison_unavailable",
                                       "Trader could not compare the catalogue candidate with the accepted definition.")
             return "research_compare_implementation", {"implementation_ref": candidate_uri}
+        if (state["phase"] == AgentPhase.INVESTIGATE.value and life.get("numerical_assignment")
+                and life["build_decision"] is None and life.get("comparison_completed")
+                and life.get("component_disposition") == "adapt_or_author"):
+            # The compared source cannot be reused for this definition. Engineering authors the accepted formula.
+            return _BUILD, {"build_decision": "author"}
         if (state["phase"] == AgentPhase.CONSTRUCT.value and life["build_decision"] in {"author", "adapt"}
                 and life["workspace_id"] is None):
             if any(item["tool_name"] == "coding_create_workspace" and not item["ok"] for item in state["observations"]):
@@ -307,6 +312,16 @@ class _EngineeringInvocation:
                                 "you still need, then call coding_write_candidate_file with the complete "
                                 "implementation.py in that workspace.")
             visible = [tool for tool in visible if tool.name not in _COMPONENT_CHECK_TOOLS and tool.name != "coding_create_workspace"]
+            if life.get("numerical_assignment"):
+                # The verified brief already supplies the complete scalar interface and chosen formula.
+                visible = [tool for tool in visible if tool.name != "research_get_component"]
+                if phase is AgentPhase.INVESTIGATE and (life["catalogue_result_count"] == 0 or life["comparison_completed"]):
+                    visible = []
+                if phase is AgentPhase.CONSTRUCT:
+                    visible = [tool for tool in visible if tool.name == CODING_WRITE_CANDIDATE_FILE]
+                    continuation = ("Write implementation.py using coding_write_candidate_file. Trader binds this write "
+                                    "to the current authorized workspace. Implement the selected expression and the "
+                                    "candidate_interface in lifecycle.numerical_assignment.")
             if (phase is AgentPhase.CONSTRUCT and life.get("candidate_files", {}).get("implementation.py")
                     not in {None, sha256(b"").hexdigest()} and not life["workspace_destroyed"]):
                 visible = [tool for tool in visible if tool.name in {"coding_read_candidate_file", CODING_WRITE_CANDIDATE_FILE}]
@@ -323,6 +338,8 @@ class _EngineeringInvocation:
             target = "construct" if phase is AgentPhase.ADMIT else "admit"
             transition = self.transitions[1].model_copy(update={"args_schema": create_model(
                 "EngineeringPhaseTransition", next_phase=(Literal[target], ...))})
+            if life.get("numerical_assignment") and phase is AgentPhase.ADMIT:
+                visible = []
             visible.append(transition)
             if phase is AgentPhase.ADMIT and life["admission_failed"]:
                 continuation = ("The independent check rejected this candidate. The latest research_get_component_attempt "
@@ -400,7 +417,7 @@ class _EngineeringInvocation:
                 if path.is_absolute() or ".." in path.parts or not path.name:
                     raise PolicyViolation("candidate_path_invalid", "Candidate write requires a workspace-relative path.")
                 source = arguments["content"]
-                descriptor = {"workspace_id": arguments["workspace_id"], "operation_id": call_id,
+                descriptor = {"workspace_id": proposal.arguments["workspace_id"], "operation_id": call_id,
                               "relative_path": path.as_posix(), "content_sha256": sha256(source.encode()).hexdigest()}
                 command = PendingCommand.seal(name, call_id, descriptor, recovery="reconcile")
                 self.source_candidate = (call_id, source)
@@ -510,6 +527,9 @@ class _EngineeringInvocation:
         if source is None or source[0] != command.call_id or sha256(source[1].encode()).hexdigest() != command.arguments["content_sha256"]:
             raise PolicyViolation("engineering_candidate_source_missing", "The exact transient candidate source is unavailable.")
         args = {key: command.arguments[key] for key in ("workspace_id", "relative_path")}
+        if state["lifecycle"].get("numerical_assignment"):
+            if args.pop("workspace_id") != state["lifecycle"].get("workspace_id"):
+                raise PolicyViolation("engineering_candidate_revision_changed", "The sealed write belongs to a different workspace.")
         hydrated = request.override(tool_call={**request.tool_call,
             "args": {**args, "content": source[1], MUTATION_REASON_FIELD: _WRITE_REASON}})
         result = await authorize_tool_call(hydrated, handler,

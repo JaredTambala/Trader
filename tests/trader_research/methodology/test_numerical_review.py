@@ -9,7 +9,7 @@ Non-goals: Market data qualification, investment efficacy or candidate execution
 import pytest
 
 from trader_research.foundation import ArtifactReference, InMemoryResearchArtifactStore
-from trader_research.governance.orchestration.component_decisions import AuthoringBudget, ComponentDecisionDenied
+from trader_research.governance.orchestration.component_decisions import AuthoringBudget
 from trader_research.infrastructure.component_decisions import InMemoryComponentDecisionStore
 from trader_research.methodology import ComponentServices
 from trader_research.methodology.numerical_review import NumericalReview
@@ -42,7 +42,9 @@ def test_numerical_successor_can_accept_meaning_without_authorizing_code():
     report = ArtifactReference(**service.validate(child).artifacts["formal_report"])
     review = service.get_brief(child, report)
     assert review.ok
-    rows = review.data["reference_cases"]["worked_examples"]
+    manifest = review.data["reference_cases"]
+    assert manifest["provenance"]["method"] == "independent_rational_formula_reference_v1"
+    rows = NumericalReview.model_validate(payload["parameters"]).outcomes()["change"]
     assert [(row["raw"], row["score"]) for row in rows] == [
         ("0.5", "-0.02"), ("-0.5", "0.02"), ("0", "0"), (None, None), (None, None)]
     assert not service.get_brief(parent, report).ok
@@ -51,9 +53,9 @@ def test_numerical_successor_can_accept_meaning_without_authorizing_code():
     ctx = {"human": human, "working_id": working.working_id}
     human.decide(working.working_id, command(ctx, "select_version", definition_ref=child))
     human.decide(working.working_id, command(ctx, "accept_meaning", formal_report_ref=report))
-    with pytest.raises(ComponentDecisionDenied, match="Independent implementation checks"):
-        human.decide(working.working_id, command(ctx, "authorize_work", budget=AuthoringBudget(max_attempts=1, max_wall_time_seconds=60)))
     assert human.read(working.working_id).authorization_receipt_id is None
+    grant = human.decide(working.working_id, command(ctx, "authorize_work", budget=AuthoringBudget(max_attempts=1, max_wall_time_seconds=60)))
+    assert human.read(working.working_id).authorization_receipt_id == grant.receipt_id
 
 
 @pytest.mark.parametrize("expression", ["unknown", "now**2", "now // prior", "sign", "raw+1", "now()"])
@@ -76,3 +78,43 @@ def test_different_variants_use_the_same_inputs_and_only_their_required_fields()
     outcomes = NumericalReview.model_validate(fields).outcomes()
     assert [outcomes[key][0]["score"] for key in ("change", "turnover")] == ["-0.02", "0.02"]
     assert outcomes["change"][1]["score"] == "0.02" and outcomes["turnover"][1]["score"] is None
+
+
+def test_reference_uses_unrounded_raw_and_pins_its_comparison_policy():
+    """A score uses the exact intermediate value, with separate half-even rounding at the output boundary."""
+    from trader_research.methodology.numerical_reference import build_cases
+    from trader_research.methodology.components import ComponentDefinition
+
+    fields = proposal()
+    fields.update(selected="ratio", variants=[{"key": "ratio", "label": "Ratio", "raw": "now/prior", "score": "raw*prior"}])
+    fields["examples"] = [{"label": "Third", "values": {"now": "1", "prior": "3", "ret": "0"}}]
+    payload = definition_payload(operation="numerical_signal_v1", parameters=fields,
+        numeric_policy="rational_half_even_12", missing_policy="required_input_unavailable",
+        input_contract={"kind": "named_observations", "clock": "completed_session_close", "history_sessions": 2,
+                        "horizon_sessions": 1}, output_contract={"kind": "scalar_score", "units": "dimensionless"})
+    definition = ComponentDefinition.from_request(payload, requested_by=OWNER, scope_id=SCOPE)
+    manifest = build_cases(definition, NumericalReview.model_validate(fields))
+    answers = {case["name"]: case["expected"] for case in manifest["cases"]}
+    assert answers["review_input"] == {"raw": "0.333333333333", "score": "1", "status": "available"}
+    assert answers["missing_ret"] == answers["distinct"]
+    assert answers["missing_prior"] == {"raw": None, "score": None, "status": "unavailable"}
+    assert "half-even" in manifest["provenance"]["comparison"]
+
+
+def test_formal_check_blocks_when_only_the_proposals_own_input_can_produce_a_score():
+    """An illustrative success alone cannot stand in for a usable independent challenge."""
+    service = ComponentServices(InMemoryResearchArtifactStore(), requested_by=OWNER, scope_id=SCOPE, actor="methods")
+    payload = definition_payload(operation="numerical_signal_v1",
+        parameters={"observations": {"x": "Completed observation"}, "selected": "rare",
+                    "variants": [{"key": "rare", "label": "Only at seven",
+                                  "raw": "1/(1-sign((x-7)*(x-7)))", "score": "raw"}],
+                    "examples": [{"label": "Seven", "values": {"x": "7"}}]},
+        numeric_policy="rational_half_even_12", missing_policy="required_input_unavailable",
+        input_contract={"kind": "named_observations", "clock": "completed_session_close", "history_sessions": 1,
+                        "horizon_sessions": 1}, output_contract={"kind": "scalar_score", "units": "dimensionless"})
+    ref = ArtifactReference(**service.define(payload).artifacts["definition"])
+    result = service.validate(ref)
+    assert not result.ok
+    report = result.data["formal_report"]
+    assert any("Independent challenge inputs produced no available score" in blocker for blocker in report["blockers"])
+    assert report["reference_cases"] is None

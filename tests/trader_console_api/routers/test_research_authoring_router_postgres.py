@@ -75,6 +75,9 @@ def test_human_acceptance_and_manual_successor_are_atomic_and_retryable(authorin
                     "rationale": "Synthetic operator reviewed the exact rule"}
                 accepted = await client.post(base + "/decisions", json=acceptance)
                 assert accepted.status_code == 200, accepted.text
+                digest = checked.json()["formal_report_ref"]["metadata"]["payload_sha256"]
+                assert accepted.json()["working"]["accepted_formal_report_sha256"] == digest
+                assert (await client.get(base)).json()["accepted_formal_report_sha256"] == digest
                 authorization = {"operation_key": "authorize", "expected_revision": 1, "action": "authorize_work",
                     "definition_ref": pin, "budget": {"max_attempts": 2, "max_wall_time_seconds": 120},
                     "rationale": "Synthetic bounded source checks"}
@@ -286,4 +289,50 @@ def test_blocked_formal_check_remains_actual_evidence_without_acceptance(authori
                 assert rejected.status_code == 409, rejected.text
                 assert (await client.get(base)).json()["meaning_receipt_id"] is None
                 assert counts(authoring_database) == (2, 1, 0)
+    asyncio.run(exercise())
+
+
+def test_console_reopens_independent_answers_for_a_relative_return_signal(authoring_database):
+    """The Console returns the exact case policy and worked outputs before any coding grant or adoption."""
+    from trader_console_api.repositories.component_library import ComponentLibraryRepository
+    from trader_console_api.routers.component_library import router as library_router
+    from trader_console_api.services.component_library import ComponentLibraryService
+    from tests.trader_console_api.repositories.test_research_authoring_postgres import SCOPE
+
+    payload = definition_payload(operation="numerical_signal_v1", name="One-session relative return",
+        parameters={"selected": "relative", "observations": {"stock": "Stock return", "index": "Benchmark return"},
+                    "variants": [{"key": "relative", "label": "Relative return", "raw": "stock-index", "score": "raw"}],
+                    "examples": [{"label": "Outperformance", "values": {"stock": "0.04", "index": "0.01"}}]},
+        input_contract={"kind": "named_observations", "clock": "completed_session_close", "history_sessions": 1,
+                        "horizon_sessions": 1}, output_contract={"kind": "scalar_score", "units": "dimensionless"},
+        numeric_policy="rational_half_even_12", missing_policy="required_input_unavailable")
+
+    async def exercise():
+        async with repository(authoring_database) as (repo, database):
+            app = app_for(repo)
+            app.include_router(library_router)
+            app.state.component_library_service = ComponentLibraryService(ComponentLibraryRepository(database, SCOPE))
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                created = await create(client, payload=payload)
+                pin = created["definition_ref"]
+                response = await client.post(f"{PREFIX}/components/{created['working_id']}/formal-checks",
+                                             json={"definition_ref": pin})
+                assert response.status_code == 200, response.text
+                checked = response.json()
+                assert checked["working"]["meaning_receipt_id"] is None
+                assert checked["working"]["authorization_receipt_id"] is None
+                library = "/api/library/components/" + pin["uri"].rsplit("/", 1)[1]
+                detail = await client.get(library)
+                assert detail.status_code == 200, detail.text
+                assert detail.json()["independent_numerical_cases"] is True
+                reference = checked["report"]["reference_cases"]
+                case_id = reference["uri"].rsplit("/", 1)[1]
+                page = await client.get(f"{library}/evidence/{case_id}",
+                                        params={"artifact_type": reference["artifact_type"], "limit": 20})
+                assert page.status_code == 200, page.text
+                evidence = page.json()
+                assert evidence["artifact_ref"] == reference
+                assert "half-even" in evidence["metadata"]["provenance"]["comparison"]
+                anchor = next(case for case in evidence["cases"] if case["name"] == "review_input")
+                assert anchor["expected"] == {"raw": "0.03", "score": "0.03", "status": "available"}
     asyncio.run(exercise())

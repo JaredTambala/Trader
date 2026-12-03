@@ -4451,6 +4451,11 @@
             "title": "Formal Blockers",
             "type": "array"
           },
+          "independent_numerical_cases": {
+            "default": false,
+            "title": "Independent Numerical Cases",
+            "type": "boolean"
+          },
           "item": {
             "$ref": "#/components/schemas/ComponentLibraryItem"
           },
@@ -4766,6 +4771,18 @@
         "additionalProperties": false,
         "description": "Current owned meaning and separate human facts, without growing history arrays.",
         "properties": {
+          "accepted_formal_report_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Formal Report Sha256"
+          },
           "adoption_receipt_id": {
             "anyOf": [
               {
@@ -5100,6 +5117,16 @@
         "additionalProperties": false,
         "description": "Public turn with server-derived dispatch and question disposition across all pages.",
         "properties": {
+          "attempt_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttemptStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "dispatch": {
             "anyOf": [
               {

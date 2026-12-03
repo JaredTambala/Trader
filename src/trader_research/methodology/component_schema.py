@@ -28,9 +28,10 @@ class ComponentFieldOrigin(TypedDict, closed=True):
 
 _OPERATION_MEANINGS: dict[str, dict[str, str]] = {
     "numerical_signal_v1": {
+        "candidate_interface": "For a checked numerical signal, implement build_component(parameters) returning an object with evaluate(observations). The host checks cutoff timestamps and passes a plain dict of named decimal strings or None. Return a plain dict with raw, score and status. Return shortest decimal strings rounded half-even to 12 places, omit trailing fractional zeroes (write integers as 1 or 0, never 1.0, 0.0 or -0), and use None for unavailable outputs. Compute raw before score. If an operand used only by the score is missing but the raw operands are present, retain the computed raw value and set score to None. Status is available if score exists, otherwise unavailable. Historical data is outside this contract.",
         "calculation": "Calculate the selected raw expression over named observations, then its score expression, which can use raw.",
         "tie_handling": "sign(0) is zero. The selected expression determines the score.",
-        "missing_inputs": "Missing required operands or division by zero make the numerical result unavailable.",
+        "missing_inputs": "An unavailable operand or division by zero makes its expression unavailable. Preserve a known raw result when only the score cannot be calculated.",
         "numeric_policy": "Use exact rational arithmetic and round outputs half-even to 12 decimal places.",
     },
     "ranked_session_return": {

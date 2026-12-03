@@ -25,6 +25,8 @@ from trader_research.knowledge import ComponentEvidenceService, KnowledgeStoreEr
 
 from .component_reference import REFERENCE_VALIDATOR, build_component_reference_cases, component_validator_digest
 from . import numerical_review as numerical
+from . import numerical_conformance as conformance
+from . import numerical_reference as reference_oracle
 from .component_schema import component_operation_meaning
 from .components import ComponentDefinition, _pin, _text, component_formal_blockers
 
@@ -96,16 +98,22 @@ class ComponentServices:
             review = numerical.numerical_review(definition) if definition.operation == numerical.OPERATION else None
             validator, digest = ((numerical.VALIDATOR, numerical.review_validator_digest()) if review is not None
                                  else (REFERENCE_VALIDATOR, component_validator_digest()))
+            suite = conformance.matching_suite(definition, review) if review is not None else None
             blockers = numerical.numerical_blockers(definition, review) if review is not None else list(component_formal_blockers(definition))
             blockers.extend(self._semantic_dependencies(definition, descendants))
             case_ref = None
             if not blockers:
                 try:
-                    cases = (numerical.meaning_cases(definition, review) if review is not None
-                             else build_component_reference_cases(definition, dependencies=descendants))
+                    if suite is not None:
+                        cases = conformance.independent_cases(definition, suite)
+                    elif review is not None:
+                        cases = reference_oracle.build_cases(definition, review)
+                    else:
+                        cases = build_component_reference_cases(definition, dependencies=descendants)
                 except ValueError as exc:
                     blockers.append(str(exc))
                 else:
+                    validator, digest = cases["validator"], cases["validator_sha256"]
                     case_record = self._save(
                         COMPONENT_REFERENCE_CASES, stable_research_id("component_cases", cases),
                         cases, operation, "verified_reference",
@@ -151,6 +159,10 @@ class ComponentServices:
                 raise ValueError("formal report belongs to a different exact definition")
             expected = ((numerical.VALIDATOR, numerical.review_validator_digest()) if definition.operation == numerical.OPERATION
                         else (REFERENCE_VALIDATOR, component_validator_digest()))
+            if definition.operation == numerical.OPERATION and report.get("validator") == conformance.VALIDATOR:
+                suite = conformance.matching_suite(definition, numerical.numerical_review(definition))
+                digest = conformance.validator_digest(suite) if suite is not None else reference_oracle.validator_digest()
+                expected = conformance.VALIDATOR, digest
             if (report.get("validator"), report.get("validator_sha256")) != expected or report.get("valid") is not True:
                 raise ValueError("implementation brief requires passed current formal validation")
             case_ref = ArtifactReference(**report["reference_cases"])
