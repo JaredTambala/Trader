@@ -41,21 +41,34 @@ export async function loadHistory(conversationId: string, after: number, signal?
   return result(await client.GET("/api/research/conversations/{conversation_id}/turns", { params: { path: { conversation_id: conversationId }, query: { after_sequence: after, limit: 20 } }, signal }));
 }
 
+/** Locate the latest request for this grant and definition, independently of chat pagination. */
+export async function engineeringRequest(conversation: Conversation, working: Working, signal?: AbortSignal) {
+  const base = "implement-" + working.authorization_receipt_id;
+  let end = conversation.snapshot.last_turn_sequence;
+  let newer: History["items"] = [];
+  while (end > 0) {
+    const after = Math.max(0, end - 20);
+    const page = await loadHistory(conversation.conversation_id, after, signal);
+    const previous = [...page.items].reverse().find(({ turn }) =>
+      turn.sequence <= end && turn.intent === "execute" && sameReference(exactReference(turn.context.selected_ref), working.definition_ref)
+      && (turn.operation_key === base || turn.operation_key.startsWith(base + "-retry-")));
+    if (previous) {
+      const reply = [...page.items, ...newer].reverse().find(item => item.turn.in_reply_to_turn_id === previous.turn.turn_id);
+      return { ...previous, reply: reply?.turn.text };
+    }
+    newer = page.items;
+    end = after;
+  }
+  return null;
+}
+
 /** Reuse the grant on an explicit retry only when its last dispatch failed before any source check. */
 export async function engineeringStartKey(conversation: Conversation, working: Working): Promise<string | null> {
   if (!working.authorization_receipt_id || working.latest_attempt || conversation.active_attempt) return null;
   const base = "implement-" + working.authorization_receipt_id;
-  let end = conversation.snapshot.last_turn_sequence;
-  while (end > 0) {
-    const after = Math.max(0, end - 20);
-    const page = await loadHistory(conversation.conversation_id, after);
-    const previous = [...page.items].reverse().find(({ turn }) =>
-      turn.sequence <= end && turn.intent === "execute" && sameReference(exactReference(turn.context.selected_ref), working.definition_ref)
-      && (turn.operation_key === base || turn.operation_key.startsWith(base + "-retry-")));
-    if (previous) return previous.attempt_status === "failed" ? base + "-retry-" + previous.turn.turn_id : null;
-    end = after;
-  }
-  return base;
+  const previous = await engineeringRequest(conversation, working);
+  if (!previous) return base;
+  return previous.attempt_status === "failed" ? base + "-retry-" + previous.turn.turn_id : null;
 }
 
 export async function loadCheckEvidence(definitionId: string, reference: ExactReference, offset = 0, signal?: AbortSignal): Promise<Schema["ComponentEvidencePage"]> {

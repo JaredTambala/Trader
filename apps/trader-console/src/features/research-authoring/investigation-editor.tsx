@@ -44,14 +44,14 @@ function EditorOptions({ href, reload }: { href: string; reload(): void }) {
 }
 
 /** The API selects the conversation's port after ownership checks. The editor handles its own login. */
-export function InvestigationEditor({ conversation, children, review, numericalRevision, engineeringAuthorized = false, resumeEngineering, draft }: {
+export function InvestigationEditor({ conversation, children, review, numericalRevision, engineeringAuthorized = false, engineeringStatus, draft }: {
   draft?: DraftContext;
   conversation: Pick<Conversation, "editor_port"> | null;
   children: ReactNode;
   numericalRevision?: string;
   review?: ReactNode;
   engineeringAuthorized?: boolean;
-  resumeEngineering?: ReactNode;
+  engineeringStatus?: ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -107,6 +107,7 @@ export function InvestigationEditor({ conversation, children, review, numericalR
         </label>}
         {opened && editorReady && editor && <EditorOptions href={editor.href} reload={() => setRevision(value => value + 1)} />}
       </div>}
+      {engineeringStatus}
     </div>
     {!localEditor && <p className={styles.notice}>{port
       ? "This editor requires a separate port on the local Console."
@@ -122,7 +123,6 @@ export function InvestigationEditor({ conversation, children, review, numericalR
         <p>Under <code>authored/{numericalRevision}/</code>, open the candidate folder to see <code>implementation.py</code>.</p>
         <p>Rerun the independent cases in the editor terminal with <code>python /workspace/authored/{numericalRevision}/rerun.py</code>.</p>
       </details>
-      {resumeEngineering}
     </section>}
     </>}
     {editorReady && (opened || drafting) && editor && <div hidden={!opened}><iframe key={revision} title="Investigation code workspace" className={styles.editor}

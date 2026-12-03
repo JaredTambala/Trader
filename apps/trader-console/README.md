@@ -789,6 +789,11 @@ While Engineering has permission and its work awaits adoption, the workspace ope
 Select **Working draft** from the version menu to edit your own copy. Switching to **Research review**
 keeps the same draft open in the editor.
 
+After authorization, the status beneath the tabs follows the start request for the selected revision
+and grant. It shows when the worker starts and what the agent last did. If the run stops before any
+implementation check, inspect **Agent report** when available. **Retry Engineering** resubmits under
+the existing grant only when the earlier start failed. Switching views or refreshing never retries.
+
 1. Edit `raw` or `score` in `definition.py`. For a daily EMA with yesterday’s EMA supplied,
    changing `(3 * close + 7 * prior_ema) / 10` to `(2 * close + 8 * prior_ema) / 10`
    reduces today's weight to 20%. Save and return to **Research review** to see the new expected values.

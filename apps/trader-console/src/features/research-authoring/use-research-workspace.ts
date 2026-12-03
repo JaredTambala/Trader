@@ -97,12 +97,13 @@ export function useResearchWorkspace() {
       sessionStorage.removeItem(current.recovery);
       setPending(null);
       if (response.kind === "conversation") {
-        if (command.kind === "conversation" && command.body.intent !== "stop") {
+        const engineering = command.kind === "conversation" && command.body.operation_key.startsWith("implement-");
+        if (!engineering && command.kind === "conversation" && command.body.intent !== "stop") {
           focusAfterSend.current = response.value.conversation.conversation_id;
         }
         setLoaded(previous => previous && ({ ...previous, conversation: response.value.conversation }));
         navigate({ conversationId: response.value.conversation.conversation_id });
-        setNotice(command.kind === "conversation" && command.body.intent === "stop" ? "Stop requested. The retained execution status will show its outcome." : "Turn saved. Execution status is shown in the conversation.");
+        setNotice(engineering ? null : command.kind === "conversation" && command.body.intent === "stop" ? "Stop requested. The retained execution status will show its outcome." : "Turn saved. Execution status is shown in the conversation.");
       } else {
         setLoaded(previous => previous && ({ ...previous, working: response.value }));
         navigate({ definitionId: referenceId(response.value.definition_ref) });

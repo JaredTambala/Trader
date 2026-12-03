@@ -5,7 +5,7 @@ export const roles: Record<string, string> = {
   quant_methods_agent: "Quantitative Methods", strategy_engineering: "Strategy Engineering",
 };
 
-function activityLabel(activity: NonNullable<Conversation["activity"]>) {
+export function activityLabel(activity: NonNullable<Conversation["activity"]>) {
   const role = roles[activity.role] ?? activity.role.replaceAll("_", " ");
   const name = activity.tool_name?.replace(/^research_/, "").replaceAll("_", " ");
   const tool = name && name.charAt(0).toUpperCase() + name.slice(1);

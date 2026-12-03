@@ -32,6 +32,12 @@ The same distinction matters during comparison. The server determines which sele
 
 ### Try a different signal calculation
 
+After you authorize Engineering, the status under the tabs follows your request in either view.
+**Engineering queued** means the worker has yet to start. During the run, the latest agent activity
+appears here. **Engineering checks passed** means a checked implementation is available for review.
+If the request fails before a check, expand **Agent report** when available. Choose **Retry Engineering**
+to use the saved permission again. Reopening the investigation does not start another run.
+
 Choose **Code workspace** to open an adopted numerical signal's working draft. If Engineering is authorized and its work awaits adoption, you see **Engineering revision** first. Choose **Working draft** from the version menu to work on your own copy. The two files in Explorer let you ask separate questions about a proposed change.
 
 1. What should the signal return? Save a revised expression in `definition.py`. **Research review** updates the formula and worked examples. For a close of 110 and a previous EMA of 100, reducing the weight on today's close from 30% to 20% changes the expected EMA from 103 to 102.
