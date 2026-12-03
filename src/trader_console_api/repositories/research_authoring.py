@@ -76,15 +76,21 @@ class ResearchAuthoringRepository:
                 "SELECT working.projection, (SELECT attempt.payload FROM research_component_authoring_attempts attempt "
                 "WHERE attempt.working_id=working.working_id AND attempt.payload->'pins'->'definition_ref'->>'uri'="
                 "working.projection->'definition_ref'->>'uri' ORDER BY attempt.revision DESC LIMIT 1), "
-                "meaning.payload->'pins'->'formal_report_ref'->'metadata'->>'payload_sha256' "
+                "meaning.payload->'pins'->'formal_report_ref'->'metadata'->>'payload_sha256', "
+                "(permission.payload->'command'->'budget'->>'max_attempts')::int - "
+                "(SELECT count(*) FROM research_component_authoring_attempts used "
+                "WHERE used.working_id=working.working_id AND used.payload->>'authorization_receipt_id'=permission.receipt_id) "
                 "FROM research_component_working working LEFT JOIN research_component_decision_receipts meaning "
                 "ON meaning.working_id=working.working_id AND meaning.receipt_id=working.projection->>'meaning_receipt_id' "
+                "LEFT JOIN research_component_decision_receipts permission ON permission.working_id=working.working_id "
+                "AND permission.receipt_id=working.projection->>'authorization_receipt_id' "
+                "AND permission.payload->'pins'->'definition_ref'=working.projection->'definition_ref' "
                 "WHERE working.working_id=%s AND working.requested_by=%s AND working.scope_id=%s",
                 [working_id, owner, self._scope_id])
             row = await cursor.fetchone()
             if row is None:
                 raise ComponentDecisionNotFound("Component working state is unavailable in this owner/scope")
-            projection, latest, accepted_report_sha256 = row
+            projection, latest, accepted_report_sha256, remaining = row
             reference = ArtifactReference(**projection["definition_ref"])
             original_rows = connection.row_factory
             connection.row_factory = dict_row
@@ -103,6 +109,7 @@ class ResearchAuthoringRepository:
                 definition_ref=reference, definition=definition,
                 meaning_receipt_id=projection["meaning_receipt_id"], accepted_formal_report_sha256=accepted_report_sha256,
                 authorization_receipt_id=projection["authorization_receipt_id"],
+                remaining_checks=max(0, remaining) if remaining is not None else None,
                 adoption_receipt_id=projection["adoption_receipt_id"],
                 latest_attempt=AuthoringReservation.model_validate(latest) if latest is not None else None)
 

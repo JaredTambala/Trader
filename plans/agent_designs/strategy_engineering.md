@@ -71,6 +71,10 @@ The system-level and preceding specialist reviews establish these starting const
 - The agent has no broker, paper/live execution, infrastructure, unrestricted network, dependency-install, or
   production credential authority.
 
+When a new delegation follows a failed check, resolve the exact attempt through MCP. Verify the grant, working identity, meaning, case set and report. Compare the failed implementation and retain it as the predecessor of the next submission. For numerical signals, use full intermediate precision when the score depends on the raw value. Round each reported output independently. Never change the expected results to fit the candidate.
+
+After a model failure, a settled single-file numerical correction can pass to a submission-only checker on an explicit researcher request. Verify closed workspace custody and the recorded digest before compilation. Uncertain writes or submissions require reconciliation.
+
 A checked numerical assignment identifies its selected formula, named inputs and complete output contract in the accepted brief. Engineering writes the candidate into the investigation’s revision directory. The researcher can replay the independent cases on those files while the managed check retains its own report.
 
 ## Mission and exclusive decisions

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { WorkbenchButton } from "../workbench/workbench";
 import { activityLabel } from "./agent-activity";
-import { engineeringRequest, exactReference, sameReference, type Conversation, type DefinitionDetail, type Working } from "./client";
+import { engineeringRequest, exactReference, repairableCheck, sameReference, type Conversation, type DefinitionDetail, type Working } from "./client";
 import styles from "./research-authoring.module.css";
 
 type Request = Awaited<ReturnType<typeof engineeringRequest>>;
@@ -12,6 +12,8 @@ type Progress = {
   detail: string;
   tone?: "active" | "error" | "passed";
   action?: string;
+  repair?: string;
+  retained?: boolean;
 };
 
 function progress(conversation: Conversation, working: Working, detail: DefinitionDetail, request?: Request): Progress {
@@ -31,13 +33,31 @@ function progress(conversation: Conversation, working: Working, detail: Definiti
   if (request && active?.turn_id === request.turn.turn_id && active.status === "running") {
     const observation = conversation.agent_activities?.find(row => row.role === "strategy_engineering") ?? conversation.activity;
     const activity = observation ? activityLabel(observation) : "The worker has started. Waiting for its first update.";
+    if (request.turn.intent === "check_retained")
+      return {title: "Checking saved candidate", tone: "active", detail: "Trader is verifying the saved file and running the independent checks."};
     return {title: "Engineering request running", tone: "active",
-      detail: check?.status === "failed" ? `The latest check failed. ${activity}` : activity};
+      detail: check?.status === "failed" ? `Correcting a failed check. ${activity}` : activity};
+  }
+  if (request?.attempt_status === "reserved") {
+    return {title: "Engineering queued", tone: "active", detail: "Request saved. Waiting for the worker."};
   }
   if (check) {
+    const repair = !active && repairableCheck(working, request ?? null);
+    const remaining = working.remaining_checks;
+    if (repair && request?.turn.intent === "execute"
+        && Date.parse(request.turn.created_at) > Date.parse(check.created_at)
+        && /model_call_failed/i.test(request.reply ?? "")) {
+      return {title: "Engineering correction stopped", tone: "error",
+        detail: "The model stopped before the next check. Trader can verify whether a saved correction is available.",
+        action: "Check saved candidate", repair: repair.reservation_id, retained: true};
+    }
     if (check.status === "failed") return {
       title: "Engineering check failed", tone: "error",
-      detail: detail.technical_blockers[0] || "Open Research review to inspect the failed attempt.",
+      detail: [
+        detail.technical_blockers[0] || "Open Research review to inspect the failed attempt.",
+        remaining == null ? "Remaining permission unconfirmed." : `${remaining} authorized check${remaining === 1 ? "" : "s"} left.`,
+      ].join(" "),
+      ...(repair && {action: "Correct and recheck", repair: repair.reservation_id}),
     };
     return {title: "Check outcome pending", detail: "Trader has recorded an attempt but has no verified result yet."};
   }
@@ -55,7 +75,7 @@ function progress(conversation: Conversation, working: Working, detail: Definiti
   if (request.attempt_status === "cancelled" || ["stale", "cancelled"].includes(request.dispatch?.status ?? "")) {
     return {title: "Engineering stopped", detail: request.dispatch?.reason || "The request is no longer active."};
   }
-  if (request.attempt_status === "reserved" || ["ready", "queued"].includes(request.dispatch?.status ?? "")) {
+  if (["ready", "queued"].includes(request.dispatch?.status ?? "")) {
     return {title: "Engineering queued", tone: "active", detail: "Request saved. Waiting for the worker."};
   }
   return {title: "Engineering outcome unconfirmed", detail: "No verified result is available. Inspect the conversation before retrying."};
@@ -63,7 +83,7 @@ function progress(conversation: Conversation, working: Working, detail: Definiti
 
 /** Read the recorded request again as the workspace refreshes. Rendering never dispatches work. */
 export function EngineeringStatus({ conversation, working, detail, submitting, busy, start }: {
-  conversation: Conversation; working: Working; detail: DefinitionDetail; submitting: boolean; busy: boolean; start(): Promise<boolean>;
+  conversation: Conversation; working: Working; detail: DefinitionDetail; submitting: boolean; busy: boolean; start(repair?: string, retained?: boolean): Promise<boolean>;
 }) {
   const [read, setRead] = useState<{sequence: number; request: Request}>();
   const [unavailable, setUnavailable] = useState(false);
@@ -86,7 +106,7 @@ export function EngineeringStatus({ conversation, working, detail, submitting, b
     <div role="status" aria-live="polite" aria-atomic="true">
       <strong>{status.title}</strong><span>{status.detail}</span>
     </div>
-    {status.action && <WorkbenchButton disabled={busy} onClick={() => void start()}>{status.action}</WorkbenchButton>}
+    {status.action && <WorkbenchButton disabled={busy || unavailable} onClick={() => void start(status.repair, status.retained)}>{status.action}</WorkbenchButton>}
     {status.tone === "error" && request?.reply && <details><summary>Agent report</summary><p>{request.reply}</p></details>}
   </div>;
 }

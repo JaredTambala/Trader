@@ -764,6 +764,51 @@ class CodingWorkspaceService:
             data={"check": payload},
         )
 
+    def package_closed_write(
+        self, *, workspace_id: str, author: str, definition_id: str, source_hash: str, checker: str,
+    ) -> dict[str, Any]:
+        """Compile a checkpoint-pinned numerical write without reopening its closed workspace.
+
+        The isolated check runs on a private copy. The editor keeps the author's
+        original folder and the checker cannot substitute other source.
+        """
+        closed = self._load_tombstone(workspace_id)
+        if (self.investigation_sources is None or closed["status"] != "destroyed"
+                or closed["attempt_id"] != author or author == checker
+                or closed["build_contract_id"] != definition_id
+                or closed["repository_revision"] != self.policy.repository_revision):
+            raise ValueError("Closed workspace differs from the verified Engineering author or definition")
+        root = self._candidate_root(workspace_id)
+        entry = root / "implementation.py"
+        if entry.resolve() != entry or not entry.is_file() or set(root.iterdir()) != {entry}:
+            raise ValueError("The closed write must contain a single regular implementation.py")
+        with entry.open("rb") as stream:
+            content = stream.read(self.policy.max_file_bytes + 1)
+        if not content or len(content) > self.policy.max_file_bytes or sha256(content).hexdigest() != source_hash:
+            raise ValueError("Closed candidate differs from the recorded Engineering write")
+        source = content.decode("utf-8")
+        private = CodingWorkspaceService(self.policy, runner=self.runner)
+        created = private.create_workspace(attempt_id=checker, build_contract_id=definition_id)
+        if not created.ok:
+            raise ValueError("Could not open the private check workspace")
+        staged = created.data["workspace"]["workspace_id"]
+        try:
+            if not private.write_candidate_file(staged, "implementation.py", source).ok:
+                raise ValueError("Could not stage the exact saved source")
+            checked = private.run_check(staged, "compile")
+            if not checked.ok or checked.data["check"]["status"] != "passed":
+                raise ValueError("The saved candidate failed isolated compilation")
+            result = private.package_candidate(staged)
+            if not result.ok:
+                raise ValueError("Could not package the saved source")
+            package = private.resolve_candidate_package(result.data["candidate_package"]["package_id"])
+            if package["source_hash"] != source_hash or len(package["files"]) != 1:
+                raise ValueError("The compiled package differs from the saved single-file write")
+            return package
+        finally:
+            if not private.destroy_workspace(staged).ok:
+                raise ValueError("Could not close the private check workspace")
+
     def package_candidate(
         self,
         workspace_id: str,

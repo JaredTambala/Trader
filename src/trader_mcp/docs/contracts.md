@@ -377,8 +377,12 @@ Recovery lookup accepts exactly one `reservation_id` or `operation_key` on `rese
 operation in the authenticated working record returns `authoring_attempt_not_found`; configuration/scope denial and
 invalid selectors are distinct errors. A retained reservation returns its actual status plus existing implementation
 and report refs in the envelope's `artifacts`, so the agent never constructs evidence refs. `reserved` or `ambiguous`
-is not permission to redispatch. `research_get_component_work` includes only the latest attempt summary and the active
-grant's maximum/consumed/remaining attempt counts and per-attempt aggregate wall deadline, not the full ledger.
+is not permission to redispatch. `research_get_component_work` reports the active grant's maximum,
+consumed and remaining attempts and per-attempt wall deadline. Its latest attempt summary carries
+the authorization receipt ID and covers only that grant. Engineering resolves a failed reservation
+through `research_get_component_attempt` before linking a fresh submission to its predecessor.
+
+A submission-only checker may carry a host-verified closed numerical write. Its selector is `retained_write_` followed by the SHA-256 digest. The host supplies the original workspace and author. Coding Workspace verifies the cleanup record and the single file, compiles and packages a private copy and verifies the package digest. Ordinary callers cannot request recovery by sending this selector alone.
 
 When a large admission report is projected, identity, actual valid/status, blocker summaries and per-case coverage are
 preserved. Only detailed actual outputs are omitted. `research_compare_implementation` accepts exactly one ordinary

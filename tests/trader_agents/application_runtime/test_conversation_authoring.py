@@ -335,6 +335,40 @@ def test_methods_rejection_reaches_final_review_without_redispatch(invalid_final
     assert checkpoint["decision"]["blockers"][0]["code"] == "methods_proposal_origin_invalid"
 
 
+def test_closed_numerical_write_requires_same_grant_and_failed_predecessor():
+    """Project only a single pinned correction of an earlier failed check into a new submission."""
+    from types import SimpleNamespace
+
+    from trader_agents.application.retained_check import _numerical_write
+
+    def ref(kind):
+        return SimpleNamespace(to_dict=lambda: {"uri": kind})
+
+    pins = SimpleNamespace(definition_ref=ref("definition"), formal_report_ref=ref("formal"))
+    grant = SimpleNamespace(pins=pins, receipt_id="grant", command=SimpleNamespace(
+        budget=SimpleNamespace(max_wall_time_seconds=120)))
+    previous = SimpleNamespace(revision=3, reservation_id="failed", authorization_receipt_id="grant",
+        status="failed", pins=pins, implementation_ref=ref("bad"), report_ref=ref("report"))
+    life = {"candidate_files": {"implementation.py": "a" * 64}, "workspace_id": "ws",
+        "component_name": "distance", "component_kind": "signal", "numerical_assignment": {"selected": "distance"},
+        "repair_predecessor": {"uri": "bad"}, "prior_failure": {"reservation_id": "failed"}}
+
+    def recover(**changes):
+        return _numerical_write({**life, **changes}, SimpleNamespace(working_revision=3),
+                                SimpleNamespace(attempt_id="author"), grant, SimpleNamespace(attempts=[previous]))
+
+    check = recover()
+    assert check.candidate.closed_workspace_id == "ws" and check.candidate.source_hash == "a" * 64
+    assert check.arguments["previous_implementation_ref"] == {"uri": "bad"}
+    for changes in ({"candidate_files": {}}, {"repair_predecessor": None}, {"prior_failure": {}},
+                    {"candidate_files": {"implementation.py": "a" * 64, "extra.py": "b" * 64}}):
+        with pytest.raises(ValueError):
+            recover(**changes)
+    previous.authorization_receipt_id = "different"
+    with pytest.raises(ValueError):
+        recover()
+
+
 def test_check_saved_candidate_without_failed_build_replies_without_delegation():
     """A check-only turn cannot open a new build or ask a model to invent a candidate."""
     _, service, worker, model, _, calls = setup([delegate, question, ask_operator])

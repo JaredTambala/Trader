@@ -38,6 +38,15 @@ appears here. **Engineering checks passed** means a checked implementation is av
 If the request fails before a check, expand **Agent report** when available. Choose **Retry Engineering**
 to use the saved permission again. Reopening the investigation does not start another run.
 
+When a check fails, open **Research review** to compare the expected answer with the result.
+If the request has stopped and the grant has checks left, choose **Correct and recheck**.
+Engineering writes a separate candidate for the same definition. In **Code workspace**, expand
+**Implementation and test command**. The command follows the latest workspace. Append
+`--workspace` and the workspace folder name to compare an earlier submission. You decide
+whether to adopt a passing version.
+
+If the model stops after writing a correction, choose **Check saved candidate**. Trader compares the file with Engineering’s recorded write before running the remaining check. If the file is missing or has changed, Trader stops. A local terminal rerun alone does not record an official result.
+
 Choose **Code workspace** to open an adopted numerical signal's working draft. If Engineering is authorized and its work awaits adoption, you see **Engineering revision** first. Choose **Working draft** from the version menu to work on your own copy. The two files in Explorer let you ask separate questions about a proposed change.
 
 1. What should the signal return? Save a revised expression in `definition.py`. **Research review** updates the formula and worked examples. For a close of 110 and a previous EMA of 100, reducing the weight on today's close from 30% to 20% changes the expected EMA from 103 to 102.

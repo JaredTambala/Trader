@@ -50,7 +50,8 @@ export async function engineeringRequest(conversation: Conversation, working: Wo
     const after = Math.max(0, end - 20);
     const page = await loadHistory(conversation.conversation_id, after, signal);
     const previous = [...page.items].reverse().find(({ turn }) =>
-      turn.sequence <= end && turn.intent === "execute" && sameReference(exactReference(turn.context.selected_ref), working.definition_ref)
+      turn.sequence <= end && ["execute", "check_retained"].includes(turn.intent ?? "")
+      && sameReference(exactReference(turn.context.selected_ref), working.definition_ref)
       && (turn.operation_key === base || turn.operation_key.startsWith(base + "-retry-")));
     if (previous) {
       const reply = [...page.items, ...newer].reverse().find(item => item.turn.in_reply_to_turn_id === previous.turn.turn_id);
@@ -62,11 +63,23 @@ export async function engineeringRequest(conversation: Conversation, working: Wo
   return null;
 }
 
-/** Reuse the grant on an explicit retry only when its last dispatch failed before any source check. */
-export async function engineeringStartKey(conversation: Conversation, working: Working): Promise<string | null> {
-  if (!working.authorization_receipt_id || working.latest_attempt || conversation.active_attempt) return null;
+/** A correction consumes another check under the same grant. Unknown outcomes cannot be retried. */
+export function repairableCheck(working: Working, request: Awaited<ReturnType<typeof engineeringRequest>>) {
+  const check = working.latest_attempt;
+  return request?.attempt_status === "failed" && !working.adoption_receipt_id
+    && (working.remaining_checks ?? 0) > 0 && check?.status === "failed"
+    && working.authorization_receipt_id === check.authorization_receipt_id
+    && sameReference(exactReference(check.pins.definition_ref), working.definition_ref)
+    && exactReference(check.implementation_ref) && exactReference(check.report_ref) ? check : null;
+}
+
+/** Re-read the dispatch and require a separate explicit choice to spend a repair check. */
+export async function engineeringStartKey(conversation: Conversation, working: Working, repair?: string): Promise<string | null> {
+  if (!working.authorization_receipt_id || working.adoption_receipt_id || conversation.active_attempt) return null;
+  if (working.latest_attempt && !repair) return null;
   const base = "implement-" + working.authorization_receipt_id;
   const previous = await engineeringRequest(conversation, working);
+  if (repair && repairableCheck(working, previous)?.reservation_id !== repair) return null;
   if (!previous) return base;
   return previous.attempt_status === "failed" ? base + "-retry-" + previous.turn.turn_id : null;
 }

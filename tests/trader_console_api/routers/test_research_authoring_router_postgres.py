@@ -83,6 +83,7 @@ def test_human_acceptance_and_manual_successor_are_atomic_and_retryable(authorin
                     "rationale": "Synthetic bounded source checks"}
                 authorized = await client.post(base + "/decisions", json=authorization)
                 assert authorized.status_code == 200, authorized.text
+                assert authorized.json()["working"]["remaining_checks"] == 2
                 retried = await client.post(base + "/decisions", json=acceptance)
                 assert retried.json()["receipt"] == accepted.json()["receipt"]
                 assert retried.json()["working"]["revision"] == 2
@@ -170,6 +171,7 @@ def test_actual_reserved_and_ambiguous_attempt_states_remain_explicit(authoring_
                 base = f"{PREFIX}/components/{root}"
                 current = (await client.get(base)).json()
                 assert current["latest_attempt"]["status"] == "reserved"
+                assert current["remaining_checks"] == 1
                 assert current["adoption_receipt_id"] is None
                 await repo.execute(OWNER, lambda session: session.decisions.finish_attempt(root, attempt_id,
                     status="ambiguous", reason="Synthetic interrupted dispatch has no observable worker receipt"))

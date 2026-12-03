@@ -3506,6 +3506,8 @@ export interface components {
             latest_attempt: components["schemas"]["AuthoringReservation"] | null;
             /** Meaning Receipt Id */
             meaning_receipt_id: string | null;
+            /** Remaining Checks */
+            remaining_checks?: number | null;
             /** Revision */
             revision: number;
             /** Working Id */

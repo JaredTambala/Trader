@@ -205,6 +205,31 @@ describe("Shared exact component review", () => {
       expect(start).not.toHaveBeenCalled();
       fireEvent.click(screen.getByText("Retry Engineering"));
       expect(start).toHaveBeenCalledOnce();
+      const failed: Working = {...granted, remaining_checks: 1, latest_attempt: {
+        status: "failed", authorization_receipt_id: "grant", reservation_id: "failed-check",
+        implementation_ref: implementation, report_ref: report, revision: 3, working_id: working.working_id,
+        operation_key: "check", actor: "strategy_engineering", requested_by: "researcher", scope_id: "lab",
+        command_digest: "a".repeat(64), request_digest: "b".repeat(64), created_at: detail.item.created_at,
+        timeout_seconds: 120, pins: {definition_ref: definition, formal_report_ref: formal, case_set_ref: pin("case_set", "one")},
+      }};
+      view.rerender(<EngineeringStatus conversation={stopped} detail={detail} working={failed}
+        submitting={false} busy={false} start={start} />);
+      fireEvent.click(await screen.findByText("Correct and recheck"));
+      expect(start).toHaveBeenLastCalledWith("failed-check", undefined);
+      expect(await engineeringStartKey(stopped, failed, "failed-check")).toContain("-retry-");
+      expect(await engineeringStartKey(stopped, failed)).toBeNull();
+      expect(await engineeringStartKey(stopped, failed, "stale")).toBeNull();
+      for (const remaining_checks of [null, 0])
+        expect(await engineeringStartKey(stopped, {...failed, remaining_checks}, "failed-check")).toBeNull();
+      expect(await engineeringStartKey(stopped, {...failed, latest_attempt: {...failed.latest_attempt!, status: "ambiguous"}}, "failed-check")).toBeNull();
+      get.mockResolvedValue(page([
+        {...prior, attempt_status: "failed", turn: {...prior.turn, created_at: "2026-12-01T00:00:00Z"}},
+        {...prior, turn: {...history.items[0]!.turn, in_reply_to_turn_id: prior.turn.turn_id, text: "model_call_failed"}},
+      ]));
+      view.rerender(<EngineeringStatus conversation={{...stopped, revision: 5}} detail={detail} working={failed}
+        submitting={false} busy={false} start={start} />);
+      fireEvent.click(await screen.findByText("Check saved candidate"));
+      expect(start).toHaveBeenLastCalledWith("failed-check", true);
     } finally {
       get.mockRestore();
       window.history.replaceState(null, "", "/");

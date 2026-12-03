@@ -56,11 +56,12 @@ class AuthoringToolDenied(ValueError):
 
 @dataclass(frozen=True)
 class RetainedCandidate:
-    """Immutable package and original Engineering author verified by the conversation host."""
+    """Host-pinned package or closed numerical write, with its original author."""
 
     package_id: str
     source_hash: str
     author_attempt_id: str
+    closed_workspace_id: str | None = None
 
 
 @dataclass(frozen=True)

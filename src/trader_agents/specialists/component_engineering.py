@@ -144,6 +144,7 @@ def update_component_lifecycle(
             parameters = definition["parameters"]
             choice = next(row for row in parameters["variants"] if row["key"] == parameters["selected"])
             state["numerical_assignment"] = {"selected": choice, "observations": parameters["observations"],
+                "precision": "Use the unrounded raw expression in score and zero checks. Round only the two final outputs independently, half-even to 12 decimal places. Preserve precision in intermediate calculations.",
                 "candidate_interface": summary["operation_meaning"]["candidate_interface"]}
         state.update(
             component_name=definition["name"],
@@ -194,6 +195,10 @@ def update_component_lifecycle(
                 "component_attempt_unresolved",
                 "an earlier source attempt must be reconciled before new construction",
             )
+        if (not state.get("component_authority_verified") and not state.get("submission_history") and remaining and latest
+                and latest.get("status") == "failed" and latest.get("implementation_ref") and latest.get("report_ref")
+                and latest.get("authorization_receipt_id") == request.authorization_receipt_id):
+            state["prior_failure"] = dict(latest)
         state.update(
             component_authority_verified=True,
             remaining_attempts=remaining,
@@ -203,6 +208,19 @@ def update_component_lifecycle(
                 int(state.get("repair_count", 0)) + max(0, remaining - 1),
             ),
         )
+    elif (name == "research_get_component_attempt" and state.get("prior_failure")
+          and not state.get("repair_predecessor")):
+        failed = state["prior_failure"]
+        attempt = summary.get("attempt", {})
+        if (attempt.get("pins") != request.pins.model_dump(mode="json")
+                or attempt.get("working_id") != request.working_id
+                or any(attempt.get(key) != value for key, value in failed.items())
+                or evidence_pin(observation, "implementation_version") != failed["implementation_ref"]
+                or evidence_pin(observation, "implementation_validation_report") != failed["report_ref"]):
+            raise PolicyViolation("component_repair_mismatch", "The failed check does not match the current assignment.")
+        state["repair_predecessor"] = failed["implementation_ref"]
+        report = summary["implementation_validation_report"]
+        state["failed_cases"] = [row["name"] for row in report["fixture"]["case_results"] if row["status"] != "passed"]
     elif name == "research_compare_implementation":
         disposition = summary.get("component_disposition")
         if disposition not in {"direct_reuse", "human_review", "adapt_or_author"}:

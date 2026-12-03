@@ -496,6 +496,8 @@ not supported by this managed profile. They remain explicitly trusted-local capa
 file; MCP rejects attaching extra bundle modules through that package selector. Human direct registration may submit
 a bundle. Default catalogue projections omit all source modules; explicit source retrieval includes the full bundle.
 
+For a closed numerical repair, `CodingWorkspaceService.package_closed_write` compares the cleanup record, investigation binding, definition, author and source digest with the requested write. It runs compilation on a private copy and retains an inert package. Cleanup leaves the original editor file and the latest workspace selection unchanged. Independent admission still consumes a check on the original grant.
+
 Custom callback outputs cross back through `StrategyOutput` revalidation. The host adapter retains observations and
 finite diagnostics in existing `prediction_events`, with run/cycle and implementation identity; user code receives no
 writer. Diagnostic-only records have null observation fields. No database migration, new universal Signal abstraction,
