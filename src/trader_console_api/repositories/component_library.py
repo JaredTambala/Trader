@@ -6,12 +6,17 @@ even if their timestamps sort before the last row. Only immutable artifacts and
 human receipts contribute; live worker status is a different read contract.
 """
 
+import asyncio
 import base64
 from datetime import datetime
+from hashlib import sha256
 import json
+from pathlib import Path
 import re
 from typing import Any
 
+from psycopg import AsyncConnection
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from trader_research.foundation import json_payload_hash
@@ -145,6 +150,7 @@ def _detail(row: dict[str, Any], owner: str, scope: str) -> ComponentLibraryDeta
         examples = numerical_review(definition).outcomes() if definition.operation == NUMERICAL_OPERATION else {}
         return ComponentLibraryDetail(item=item, definition=definition.to_dict(), numerical_examples=examples,
                                       independent_numerical_cases=bool(formal and formal["payload"].get("validator") == NUMERICAL_CONFORMANCE),
+                                      originating_conversation_id=row.get("originating_conversation_id"),
                                       formal_blockers=tuple(formal["payload"]["blockers"]) if formal else (),
                                       technical_blockers=_public_blockers(report["payload"]["blockers"]) if report else ())
     except (KeyError, TypeError, ValueError) as exc:
@@ -214,12 +220,90 @@ WHERE (%(formal)s::text IS NULL OR formal_status=%(formal)s)
 """
 
 
+# A discussion may cite the same evidence. Only Engineering or the submission-only
+# saved checker can establish the origin of a checked result.
+_CHECK_CONVERSATIONS = """
+SELECT c.conversation_id
+FROM research_conversations c
+WHERE c.requested_by = %(owner)s AND c.scope_id = %(scope)s AND EXISTS (
+    SELECT 1
+    FROM research_conversation_turns result
+    JOIN research_conversation_turns request
+      ON request.conversation_id = result.conversation_id
+     AND request.turn_id = result.payload->>'in_reply_to_turn_id'
+    WHERE result.conversation_id = c.conversation_id
+      AND (result.payload->>'role' = 'strategy_engineering'
+           OR (request.payload->>'intent' = 'check_retained'
+               AND result.payload->>'role' = 'system'
+               AND result.payload->>'operation_key' = 'saved-check-' || NULLIF(result.payload->>'attempt_id','')))
+      AND request.payload->>'role' = 'human'
+      AND request.payload->>'intent' IN ('execute', 'check_retained')
+      AND request.payload->'context'->'selected_ref' = %(definition)s
+      AND result.payload->'context'->'selected_ref' = %(definition)s
+      AND %(implementation)s IN (SELECT jsonb_array_elements(result.payload->'context'->'evidence_refs'))
+      AND %(report)s IN (SELECT jsonb_array_elements(result.payload->'context'->'evidence_refs'))
+)
+LIMIT 2
+"""
+
+
+async def _check_conversation(
+    connection: AsyncConnection, owner: str, scope: str, command: dict[str, Any],
+) -> str | None:
+    if not command.get("implementation_ref") or not command.get("report_ref"):
+        return None
+    # Library evidence can be installed independently of the conversation store.
+    installed = await connection.execute(
+        "SELECT to_regclass('research_conversations') IS NOT NULL "
+        "AND to_regclass('research_conversation_turns') IS NOT NULL"
+    )
+    if not (await installed.fetchone())[0]:
+        return None
+    matches = await connection.execute(_CHECK_CONVERSATIONS, {
+        "owner": owner, "scope": scope, "definition": Jsonb(command["definition_ref"]),
+        "implementation": Jsonb(command["implementation_ref"]), "report": Jsonb(command["report_ref"]),
+    })
+    origins = await matches.fetchall()
+    return origins[0][0] if len(origins) == 1 else None
+
+
+def _checked_folder(root: Path, conversation: str, definition: str, digest: str) -> str | None:
+    """Find the unique editor copy of the checked bytes independently of the latest pointer."""
+    if not all(re.fullmatch(r"[a-zA-Z0-9_-]+", key) for key in (conversation, definition)):
+        return None
+    match = None
+    try:
+        directory = root.resolve() / conversation / definition
+        if directory.resolve() != directory:
+            return None
+        for count, folder in enumerate(directory.glob("coding_workspace_*")):
+            if count >= 64:
+                return None
+            if not re.fullmatch(r"coding_workspace_[a-zA-Z0-9_-]+", folder.name):
+                continue
+            source = folder / "candidate" / "implementation.py"
+            if source.resolve() != source or not source.is_file():
+                continue
+            with source.open("rb") as stream:
+                content = stream.read(512_001)
+            if len(content) <= 512_000 and sha256(content).hexdigest() == digest:
+                if match:
+                    return None
+                match = folder.name
+    except (OSError, RuntimeError):
+        return None
+    return match
+
+
 class ComponentLibraryRepository:
     """Read immutable component evidence in one server-configured Console scope."""
 
-    def __init__(self, database: ConsoleDatabase, scope_id: str) -> None:
+    def __init__(self, database: ConsoleDatabase, scope_id: str, *, source_root: Path | None = None,
+                 editor_conversations: frozenset[str] = frozenset()) -> None:
         """Bind the bounded pool and trusted scope, never a request body identity."""
         self._database, self._scope_id = database, scope_id
+        self._source_root = source_root
+        self._editor_conversations = editor_conversations
 
     async def _query(self, owner: str, query: ComponentLibraryQuery, *,
                      history: str | None = None, identity: str | None = None) -> tuple[list[dict], str, str]:
@@ -255,7 +339,37 @@ class ComponentLibraryRepository:
             sql += (" ORDER BY created_at DESC,artifact_id DESC" if query.sort == "newest"
                     else ' ORDER BY name_key COLLATE "C",artifact_id') + " LIMIT %(limit)s"
             result = await connection.execute(sql, params)
-            return _row_dicts(result, await result.fetchall()), snapshot, digest
+            rows = _row_dicts(result, await result.fetchall())
+            if identity and rows:
+                await self._resolve_editor(connection, owner, rows[0])
+            return rows, snapshot, digest
+
+    async def _resolve_editor(self, connection: AsyncConnection, owner: str, row: dict[str, Any]) -> None:
+        implementation = row["implementation_record"]
+        if row["human_status"] == "adopted":
+            pins = row["human_receipt"]["command"]
+        elif implementation and row["technical_record"]:
+            pins = {"definition_ref": _pin(row["definition"]), "implementation_ref": _pin(implementation),
+                    "report_ref": _pin(row["technical_record"])}
+        else:
+            return
+        origin = await _check_conversation(connection, owner, self._scope_id, pins)
+        row["originating_conversation_id"] = origin
+        if not self._source_root or origin not in self._editor_conversations:
+            return
+        if not implementation or _pin(implementation) != pins["implementation_ref"]:
+            # A newer check cannot change the implementation selected by adoption.
+            cursor = await connection.execute(
+                "SELECT to_jsonb(a) FROM research_artifacts a WHERE immutable AND artifact_type='implementation_version' "
+                "AND artifact_id=%s AND requested_by=%s AND metadata->>'scope_id'=%s",
+                [pins["implementation_ref"]["uri"].rsplit("/", 1)[-1], owner, self._scope_id])
+            saved = await cursor.fetchone()
+            if not saved or _pin(saved[0]) != pins["implementation_ref"]:
+                return
+            implementation = saved[0]
+        payload = implementation["payload"]
+        if payload["runtime_requirements"]["component"]["definition"] == _pin(row["definition"]):
+            row["editor_digest"] = payload["source_hash"]
 
     async def list(self, owner: str, query: ComponentLibraryQuery, *, history: str | None = None) -> ComponentLibraryPage:
         """Page stable immutable membership, including failed and superseded versions."""
@@ -273,7 +387,14 @@ class ComponentLibraryRepository:
         rows, _, _ = await self._query(owner, ComponentLibraryQuery(limit=1), identity=definition_id)
         if not rows:
             raise ComponentLibraryNotFound("Component is unavailable in this owner/scope")
-        return _detail(rows[0], owner, self._scope_id)
+        row = rows[0]
+        detail = _detail(row, owner, self._scope_id)
+        origin = detail.originating_conversation_id
+        if self._source_root and origin and row.get("editor_digest"):
+            folder = await asyncio.to_thread(_checked_folder, self._source_root, origin, definition_id,
+                                             row["editor_digest"])
+            return detail.model_copy(update={"checked_workspace_id": folder})
+        return detail
 
     async def evidence(self, owner: str, definition_id: str, artifact_type: ComponentEvidenceKind,
                        artifact_id: str, *, offset: int, limit: int) -> ComponentEvidencePage:

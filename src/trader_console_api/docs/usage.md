@@ -1294,6 +1294,13 @@ page contract to the whole predecessor lineage, including superseded or unaccept
 substitutes a newer definition. Historical technical evidence, human adoption and scientific quality are separate;
 all Library items remain scientifically unassessed. Source code and model payloads are not returned.
 
+To reopen an adopted version in its original conversation, pass the detail response's
+`originating_conversation_id` alongside the definition ID. The conversation is visible to the same owner in the
+same scope. Its Engineering reply or system reply to a saved check identifies the implementation and report named in the adoption receipt.
+If that evidence cannot identify a single conversation, the field is null. The adopted version remains readable.
+
+Before adoption the same lookup uses the latest implementation and report. If `checked_workspace_id` is present, use the originating conversation’s editor port and open `authored/{definition_id}/{checked_workspace_id}/candidate/implementation.py` beneath the container workspace. A null folder means there is no verified editor target. Never substitute the latest attempt folder.
+
 `GET /api/library/components/{definition_id}/evidence/{artifact_id}` reads one exact formal report,
 reference-case manifest or implementation validation report, selected by the required `artifact_type` query.
 `offset` starts at zero and `limit` is 1–20. The response separates report `metadata`, complete `cases` and a

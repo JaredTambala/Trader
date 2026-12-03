@@ -68,6 +68,29 @@ describe("Component Library", () => {
     expect(new URL(push.mock.calls[0]![0], "http://test").searchParams.get("history")).toBe(id);
   });
 
+  it("opens the adopted version with its verified conversation even from a fresh Library visit", async () => {
+    window.history.replaceState(null, "", `/library?definition_id=${id}`);
+    vi.mocked(loadDefinition).mockResolvedValue({
+      item: { ...item, human: "adopted" }, definition: {}, formal_blockers: [], independent_numerical_cases: false, technical_blockers: [],
+      originating_conversation_id: "conversation_original",
+    });
+    render(<ComponentLibrary />);
+    expect(await screen.findByRole("link", { name: "Open in Capital allocation" }))
+      .toHaveAttribute("href", `/allocation?conversation_id=conversation_original&definition_id=${id}`);
+  });
+
+  it("drills directly into the matching local editor from a signal version", async () => {
+    window.history.replaceState(null, "", `/library?definition_id=${id}`);
+    vi.mocked(loadDefinition).mockResolvedValue({
+      item: { ...item, kind: "signal", human: "adopted" }, definition: {}, formal_blockers: [],
+      independent_numerical_cases: true, technical_blockers: [],
+      originating_conversation_id: "conversation_original", checked_workspace_id: "coding_workspace_checked",
+    });
+    render(<ComponentLibrary />);
+    expect(await screen.findByRole("link", { name: "Open in Signal research" }))
+      .toHaveAttribute("href", `/signals?conversation_id=conversation_original&definition_id=${id}&view=code`);
+  });
+
   it("clears stale rows on an owner denial and disables continuation until a successful refresh", async () => {
     vi.mocked(loadLibrary).mockRejectedValue(new Error("Sign in through Connection to open your Library."));
     render(<ComponentLibrary />);

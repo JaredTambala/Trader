@@ -1145,6 +1145,8 @@ no case is split across pages. Reference inputs/expected results and technical a
 retained. Worker failure projection removes stderr and candidate exception messages, including JSON failure payloads
 embedded in aggregate blockers. This read does not invoke a worker or grant a decision.
 
+Detail resolves the conversation using the adopted evidence or, before adoption, the latest check. The owner, scope, human request, reply and three artifact references must match. The saved checker also needs a matching attempt key. For a configured editor the repository compares the implementation digest with candidate files under that conversation and definition, outside the database transaction. The scan allows 64 attempt folders and 512,000 bytes per file. A missing, ambiguous or redirected file cannot supply a target. The browser passes the matched file URI to code-server’s native open-file action. The editor retains its own authentication and mount permissions.
+
 The collection uses a commit-visibility snapshot, not a timestamp cutoff. Page one captures `txid_current_snapshot()`;
 each immutable artifact and human receipt carries its insertion transaction ID. Subsequent pages select only facts
 visible in the original snapshot. A transaction active on page one stays excluded even if it commits before page two.

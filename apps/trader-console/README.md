@@ -785,8 +785,9 @@ substituted for it in this shared surface.
 
 ### Inspect and revise signals and allocation methods
 
-To try a different calculation on a numerical signal, select its saved version in Research review.
-In a connected local investigation, **Code workspace** opens two editable files for an adopted signal.
+Select a numerical signal version in Library and choose **Open in Signal research**.
+When its investigation has a connected local editor and one matching file, **Code workspace** opens
+`implementation.py` directly in code-server. **Saved version** opens the adopted file.
 While Engineering has permission and its work awaits adoption, the workspace opens the Engineering revision.
 Select **Working draft** from the version menu to edit your own copy. Switching to **Research review**
 keeps the same draft open in the editor.
@@ -821,7 +822,7 @@ choice, open the definition for review, choose **Edit definition**, and save a n
 Run **Check definition** on that version before **Accept meaning**. The visible figures are worked examples.
 Historical data availability and predictive performance require their own evidence.
 
-For a selected numerical definition, **Check for independent cases** checks that exact revision. Turnover uses its separately worked answers. Other supported calculations show the independent reference’s comparison rule and cases, including missing inputs and late observations. Inspect **Reference cases**, enter a decision note and choose **Accept meaning**. The second decision shows an editable coding authorization note and the check limits. Choose **Authorize Engineering and start** in either view to save the grant and queue that exact revision in the current conversation. Code workspace shows the saved permission state before offering the replay command. The embedded local editor can request clipboard access when you paste. If the browser blocks clipboard access in frames, choose **Open in new tab** from **Editor options** (⋯) to open the same container. Expand **Implementation and test command** in the saved version to see the revision folder and terminal command. Engineering writes `implementation.py` in the candidate directory. Run the displayed command in the editor terminal, or run `./rerun.py` from the revision folder. Both print the source digest and each case result. The research conversation retains Engineering’s own check and the separate adoption decision.
+For a selected numerical definition, **Check for independent cases** checks that exact revision. Turnover uses its separately worked answers. Other supported calculations show the independent reference’s comparison rule and cases, including missing inputs and late observations. Inspect **Reference cases**, enter a decision note and choose **Accept meaning**. The second decision shows an editable coding authorization note and the check limits. Choose **Authorize Engineering and start** in either view to save the grant and queue that exact revision in the current conversation. Code workspace shows the saved permission state before offering the replay command. The embedded local editor can request clipboard access when you paste. If the browser blocks clipboard access in frames, choose **Open in new tab** from **Editor options** (⋯) to open the same container. Expand **Implementation and test command** in **Saved version** or **Engineering revision** to see the revision folder and terminal command. Engineering writes `implementation.py` in the candidate directory. Run the displayed command in the editor terminal, or run `./rerun.py` from the revision folder. Both print the source digest and each case result. The research conversation retains Engineering’s own check and the separate adoption decision.
 
 Signal research begins with the idea-first conversation. After you send your first message, the Console opens the saved
 conversation and returns keyboard focus to **Message**. Once a retained proposal is selected, **Meaning** shows its

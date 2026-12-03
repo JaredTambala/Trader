@@ -10,7 +10,8 @@ import styles from "./research-authoring.module.css";
 const dispatchLabels: Record<string, string> = { ready: "Saved · awaiting dispatch", queued: "Queued", dispatched: "Dispatched", cancelled: "Cancelled", stale: "Superseded before execution" };
 const attemptLabels: Record<string, string> = { reserved: "Execution reserved", running: "Research in progress", succeeded: "Completed", failed: "Failed", cancelled: "Cancelled", ambiguous: "Outcome uncertain · recovery required" };
 
-export function ConversationPane({ input, conversation, selection, busy, refresh, run, reviewDefinition }: {
+export function ConversationPane({ input, conversation, originUnavailable, selection, busy, refresh, run, reviewDefinition }: {
+  originUnavailable?: boolean;
   input: RefObject<HTMLTextAreaElement | null>; conversation: Conversation | null; selection: ExactReference | null; busy: boolean; refresh(): void;
   run(command: ResearchCommand): Promise<boolean>; reviewDefinition(id: string): void;
 }) {
@@ -86,7 +87,9 @@ export function ConversationPane({ input, conversation, selection, busy, refresh
     </div>}
     {error && <p role="alert" className={styles.error}>{error}</p>}
     <div className={styles.turns} tabIndex={0} aria-label="Public conversation turns">
-      {!conversation && <p className={styles.emptyDialogue}>Describe what you want to investigate.</p>}
+      {!conversation && <p className={styles.emptyDialogue}>{originUnavailable
+        ? "The saved evidence does not identify an authoring conversation you can reopen for this adopted version. Send a message to start a new conversation."
+        : "Describe what you want to investigate."}</p>}
       {conversation && !history && <p role="status">Loading conversation…</p>}
       {visible?.map(({ turn, dispatch, question_status }) => {
         const selected = exactReference(turn.context.selected_ref);

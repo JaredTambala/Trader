@@ -3349,6 +3349,11 @@ export interface components {
          * @description Canonical meaning and latest evidence, without source code or model traces.
          */
         ComponentLibraryDetail: {
+            /**
+             * Checked Workspace Id
+             * @description Unique local candidate folder matching the selected implementation in that conversation.
+             */
+            checked_workspace_id?: string | null;
             /** Definition */
             definition: {
                 [key: string]: unknown;
@@ -3365,6 +3370,11 @@ export interface components {
             numerical_examples?: {
                 [key: string]: components["schemas"]["NumericalExampleResult"][];
             };
+            /**
+             * Originating Conversation Id
+             * @description Owner-visible conversation for the adopted check or, before adoption, the latest check. Null when the retained evidence does not identify exactly one conversation.
+             */
+            originating_conversation_id?: string | null;
             /** Technical Blockers */
             technical_blockers: string[];
         };

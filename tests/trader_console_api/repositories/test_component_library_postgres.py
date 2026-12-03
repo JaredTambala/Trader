@@ -39,6 +39,7 @@ from trader_research.foundation import ArtifactReference, InMemoryResearchArtifa
 from trader_research.governance.artifacts import DOMAIN_OWNER_BY_ARTIFACT_TYPE
 from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
 from trader_research.infrastructure.postgres.component_decision_store import PostgresComponentDecisionStore
+from trader_research.infrastructure.postgres.conversation_store import PostgresConversationStore
 from trader_research.methodology import ComponentServices
 from tests.cross_package.qualification.support.development_postgres import assert_selected_development_connection
 from tests.trader_research.methodology.component_fixtures import definition_payload
@@ -168,20 +169,25 @@ def test_filtered_history_and_exact_reopen_are_private_and_cursor_bound(library_
     asyncio.run(exercise())
 
 
-def _projected_implementation(store, definition, status, *, fixture=None):
+def _projected_implementation(store, definition, status, *, fixture=None, prefix="fixture"):
     """Seed clearly synthetic read-only evidence; this is not an admission workflow."""
-    payload = {"artifact_type": "implementation_version", "implementation_version_id": "fixture-code",
-        "implementation_kind": "signal", "source_hash": "a" * 64, "status": "registered",
+    from hashlib import sha256
+
+    source = "# PRIVATE SOURCE MUST NOT REACH HTTP " + prefix
+    digest = sha256(source.encode()).hexdigest()
+    code_id, report_id = prefix + "-code", prefix + "-report"
+    payload = {"artifact_type": "implementation_version", "implementation_version_id": code_id,
+        "implementation_kind": "signal", "source_hash": digest, "status": "registered",
         "authoring_origin": "synthetic_read_fixture", "name": "Synthetic Library query fixture", "version": "1", "created_at": datetime.now(timezone.utc).isoformat(),
-        "source_code": "PRIVATE SOURCE MUST NOT REACH HTTP",
+        "source_code": source,
         "runtime_requirements": {"component": {"definition": definition.to_dict()}}}
-    report = {"artifact_type": "implementation_validation_report", "validation_id": "fixture-report",
-              "implementation_kind": "signal", "implementation_version_id": "fixture-code", "source_hash": "a" * 64,
+    report = {"artifact_type": "implementation_validation_report", "validation_id": report_id,
+              "implementation_kind": "signal", "implementation_version_id": code_id, "source_hash": digest,
               "status": status, "blockers": ["Synthetic mismatch"] if status == "blocked" else []}
     if fixture is not None:
         report["fixture"] = fixture
-    for kind, identity, value in (("implementation_version", "fixture-code", payload),
-                                  ("implementation_validation_report", "fixture-report", report)):
+    for kind, identity, value in (("implementation_version", code_id, payload),
+                                  ("implementation_validation_report", report_id, report)):
         store.save_immutable_artifact(ResearchArtifactRecord(artifact_type=kind, artifact_id=identity, payload=value,
             domain_owner=DOMAIN_OWNER_BY_ARTIFACT_TYPE[kind], producer_tool="synthetic_library_projection",
             requested_by=OWNER, actor="projection_fixture", status=value["status"], source_hash=json_payload_hash(value),
@@ -323,3 +329,85 @@ def test_human_decision_filter_retains_first_page_visibility(library_database):
             assert len(refreshed.items) == 1 and refreshed.items[0].definition_ref.uri == last.uri
             assert refreshed.items[0].human_implementation_ref.uri == implementation.uri
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("role,intent", [("strategy_engineering", "execute"), ("system", "check_retained")])
+def test_adopted_origin_requires_one_scoped_authoring_reply_with_exact_receipt_pins(library_database, tmp_path, role, intent):
+    """Resolve only a unique producer of the adopted evidence, including its digests and owner."""
+    dsn, store = library_database
+    pin = define(store, "Reopen from Library")
+    identity = pin.uri.rsplit("/", 1)[1]
+    _projected_implementation(store, pin, "passed")
+
+    async def detail():
+        async with repository(dsn) as (_, database):
+            repo = ComponentLibraryRepository(database, SCOPE, source_root=tmp_path,
+                                              editor_conversations=frozenset({"original"}))
+            return await repo.get(OWNER, identity)
+
+    item = asyncio.run(detail()).item
+    implementation = item.implementation_ref.to_dict()
+    report = item.technical_report_ref.to_dict()
+    receipt = {"requested_by": OWNER, "scope_id": SCOPE, "receipt_id": "adoption",
+               "command": {"action": "adopt", "definition_ref": pin.to_dict(),
+                           "implementation_ref": implementation, "report_ref": report}}
+    with psycopg.connect(dsn, autocommit=True) as connection:
+        connection.execute("INSERT INTO research_component_working "
+            "(working_id,scope_id,requested_by,revision,projection) VALUES (%s,%s,%s,1,'{}')",
+            [identity, SCOPE, OWNER])
+        connection.execute("INSERT INTO research_component_decision_receipts "
+            "(receipt_id,working_id,revision,operation_key,created_at,payload) VALUES ('adoption',%s,1,'adopt',now(),%s)",
+            [identity, Jsonb(receipt)])
+
+        without_history = asyncio.run(detail())
+        assert without_history.item.human_receipt_id == "adoption"
+        assert without_history.originating_conversation_id is None
+
+        PostgresConversationStore(connection).ensure_schema()
+
+        def record_reply(conversation, *, owner=OWNER, scope=SCOPE, intent=intent, check=report,
+                         role=role, key="saved-check-test"):
+            """Write just the public fields consumed by the read projection."""
+            connection.execute("INSERT INTO research_conversations "
+                "(conversation_id,scope_id,requested_by,revision,projection) VALUES (%s,%s,%s,2,'{}')",
+                [conversation, scope, owner])
+            request_id = conversation + "-request"
+            context = {"selected_ref": pin.to_dict()}
+            request = {"role": "human", "intent": intent, "context": context}
+            reply = {"role": role, "operation_key": key, "attempt_id": "test", "in_reply_to_turn_id": request_id,
+                     "context": {**context, "evidence_refs": [implementation, check]}}
+            connection.execute("INSERT INTO research_conversation_turns "
+                "(conversation_id,sequence,turn_id,payload) VALUES (%s,1,%s,%s),(%s,2,%s,%s)",
+                [conversation, request_id, Jsonb(request), conversation, conversation + "-reply", Jsonb(reply)])
+
+        record_reply("other-owner", owner="human:other")
+        record_reply("other-scope", scope="other-scope")
+        record_reply("discussion", intent="explain")
+        record_reply("system-discussion", intent="execute", role="system")
+        record_reply("unrelated-system", intent="check_retained", role="system", key="other")
+        record_reply("wrong-check", check={**report, "metadata": {"payload_sha256": "0" * 64}})
+        assert asyncio.run(detail()).originating_conversation_id is None
+        record_reply("original")
+        assert asyncio.run(detail()).originating_conversation_id == "original"
+        root = tmp_path / "original" / identity
+        source = root / "coding_workspace_first/candidate/implementation.py"
+        source.parent.mkdir(parents=True)
+        source.write_text("wrong candidate")
+        assert asyncio.run(detail()).checked_workspace_id is None
+        source.write_text("# PRIVATE SOURCE MUST NOT REACH HTTP fixture")
+        _projected_implementation(store, pin, "blocked", prefix="later")
+        reopened = asyncio.run(detail())
+        assert reopened.item.technical == "blocked"
+        assert reopened.checked_workspace_id == "coding_workspace_first"
+        copy = root / "coding_workspace_second/candidate/implementation.py"
+        copy.parent.mkdir(parents=True)
+        copy.write_bytes(source.read_bytes())
+        assert asyncio.run(detail()).checked_workspace_id is None
+        source.unlink()
+        copy.rename(tmp_path / "outside.py")
+        source.symlink_to(tmp_path / "outside.py")
+        assert asyncio.run(detail()).checked_workspace_id is None
+        record_reply("also-matches", intent="check_retained")
+        ambiguous = asyncio.run(detail())
+        assert ambiguous.originating_conversation_id is None
+        assert ambiguous.item.human_receipt_id == "adoption"

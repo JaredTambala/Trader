@@ -36,7 +36,7 @@ const detail: DefinitionDetail = { definition: { name: "Composite momentum" }, f
 const working: Working = { working_id: "component_one", revision: 2, definition_ref: definition, definition: detail.definition,
   meaning_receipt_id: null, authorization_receipt_id: null, adoption_receipt_id: null, latest_attempt: null };
 
-it("opens an adopted signal's draft in one click, keeps the editor in review and invalidates stale checks", async () => {
+it("opens the adopted file first, keeps the chosen draft in review and invalidates stale checks", async () => {
   window.history.replaceState(null, "", "/signals?conversation_id=conversation_one");
   const meaning = { parameters: { selected: "ema", variants: [{ key: "ema", raw: "close", score: "raw" }] } };
   const expected = { raw: "102", score: "8" };
@@ -50,7 +50,8 @@ it("opens an adopted signal's draft in one click, keeps the editor in review and
     : saved);
   const context = { detail: {...detail, definition: meaning}, working: {...working, adoption_receipt_id: "adopted"}, busy: false,
     conversationId: "conversation_one", saveDefinition: vi.fn() };
-  const editor = () => <InvestigationEditor draft={context} engineeringAuthorized conversation={{editor_port: 18843}}>
+  const savedDetail = {...context.detail, originating_conversation_id: "conversation_one", checked_workspace_id: "coding_workspace_exact"};
+  const editor = () => <InvestigationEditor detail={savedDetail} draft={context} engineeringAuthorized conversation={{editor_port: 18843, conversation_id: "conversation_one"}}>
     Adopted definition
   </InvestigationEditor>;
   const view = render(editor());
@@ -58,9 +59,16 @@ it("opens an adopted signal's draft in one click, keeps the editor in review and
   expect(screen.getAllByRole("button", {name: /code workspace/i})).toHaveLength(1);
   fireEvent.click(screen.getByText("Code workspace"));
   view.rerender(editor());
+  const url = new URL((screen.getByTitle("Investigation code workspace") as HTMLIFrameElement).src);
+  expect(url.searchParams.get("folder")).toBe("/workspace/authored/component_one");
+  expect(JSON.parse(url.searchParams.get("payload")!)).toEqual([
+    ["openFile", `vscode-remote://${url.host}/workspace/authored/component_one/coding_workspace_exact/candidate/implementation.py`],
+  ]);
+  fireEvent.change(screen.getByRole("combobox", {name: "Version"}), {target: {value: "draft"}});
   fireEvent.click(await screen.findByText("Run checks"));
   const frame = screen.getByTitle("Investigation code workspace") as HTMLIFrameElement;
   expect(new URL(frame.src).searchParams.get("folder")).toBe("/workspace/draft_one");
+  expect(new URL(frame.src).searchParams.get("payload")).toContain("/draft_one/definition.py");
   fireEvent.click(screen.getByText("Research review"));
   view.rerender(editor());
   expect(screen.getByTitle("Investigation code workspace")).toBe(frame);
@@ -71,6 +79,18 @@ it("opens an adopted signal's draft in one click, keeps the editor in review and
   fireEvent.change(screen.getByRole("combobox", {name: "Version"}), {target: {value: "saved"}});
   expect(screen.getByText("Adopted definition")).toBeVisible();
   expect(context.saveDefinition).not.toHaveBeenCalled();
+});
+
+it("never opens a saved candidate in another investigation's editor", () => {
+  window.history.replaceState(null, "", "/signals?view=code");
+  render(<InvestigationEditor conversation={{editor_port: 18843, conversation_id: "other"}}
+    detail={{...detail, item: {...detail.item, implementation_ref: implementation},
+      originating_conversation_id: "original", checked_workspace_id: "coding_workspace_checked"}}>
+    Definition
+  </InvestigationEditor>);
+  expect(screen.getByText(/no unique file matching/)).toBeVisible();
+  expect(screen.queryByTitle("Investigation code workspace")).toBeNull();
+  window.history.replaceState(null, "", "/");
 });
 
 it("keeps the authorized Engineering revision visible on direct entry until the user chooses a draft", () => {
@@ -98,6 +118,13 @@ const history: History = { next_after_sequence: null, items: [{ question_status:
 } }] };
 
 describe("Shared exact component review", () => {
+  it("explains an unavailable origin before offering a new conversation", () => {
+    render(<ConversationPane input={createRef()} conversation={null} selection={definition} originUnavailable
+      busy={false} refresh={vi.fn()} run={vi.fn()} reviewDefinition={vi.fn()} />);
+    expect(screen.getByText(/does not identify an authoring conversation/)).toBeVisible();
+    expect(screen.queryByText("Describe what you want to investigate.")).not.toBeInTheDocument();
+  });
+
   it("accepts meaning using the exact formal pin and observed revision, without adopting an implementation", async () => {
     const run = vi.fn().mockResolvedValue(true);
     render(<ComponentReview detail={detail} working={working} busy={false} run={run} />);

@@ -84,7 +84,9 @@ function Workspace({ kind, title, renderDefinition }: Props) {
   };
   return <AuthoringWorkspaceFrame title={title} selection={selection}
     actions={<Link className={styles.libraryLink} href={workspaceHref("library", state.context)}>Open Library</Link>}
-    conversation={<ConversationPane input={state.composer} key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null} selection={detail?.item.definition_ref ?? null} busy={disabled} refresh={state.refresh} run={state.run} reviewDefinition={definitionId => { setEditingId(null); state.navigate({ definitionId }); }} />}>
+    conversation={<ConversationPane input={state.composer} key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null}
+      originUnavailable={state.loaded && !state.context.conversationId && detail?.item.human === "adopted" && !detail.originating_conversation_id}
+      selection={detail?.item.definition_ref ?? null} busy={disabled} refresh={state.refresh} run={state.run} reviewDefinition={definitionId => { setEditingId(null); state.navigate({ definitionId }); }} />}>
     <div className={styles.surface}>
       {startError && <p role="alert">{startError}</p>}
       {state.error && <div role="alert" className={styles.error}><p>{state.error}</p><WorkbenchButton disabled={state.busy} onClick={state.refresh}>Refresh saved state</WorkbenchButton></div>}
@@ -94,7 +96,9 @@ function Workspace({ kind, title, renderDefinition }: Props) {
       {state.loaded && !matchingKind && <p>This definition belongs to {detail!.item.kind === "allocation" ? "capital allocation" : "signal research"}. <Link href={workspaceHref(detail!.item.kind === "allocation" ? "allocation" : "signals", state.context)}>Open its workspace</Link>.</p>}
       {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={`${state.conversation?.conversation_id}:${detail?.item.definition_id}`} conversation={state.conversation ?? null} numericalRevision={detail?.independent_numerical_cases ? detail.item.definition_id : undefined}
         draft={state.conversation?.editable_workspace && detail?.definition.operation === "numerical_signal_v1" && working
+          && sameReference(working.definition_ref, detail.item.definition_ref)
           ? { conversationId: state.conversation.conversation_id, detail, working, saveDefinition, busy: disabled } : undefined}
+        detail={detail ?? undefined}
         engineeringAuthorized={Boolean(detail && acceptedCurrentMeaning(detail, working) && working?.authorization_receipt_id)}
         engineeringStatus={detail?.independent_numerical_cases && state.conversation && working?.authorization_receipt_id
           && !working.adoption_receipt_id && acceptedCurrentMeaning(detail, working)
