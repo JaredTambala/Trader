@@ -8,7 +8,7 @@ request, not another persisted meaning or implementation contract.
 from __future__ import annotations
 
 import json
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, JsonValue, model_validator
 
@@ -102,6 +102,9 @@ class MethodsInterface(StrictPublicModel):
     numerical_profile: Literal["decimal34_half_even_12", "rational_half_even_12"] = "decimal34_half_even_12"
     contract_version: Literal["1"] = "1"
     validator_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    case_validator_sha256s: tuple[Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")], ...] = Field(
+        default=(), max_length=32, exclude_if=lambda pins: not pins,
+    )
 
 
 class MethodsQuestionAnswer(StrictPublicModel):

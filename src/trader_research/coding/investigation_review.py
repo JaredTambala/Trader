@@ -1,5 +1,6 @@
 """Publish read-only, exact-revision replay material alongside the agent's live source."""
 
+from collections.abc import Mapping
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,8 @@ def editor_revision(root: Path, brief: ComponentBrief) -> Path:
         raise ValueError("Invalid investigation revision directory.")
     directory.mkdir(parents=True, exist_ok=True)
     evidence = {key: manifest[key] for key in ("definition_id", "definition_digest", "cases", "rejections")}
+    if isinstance(manifest["provenance"], Mapping):
+        evidence.update(provenance=dict(manifest["provenance"]), numeric_policy=manifest["numeric_policy"])
     evidence.update(pins=brief.pins.model_dump(mode="json"), parameters=brief.definition.to_dict()["parameters"])
     files = {"review.json": json.dumps(evidence, sort_keys=True, indent=2).encode(),
              "named_signal.py": Path(named_signal.__file__).read_bytes(),

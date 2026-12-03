@@ -53,6 +53,9 @@ export function CheckEvidence({ detail }: { detail: DefinitionDetail }) {
   const rows = page?.cases.filter(row => String(row.name ?? "").toLowerCase().includes(query.trim().toLowerCase())) ?? [];
   function select(next: "expected" | "actual") { setMode(next); setOffset(0); setPrevious([]); setQuery(""); }
   const reference = page?.artifact_ref as ExactReference | undefined;
+  const provenance = page?.metadata.provenance;
+  const comparison = provenance && typeof provenance === "object" && "comparison" in provenance
+    && typeof provenance.comparison === "string" ? provenance.comparison : undefined;
   return <details className={styles.evidence} onToggle={event => setOpened(event.currentTarget.open)}>
     <summary>Inspect checks and reference cases</summary>
     {opened && <div className={styles.evidenceBody}>
@@ -61,7 +64,7 @@ export function CheckEvidence({ detail }: { detail: DefinitionDetail }) {
         <WorkbenchButton aria-pressed={mode === "actual"} disabled={!technicalRef} onClick={() => select("actual")}>Actual outputs</WorkbenchButton>
       </div>
       {!formalRef ? <p>No retained definition check is available.</p> : <>
-        {formal && <p>{mode === "expected" ? expectedDescription : "Whole outputs from the retained implementation check."}</p>}
+        {formal && <p>{mode === "expected" ? (comparison ?? expectedDescription) : "Whole outputs from the retained implementation check."}</p>}
         {error && <div role="alert"><p>{error}</p><WorkbenchButton onClick={() => setRefresh(value => value + 1)}>Retry evidence read</WorkbenchButton></div>}
         <CollectionTable label={mode === "expected" ? "Reference cases" : "Actual check outputs"}
           columns={[{ key: "case", label: "Case" }, { key: "result", label: mode === "expected" ? "Expected behavior" : "Result" }, { key: "details", label: "Details" }]}

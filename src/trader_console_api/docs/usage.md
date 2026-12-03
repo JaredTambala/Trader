@@ -1267,6 +1267,8 @@ Library searches return versions to inspect. Editing a component, retaining a hu
 
 ### Reusable-component Library
 
+The working view exposes `accepted_formal_report_sha256` from the current meaning receipt. When a fresh formal check changes the reference evidence, review and accept the new report before granting Engineering permission.
+
 The `independent_numerical_cases` flag identifies a revision whose passed formal report used the independent numerical suite. A researcher can request a new formal check on an existing definition and accept that evidence before authorizing Engineering. Starting Engineering queues an execute turn with the exact selected reference and current authorization. Each history item includes the latest attempt status for its own turn. When an execute turn fails before any source check, the Console can retry under the same grant using a new request key derived from the failed turn. Concurrent retries share that key.
 
 The detail response for a numerical signal includes `numerical_examples` keyed by calculation variant. Each row

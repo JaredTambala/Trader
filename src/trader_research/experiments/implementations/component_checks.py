@@ -12,6 +12,7 @@ from typing import Any
 from trader_research.foundation import json_payload_hash
 
 from trader_research.methodology import numerical_conformance as conformance
+from trader_research.methodology.numerical_reference import reference_provenance
 from .isolation.named_signal import named_inputs, named_output
 from .domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from .isolation.codec import component_input, component_output
@@ -39,9 +40,12 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
               "definition_digest", "provenance", "required_case_names", "cases", "rejections"}
     if kind not in PURE_COMPONENT_KINDS or not isinstance(manifest, Mapping) or set(manifest) != fields:
         raise ValueError("component reference manifest differs from the current closed contract")
-    if manifest["schema_version"] != "1" or manifest["provenance"] != "synthetic_engineering_fixture":
-        raise ValueError("unsupported component reference schema or fixture provenance")
     numerical = kind == "signal" and manifest["validator"] == conformance.VALIDATOR
+    known_provenance = manifest["provenance"] == "synthetic_engineering_fixture" or (
+        numerical and manifest["provenance"] == reference_provenance()
+    )
+    if manifest["schema_version"] != "1" or not known_provenance:
+        raise ValueError("unsupported component reference schema or fixture provenance")
     if manifest["numeric_policy"] != ("rational_half_even_12" if numerical else "decimal34_half_even_12"):
         raise ValueError("unsupported independent-case numeric policy")
     cases, rejections = manifest["cases"], manifest["rejections"]

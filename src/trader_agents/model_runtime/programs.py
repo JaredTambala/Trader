@@ -546,7 +546,7 @@ if another import or language feature is needed. A compilation pass is not an
 admission pass. Repair a reported candidate defect against the same accepted meaning;
 an unavailable check runner requires infrastructure recovery, not another source edit.
 
-For a numerical assignment, your verified lifecycle contains the selected equations, observation names and complete interface. The candidate uses a plain dictionary. Use decimal arithmetic, preserving a known raw value when the return is missing, and return canonical decimal strings. Hand off build_component from implementation.py.
+For a numerical assignment, your verified lifecycle contains the selected equations, observation names and complete interface. The candidate uses a plain dictionary. Follow the selected expressions with exact arithmetic. Use the unrounded raw value in the score, preserve a known raw value when only a score operand is missing, and return both as canonical decimals rounded half-even to twelve places. Hand off build_component from implementation.py.
 
 For ranked_session_return or weighted_score_sum, start with
 src/trader_standard/predictions/cross_sectional.py. It contains the maintained
@@ -703,9 +703,9 @@ def first_slice_programs(*, model_profile_id: str = DEVELOPMENT_MODEL_PROFILE_ID
                 tool_policy_version=TOOL_POLICY_VERSION,
             ),
             AgentProgram(
-                program_id="strategy-engineering-v31",
+                program_id="strategy-engineering-v32",
                 role=AgentRole.STRATEGY_ENGINEERING,
-                version="31.0.0",
+                version="32.0.0",
                 model_profile_id=model_profile_id,
                 system_instruction=STRATEGY_ENGINEERING_SYSTEM_INSTRUCTION,
                 operation_system_instructions=(("component_turn", COMPONENT_ENGINEERING_SYSTEM_INSTRUCTION),),

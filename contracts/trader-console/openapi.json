@@ -4771,6 +4771,18 @@
         "additionalProperties": false,
         "description": "Current owned meaning and separate human facts, without growing history arrays.",
         "properties": {
+          "accepted_formal_report_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Formal Report Sha256"
+          },
           "adoption_receipt_id": {
             "anyOf": [
               {

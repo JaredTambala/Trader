@@ -99,6 +99,14 @@ export function sameReference(left?: ExactReference | null, right?: ExactReferen
   return Boolean(left && right && left.uri === right.uri && left.metadata?.payload_sha256 === right.metadata?.payload_sha256);
 }
 
+/** A numerical grant is tied to the formal report the researcher actually reviewed. */
+export function acceptedCurrentMeaning(detail: DefinitionDetail, working?: Working | null): boolean {
+  if (!working?.meaning_receipt_id || !sameReference(working.definition_ref, detail.item.definition_ref)) return false;
+  if (detail.definition.operation !== "numerical_signal_v1") return true;
+  return Boolean(working.accepted_formal_report_sha256
+    && working.accepted_formal_report_sha256 === detail.item.formal_report_ref?.metadata?.payload_sha256);
+}
+
 /** Output schemas intentionally use plain dictionaries; validate the canonical pin at this boundary. */
 export function exactReference(value: unknown): ExactReference | null {
   if (!value || typeof value !== "object") return null;

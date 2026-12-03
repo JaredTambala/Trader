@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
-import { loadDefinition, sameReference, type DefinitionDetail, type ResearchCommand, type Schema, type Working } from "./client";
+import { acceptedCurrentMeaning, loadDefinition, sameReference, type DefinitionDetail, type ResearchCommand, type Schema, type Working } from "./client";
 import styles from "./research-authoring.module.css";
 
 export function ComponentReview({ detail, working, busy, run, edit, evidence, startEngineering }: {
@@ -16,9 +16,9 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
   const [openError, setOpenError] = useState<string | null>(null);
   const item = detail.item;
   const isCurrent = sameReference(item.definition_ref, working?.definition_ref);
-  const accepted = isCurrent && Boolean(working?.meaning_receipt_id);
+  const accepted = acceptedCurrentMeaning(detail, working);
   const meaningReviewOnly = numerical && !detail.independent_numerical_cases;
-  const authorized = isCurrent && Boolean(working?.authorization_receipt_id);
+  const authorized = accepted && Boolean(working?.authorization_receipt_id);
   const adopted = isCurrent && Boolean(working?.adoption_receipt_id);
   const attempt = isCurrent ? working?.latest_attempt : null;
   const grantingEngineering = Boolean(numerical && startEngineering && accepted && !meaningReviewOnly && !authorized && !adopted);
@@ -65,6 +65,7 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
     {openError && <p role="alert">{openError}</p>}
     {!working ? <WorkbenchButton variant="primary" disabled={busy} onClick={() => void open()}>Open for review</WorkbenchButton> : <>
       {!isCurrent && <p className={styles.stale}>You are viewing a historical version. Making it current will require fresh meaning acceptance and permission for further work.</p>}
+      {isCurrent && working?.meaning_receipt_id && !accepted && <p>The reference checks have changed. Inspect the new answers and accept their meaning before authorizing Engineering.</p>}
       {grantingEngineering && <WorkbenchField label="Coding authorization note"><textarea rows={2} maxLength={4000} value={codingNote} disabled={busy} onChange={event => setCodingNote(event.target.value)} /></WorkbenchField>}
       {!grantingEngineering && !adopted && (!isCurrent || item.formal === "passed") && <WorkbenchField label="Decision note"><textarea rows={2} maxLength={4000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></WorkbenchField>}
       {isCurrent && meaningReviewOnly && <WorkbenchButton disabled={busy} onClick={() => void run({ kind: "check", workingId: working.working_id, body: { definition_ref: item.definition_ref } })}>Check for independent cases</WorkbenchButton>}

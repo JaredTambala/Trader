@@ -75,13 +75,16 @@ class ResearchAuthoringRepository:
             cursor = await connection.execute(
                 "SELECT working.projection, (SELECT attempt.payload FROM research_component_authoring_attempts attempt "
                 "WHERE attempt.working_id=working.working_id AND attempt.payload->'pins'->'definition_ref'->>'uri'="
-                "working.projection->'definition_ref'->>'uri' ORDER BY attempt.revision DESC LIMIT 1) "
-                "FROM research_component_working working WHERE working.working_id=%s AND working.requested_by=%s AND working.scope_id=%s",
+                "working.projection->'definition_ref'->>'uri' ORDER BY attempt.revision DESC LIMIT 1), "
+                "meaning.payload->'pins'->'formal_report_ref'->'metadata'->>'payload_sha256' "
+                "FROM research_component_working working LEFT JOIN research_component_decision_receipts meaning "
+                "ON meaning.working_id=working.working_id AND meaning.receipt_id=working.projection->>'meaning_receipt_id' "
+                "WHERE working.working_id=%s AND working.requested_by=%s AND working.scope_id=%s",
                 [working_id, owner, self._scope_id])
             row = await cursor.fetchone()
             if row is None:
                 raise ComponentDecisionNotFound("Component working state is unavailable in this owner/scope")
-            projection, latest = row
+            projection, latest, accepted_report_sha256 = row
             reference = ArtifactReference(**projection["definition_ref"])
             original_rows = connection.row_factory
             connection.row_factory = dict_row
@@ -98,7 +101,8 @@ class ResearchAuthoringRepository:
                 connection.row_factory = original_rows
             return ComponentWorkingView(working_id=working_id, revision=projection["revision"],
                 definition_ref=reference, definition=definition,
-                meaning_receipt_id=projection["meaning_receipt_id"], authorization_receipt_id=projection["authorization_receipt_id"],
+                meaning_receipt_id=projection["meaning_receipt_id"], accepted_formal_report_sha256=accepted_report_sha256,
+                authorization_receipt_id=projection["authorization_receipt_id"],
                 adoption_receipt_id=projection["adoption_receipt_id"],
                 latest_attempt=AuthoringReservation.model_validate(latest) if latest is not None else None)
 

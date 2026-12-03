@@ -3470,6 +3470,8 @@ export interface components {
          * @description Current owned meaning and separate human facts, without growing history arrays.
          */
         ComponentWorkingView: {
+            /** Accepted Formal Report Sha256 */
+            accepted_formal_report_sha256?: string | null;
             /** Adoption Receipt Id */
             adoption_receipt_id: string | null;
             /** Authorization Receipt Id */

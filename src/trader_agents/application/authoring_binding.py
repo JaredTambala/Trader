@@ -325,10 +325,12 @@ class BoundAuthoringExecution:
             output_kind="target_weights" if kind == "allocation" else "signed_score_snapshot",
             validator_sha256=invocation.validator_sha256)
         if task.signal_interface == "named_observations":
+            from trader_research.methodology.numerical_reference import case_validator_digests
             from trader_research.methodology.numerical_review import review_validator_digest
 
             interface = MethodsInterface(input_kind="named_observations", output_kind="scalar_score",
-                numerical_profile="rational_half_even_12", validator_sha256=review_validator_digest())
+                numerical_profile="rational_half_even_12", validator_sha256=review_validator_digest(),
+                case_validator_sha256s=case_validator_digests())
         human_text = "\n".join(value for value in (
             "Human request: " + invocation.text,
             ("Original idea: " + invocation.original_idea) if invocation.original_idea else None,

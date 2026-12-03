@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 import json
 from typing import Any
 
+from trader_research.methodology.numerical_conformance import VALIDATOR as NAMED_CASE_VALIDATOR
+
 from .numerical_proposal import NumericalProposal, bind_numerical_proposal
 
 from langchain_core.language_models import BaseChatModel
@@ -444,7 +446,11 @@ class _MethodsInvocation:
         }
         if actual.ok and command.tool_name in {_FORMAL, _BRIEF}:
             report = actual.summary.get("formal_report", {})
-            if report.get("validator_sha256") != self.request.interface_contract.validator_sha256:
+            interface = self.request.interface_contract
+            expected_digests = (interface.validator_sha256,)
+            if interface.input_kind == "named_observations" and report.get("validator") == NAMED_CASE_VALIDATOR:
+                expected_digests = interface.case_validator_sha256s
+            if report.get("validator_sha256") not in expected_digests:
                 issue = PublicIssue(code="methods_validator_changed", message="Formal evidence uses a different pinned validator.")
                 updated["methods_failure"] = issue.model_dump(mode="json")
                 return ToolOutcome({"failure": updated["methods_failure"]}, updated, ok=False)

@@ -76,7 +76,10 @@ describe("Shared exact component review", () => {
     expect(run.mock.calls[0]![0].body).toMatchObject({ action: "accept_meaning", definition_ref: definition, formal_report_ref: formal });
     await waitFor(() => expect(screen.getByLabelText("Decision note")).toHaveValue(""));
     expect(start).not.toHaveBeenCalled();
-    view.rerender(<ComponentReview detail={numerical} working={{ ...working, revision: 3, meaning_receipt_id: "meaning" }} busy={false} run={run} startEngineering={start} />);
+    view.rerender(<ComponentReview detail={numerical} working={{ ...working, meaning_receipt_id: "earlier", accepted_formal_report_sha256: "b".repeat(64) }} busy={false} run={run} startEngineering={start} />);
+    expect(screen.getByRole("button", { name: "Accept meaning" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Authorize Engineering and start" })).toBeNull();
+    view.rerender(<ComponentReview detail={numerical} working={{ ...working, revision: 3, meaning_receipt_id: "meaning", accepted_formal_report_sha256: "a".repeat(64) }} busy={false} run={run} startEngineering={start} />);
     run.mockResolvedValueOnce(false);
     expect(screen.getByLabelText("Coding authorization note")).toHaveValue("Implement the accepted Composite momentum revision and run its independent checks.");
     const authorize = screen.getByRole("button", { name: "Authorize Engineering and start" });

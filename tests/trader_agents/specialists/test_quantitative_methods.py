@@ -129,8 +129,10 @@ def test_actual_proposal_formal_cases_return_for_human_acceptance():
     }
 
 
-def test_numerical_provider_binding_retains_mutation_reason_and_returns_worked_cases():
-    """A compact provider call reaches MCP with its declared reason and yields meaning-only evidence."""
+@pytest.mark.parametrize("admit_reference", [True, False], ids=["pinned-reference", "unknown-reference"])
+def test_numerical_provider_binding_retains_mutation_reason_and_returns_worked_cases(admit_reference):
+    """A compact provider call retains its reason and receives independent cases for the selected formula."""
+    from trader_research.methodology.numerical_reference import case_validator_digests
     from trader_research.methodology.numerical_review import review_validator_digest
 
     canonical, catalogue, session, original, transport = setup(working_selected=False)
@@ -138,7 +140,8 @@ def test_numerical_provider_binding_retains_mutation_reason_and_returns_worked_c
         **original.model_dump(),
         "entry": {"public_event_id": "turn-numerical", "evidence_notes": ["Illustrative close observations."]},
         "interface_contract": {"input_kind": "named_observations", "output_kind": "scalar_score",
-                               "numerical_profile": "rational_half_even_12", "validator_sha256": review_validator_digest()},
+                               "numerical_profile": "rational_half_even_12", "validator_sha256": review_validator_digest(),
+                               "case_validator_sha256s": case_validator_digests() if admit_reference else ("f" * 64,)},
     })
     compact = {
         "name": "Observed change", "purpose": "Review the change after the close.",
@@ -151,13 +154,18 @@ def test_numerical_provider_binding_retains_mutation_reason_and_returns_worked_c
     actions = authoring(request)
     actions[0] = call("research_define_component", compact)
     outcome, script = anyio.run(run, (canonical, catalogue, session, request, transport), [*actions, result()])
+    if not admit_reference:
+        assert outcome.status.value == "blocked"
+        assert outcome.blockers[0].code == "methods_validator_changed"
+        return
     assert outcome.status.value == "partial", outcome
     tool = next(t["function"] for t in script.requests[0].tools if t["function"]["name"] == "research_define_component")
     assert "_trader_mutation_reason" in tool["parameters"]["required"]
     assert "definition" not in tool["parameters"]["properties"]
     brief = transport.results[-1]["data"]["reference_cases"]
-    assert brief["implementation_check_available"] is False
-    assert brief["worked_examples"][0]["score"] == "1"
+    assert brief["provenance"]["method"] == "independent_rational_formula_reference_v1"
+    assert "after_cutoff" in brief["required_case_names"]
+    assert "missing_prior" in brief["required_case_names"]
 
 
 def test_successful_read_exposes_full_definition_before_formal_validation():
@@ -304,6 +312,7 @@ def test_changed_validator_blocks_with_actual_committed_refs_preserved():
     """A formal effect remains visible when its validator differs from the invocation pin."""
     base = setup()
     payload = base[3].model_dump(mode="json")
+    assert "case_validator_sha256s" not in payload["interface_contract"]
     payload["interface_contract"]["validator_sha256"] = "f" * 64
     request = MethodsRequest.model_validate(payload)
     ctx = (*base[:3], request, base[4])

@@ -10,7 +10,7 @@ import { CheckEvidence } from "./check-evidence";
 import { InvestigationEditor } from "./investigation-editor";
 import { ConversationPane } from "./conversation-pane";
 import { useResearchWorkspace } from "./use-research-workspace";
-import { engineeringStartKey, loadConversation, loadWorking, sameReference, type DefinitionDetail, type Working } from "./client";
+import { acceptedCurrentMeaning, engineeringStartKey, loadConversation, loadWorking, sameReference, type DefinitionDetail, type Working } from "./client";
 import styles from "./research-authoring.module.css";
 
 export type DefinitionWorkspaceContext = {
@@ -51,7 +51,7 @@ function Workspace({ kind, title, renderDefinition }: Props) {
       const [current, conversation] = await Promise.all([
         loadWorking(detail.item.lineage_root_id), loadConversation(state.conversation.conversation_id),
       ]);
-      if (!current?.authorization_receipt_id || !sameReference(current.definition_ref, detail.item.definition_ref)) {
+      if (!current?.authorization_receipt_id || !acceptedCurrentMeaning(detail, current)) {
         setStartError("The selected revision or permission changed. Refresh and review it before starting Engineering.");
         return false;
       }
@@ -84,7 +84,7 @@ function Workspace({ kind, title, renderDefinition }: Props) {
       {!state.loaded && !state.error && <p role="status">Opening research…</p>}
       {state.loaded && !matchingKind && <p>This definition belongs to {detail!.item.kind === "allocation" ? "capital allocation" : "signal research"}. <Link href={workspaceHref(detail!.item.kind === "allocation" ? "allocation" : "signals", state.context)}>Open its workspace</Link>.</p>}
       {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null} numericalRevision={detail?.independent_numerical_cases ? detail.item.definition_id : undefined}
-        engineeringAuthorized={Boolean(detail && sameReference(detail.item.definition_ref, working?.definition_ref) && working?.authorization_receipt_id)}
+        engineeringAuthorized={Boolean(detail && acceptedCurrentMeaning(detail, working) && working?.authorization_receipt_id)}
         resumeEngineering={working?.authorization_receipt_id && !working.latest_attempt && !state.conversation?.active_attempt && <WorkbenchButton disabled={disabled} onClick={() => void startEngineering()}>Start authorized Engineering</WorkbenchButton>}
         review={detail && !editing && <ComponentReview key={detail.item.definition_id} detail={detail} working={working} busy={disabled} run={state.run} startEngineering={state.conversation ? startEngineering : undefined} edit={renderDefinition ? () => setEditingId(detail.item.definition_id) : undefined} evidence={<CheckEvidence detail={detail} />} />}>
         {renderDefinition ? renderDefinition({ detail, working, editing, busy: disabled, saveDefinition, cancelEdit: () => setEditingId(null) })

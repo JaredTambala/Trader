@@ -79,7 +79,7 @@ def test_agentic_identity_manifest_pins_model_program_tools_fixture_and_image() 
     assert {item["program_id"] for item in programs} == {
         "research-coordinator-v43",
         "data-research-v15",
-        "strategy-engineering-v31",
+        "strategy-engineering-v32",
         "quantitative-methods-v20",
     }
     assert all(item["version"] == item["program_id"].rsplit("-v", 1)[1] + ".0.0" for item in programs)

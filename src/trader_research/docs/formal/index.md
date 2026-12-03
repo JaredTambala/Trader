@@ -10,6 +10,8 @@ The family and the method determine what that result means. Dropping a weak cand
 
 Data evidence answers a different question. An inventory records which observations exist for a requested scope. A quality report examines whether those observations are suitable for the intended measurement. Coverage alone can hide a duplicate timestamp. A retained research snapshot binds the exact inventory and quality pair, so a later comparison can identify the observations on which the researcher relied.
 
+When defining a signal, the first question is whether the code computes the quantity you selected. Suppose you measure where the closing price sits between the day’s low and high. A close of 102 in a range from 96 to 104 puts it three quarters of the way up. If the score maps that range onto −1 to +1, the expected score is 0.5. Research freezes both numbers before Engineering writes code. In Signal Research you can inspect the expected outputs, the candidate’s actual outputs and cases where a missing price or a late observation prevents a result. Whether that score helps predict later returns is a separate research question.
+
 ## Architecture
 
 The Python entry points are organised around the evidence they produce. `data` reads the event store and can retain a snapshot. `knowledge` retrieves supporting source material. `methodology` applies the chosen methods to supplied observations or metrics. Its multiple-testing service takes an artifact directory and an approved-card reader, so this calculation can run on a local matrix without a broker, market-data download or database.

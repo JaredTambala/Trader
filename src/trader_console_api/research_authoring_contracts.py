@@ -52,6 +52,7 @@ class ComponentWorkingView(_Closed):
     definition_ref: ArtifactReference
     definition: dict[str, Any]
     meaning_receipt_id: str | None
+    accepted_formal_report_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     authorization_receipt_id: str | None
     adoption_receipt_id: str | None
     latest_attempt: AuthoringReservation | None
