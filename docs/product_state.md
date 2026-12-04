@@ -1087,6 +1087,12 @@ and gates are recorded in the
 
 ## Console component authoring evidence
 
+Source check shows where the rules of a saved definition came from. A reading linked to a
+research note supplies context. Opening it checks the original and location. It does not
+establish that a book supplied the rule. The local browser test uses a synthetic signal,
+a sample PDF and a Word paragraph. Existing EMA records require their own authorised
+links before the Console can reopen those pages.
+
 Signal review distinguishes named-observation calculations from session-wide scores.
 New checks record the intended caller and its verdict. Earlier EMA records carrying
 the session label remain inspectable, but require a new checked revision for managed

@@ -313,6 +313,15 @@ by worktree and purpose. Commands must use those locations and must not load sha
 The server shares CPU, storage and connection capacity. Processes running as the same OS user can read
 each other's private files. This arrangement isolates cooperative development and test sessions.
 
+For a combined Console journey, select the
+[Source check browser test](../tests/cross_package/workflows/test_source_check_browser.py)
+in the integration item's database-backed `journey` profile. Set `TRADER_SOURCE_BROWSER=1`
+and `PLAYWRIGHT_BROWSERS_PATH` to the installed browser directory in the check command.
+Prepare the worktree's Console dependencies and the PDF reader first. The test starts the
+API and Console on the assigned test ports. Chromium opens a saved research record and
+two originals. It returns to the same revision and saves screenshots under
+`TRADER_DEV_OUTPUT_DIR`. The test supplies its own documents and human identity.
+
 To verify the boundary independently, set `TRADER_SHARED_PG_BIN` to the extracted PostgreSQL binary
 directory under this checkout's `artifacts/` and run the
 [isolation test](../tests/cross_package/qualification/test_worktree_postgres.py). It starts a new
