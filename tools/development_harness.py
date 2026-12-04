@@ -14,11 +14,14 @@ import re
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
+from xml.etree import ElementTree
 
 import yaml
 
@@ -953,12 +956,102 @@ def start_track(config: HarnessConfig, track_id: str) -> Path:
     return path
 
 
-def run_checks(config: HarnessConfig, track_id: str, profile: str) -> dict[str, Any]:
-    """Run one track's declared checks and persist commit-bound results."""
+def _write_state(config: HarnessConfig, track: Track, state: dict[str, Any]) -> None:
+    config.state_dir.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=config.state_dir) as directory:
+        staged = Path(directory) / "state.json"
+        staged.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+        staged.replace(_state_path(config, track))
+
+
+def _fingerprint(value: Any) -> str:
+    return hashlib.sha256(json.dumps(value, default=str, sort_keys=True).encode()).hexdigest()
+
+
+@contextmanager
+def _exclusive(config: HarnessConfig, *names: str) -> Iterator[None]:
+    """Serialize operations on the same item even across local manifests."""
+    common = Path(_git(config.root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    with ExitStack() as stack:
+        for name in sorted(set(names)):
+            lock = common / f"trader-{_fingerprint(name)}.lock"
+            try:
+                lock.mkdir()
+            except FileExistsError as exc:
+                raise HarnessError(f"{name} is busy. Check for an active owner before removing {lock}") from exc
+            stack.callback(lock.rmdir)
+        yield
+
+
+def _clean_head(config: HarnessConfig, branch: str, path: Path) -> str:
+    """Resolve a clean, settled checkout belonging to the expected repository."""
+    if not path.is_dir() or path.resolve() != path:
+        raise HarnessError(f"Expected checkout at {path}")
+    if Path(_git(path, "rev-parse", "--show-toplevel")) != path:
+        raise HarnessError(f"Not a checkout: {path}")
+    common = ("rev-parse", "--path-format=absolute", "--git-common-dir")
+    if _git(path, *common) != _git(config.root, *common):
+        raise HarnessError(f"Different repository at {path}")
+    if _git(path, "symbolic-ref", "HEAD") != f"refs/heads/{branch}":
+        raise HarnessError(f"Expected {branch} at {path}")
+    if _git(path, "status", "--porcelain", "--untracked-files=all"):
+        raise HarnessError(f"{branch} is dirty. Commit or preserve pending work first.")
+    git_dir = Path(_git(path, "rev-parse", "--absolute-git-dir"))
+    pending = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer")
+    if any((git_dir / entry).exists() for entry in pending):
+        raise HarnessError(f"{branch} has an unfinished Git operation")
+    return _git(path, "rev-parse", "HEAD")
+
+
+def _item_commit(config: HarnessConfig, track: Track) -> str:
+    return _clean_head(config, track.branch, _worktree(config, track))
+
+
+def _passed(checks: tuple[Check, ...], results: list[dict[str, Any]]) -> bool:
+    """Every declared command must have a matching success, including duplicates."""
+    if len(checks) != len(results) or any(row.get("returncode") != 0 for row in results):
+        return False
+    expected = sorted(_fingerprint(asdict(c)) for c in checks)
+    actual = sorted(_fingerprint({key: row.get(key) for key in asdict(checks[0])}) for row in results)
+    return actual == expected
+
+
+def _item_passed(track: Track, commit: str, state: dict[str, Any]) -> bool:
+    return (
+        state.get("commit") == commit
+        and state.get("plan") == _fingerprint(asdict(track))
+        and _passed(track.checks, state.get("checks", []))
+    )
+
+
+def _run_with_evidence(check: Check, path: Path, environment: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    """Require actual pytest cases in database and journey checks, even under double quiet."""
+    require_cases = (check.requires_database or check.profile == "journey") and re.search(r"\bpytest\b", check.command)
+    with TemporaryDirectory() as directory:
+        report = Path(directory) / "cases.xml"
+        if require_cases:
+            environment["PYTEST_ADDOPTS"] = f"--junitxml={report}"
+        completed = subprocess.run(
+            ["bash", "-eu", "-o", "pipefail", "-c", check.command], cwd=path,
+            check=False, capture_output=True, text=True, env=environment,
+        )
+        if require_cases and completed.returncode == 0:
+            try:
+                root = ElementTree.parse(report).getroot()
+                successful = root.find(".//testcase") is not None and all(
+                    root.find(f".//{tag}") is None for tag in ("skipped", "failure", "error")
+                )
+            except (OSError, ElementTree.ParseError):
+                successful = False
+            if not successful:
+                completed.returncode = 1
+                completed.stderr += "\nRequired pytest evidence missing, skipped or unsuccessful."
+    return completed
+
+
+def _execute_checks(config: HarnessConfig, track_id: str, selected: tuple[Check, ...]) -> list[dict[str, Any]]:
     track = _track(config, track_id)
     path = _worktree(config, track)
-    if not path.is_dir():
-        raise HarnessError(f"start the track before checking it: {path}")
     missing_files = [
         str(workspace_file.target)
         for workspace_file in track.workspace_files
@@ -968,31 +1061,20 @@ def run_checks(config: HarnessConfig, track_id: str, profile: str) -> dict[str, 
         raise HarnessError(
             f"prepare {track_id} before running checks; missing workspace files: {missing_files}"
         )
-    selected = [check for check in track.checks if check.profile == profile]
-    if not selected:
-        raise HarnessError(f"{track_id} has no checks for profile {profile!r}")
-    commit = _git(config.root, "rev-parse", "HEAD", cwd=path)
     results: list[dict[str, Any]] = []
     isolated_environment = test_environment(config, track_id) if any(
         check.requires_database for check in selected
     ) else {}
     if isolated_environment and not _database_state(config, track):
         raise HarnessError(
-            f"provision the isolated database before running {track_id} profile {profile!r}: "
+            f"provision the isolated database before running {track_id}: "
             f"uv run python tools/development_harness.py provision-db {track_id}"
         )
     for check in selected:
         command_environment = os.environ.copy()
         if check.requires_database:
             command_environment.update(isolated_environment)
-        completed = subprocess.run(
-            ["bash", "-eu", "-o", "pipefail", "-c", check.command],
-            cwd=path,
-            check=False,
-            capture_output=True,
-            text=True,
-            env=command_environment,
-        )
+        completed = _run_with_evidence(check, path, command_environment)
         results.append(
             {
                 "name": check.name,
@@ -1004,62 +1086,79 @@ def run_checks(config: HarnessConfig, track_id: str, profile: str) -> dict[str, 
                 "stderr": completed.stderr[-4000:],
             }
         )
-    state = _read_state(config, track)
-    state.update(
-        {
-            "track_id": track.track_id,
-            "checked_at": datetime.now(UTC).isoformat(),
-            "commit": commit,
-            "profile": profile,
-            "checks": results,
-        }
-    )
-    config.state_dir.mkdir(parents=True, exist_ok=True)
-    _state_path(config, track).write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    return state
+    return results
+
+
+def run_checks(config: HarnessConfig, track_id: str, profile: str) -> dict[str, Any]:
+    """Replace one profile's evidence on a clean revision and invalidate prior approval."""
+    track = _track(config, track_id)
+    selected = tuple(check for check in track.checks if check.profile == profile)
+    if not selected:
+        raise HarnessError(f"{track_id} has no checks for profile {profile!r}")
+    with _exclusive(config, track_id):
+        state = _read_state(config, track)
+        commit = _item_commit(config, track)
+        plan = _fingerprint(asdict(track))
+        previous = state.get("checks", []) if (state.get("commit"), state.get("plan")) == (commit, plan) else []
+        retained = [row for row in previous if row.get("profile") != profile]
+        state.update(track_id=track_id, commit=commit, plan=plan, checks=retained)
+        state.pop("landing", None)
+        if state.get("human_review", {}).get("decision") == "merge":
+            state.pop("human_review")
+        # An interrupted rerun must not leave the last green verdict in force.
+        _write_state(config, track, state)
+        results = _execute_checks(config, track_id, selected)
+        if _item_commit(config, track) != commit:
+            raise HarnessError(f"{track_id} changed during checks")
+        state.update(checked_at=datetime.now(UTC).isoformat(), checks=retained + results)
+        _write_state(config, track, state)
+        return state
 
 
 def record_review(config: HarnessConfig, track_id: str, decision: str, notes: str) -> None:
-    """Record the human decision that controls a track's next action."""
+    """Bind an item review to its commit. This cannot approve a landing."""
     if decision not in {"continue", "merge", "pause", "redirect"}:
-        raise HarnessError("decision must be continue, merge, pause, or redirect")
+        raise HarnessError(f"Unknown review decision {decision}")
     track = _track(config, track_id)
-    state = _read_state(config, track)
-    state["human_review"] = {
-        "decision": decision,
-        "notes": notes,
-        "recorded_at": datetime.now(UTC).isoformat(),
-    }
-    config.state_dir.mkdir(parents=True, exist_ok=True)
-    _state_path(config, track).write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    with _exclusive(config, track_id):
+        state = _read_state(config, track)
+        commit = _item_commit(config, track)
+        if decision == "merge" and not _item_passed(track, commit, state):
+            raise HarnessError(f"All declared profiles must pass for {track_id} on {commit}")
+        state["human_review"] = {
+            "decision": decision, "commit": commit, "notes": notes,
+            "recorded_at": datetime.now(UTC).isoformat(),
+        }
+        state.get("landing", {}).pop("approval", None)
+        _write_state(config, track, state)
+
+
+def _item_phase(config: HarnessConfig, track: Track, state: dict[str, Any]) -> str:
+    try:
+        commit = _item_commit(config, track)
+    except HarnessError:
+        return "invalid-worktree"
+    review = state.get("human_review", {})
+    if review.get("decision") in {"pause", "redirect"}:
+        return "paused" if review["decision"] == "pause" else "redirected"
+    if state.get("commit") == commit and any(row.get("returncode") != 0 for row in state.get("checks", [])):
+        return "blocked-by-check"
+    if not _item_passed(track, commit, state):
+        return "needs-check"
+    if (
+        review.get("decision") == "merge" and review.get("commit") == commit
+        and product_intent_status(config) == "accept"
+        and current_state_status(config)["status"] in {"fresh", "not-configured"}
+    ):
+        return "ready-for-integration"
+    return "needs-review"
 
 
 def track_status(config: HarnessConfig, track: Track) -> dict[str, Any]:
     """Return local execution and evidence status for one track."""
     path = _worktree(config, track)
     state = _read_state(config, track)
-    if not path.is_dir():
-        phase = "planned"
-    else:
-        current_commit = _git(config.root, "rev-parse", "HEAD", cwd=path)
-        checked = state.get("commit") == current_commit
-        passed = bool(state.get("checks")) and all(item.get("returncode") == 0 for item in state["checks"])
-        review = state.get("human_review", {}).get("decision")
-        intent_accepted = product_intent_status(config) == "accept"
-        current_state_ok = current_state_status(config)["status"] in {"fresh", "not-configured"}
-        phase = (
-            "ready-to-merge"
-            if checked and passed and review == "merge" and intent_accepted and current_state_ok
-            else "needs-review"
-        )
-        if state.get("checks") and not passed:
-            phase = "blocked-by-check"
-        elif not checked:
-            phase = "needs-check"
-        elif review == "pause":
-            phase = "paused"
-        elif review == "redirect":
-            phase = "redirected"
+    phase = _item_phase(config, track, state) if path.is_dir() else "planned"
     return {
         "id": track.track_id,
         "capability_id": track.capability_id,

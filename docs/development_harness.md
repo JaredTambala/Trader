@@ -173,10 +173,15 @@ and records the commit-bound results under `.trader-development/state/`. `review
 `continue`, `merge`, `pause`, or `redirect`; it does not merge or publish anything. `report` explains each track's
 product purpose, local phase, product decisions, acceptance scenarios, evidence obligations, and human review question.
 
-The local state directories are ignored by Git. They are operational breadcrumbs, not a second planning database. A
-track is ready to merge only after its checks pass against the current worktree commit and the human review decision is
-`merge`, the product-intent baseline is accepted, and current-state evidence is fresh and consistent; the harness does
-not perform the merge automatically.
+The Git-ignored state retains the last result of each required profile on a clean worktree commit.
+A changed worktree commit or track definition invalidates the previous check set. A rerun clears that
+profile's previous result and merge decision before execution, so interruption cannot preserve a pass.
+Use one pytest invocation per database or journey check. For these pytest commands the harness requires
+a report with executed cases and no skips. Other commands must return a failure for omitted checks.
+
+A track marked `ready-for-integration` has passed all declared checks and received an item review on
+its current commit. The product-intent review and current-state evidence must also be current.
+This decision only admits the item to integration. A human still reviews the combined result.
 
 ## Development loop
 
