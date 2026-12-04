@@ -399,3 +399,21 @@ def test_engineering_reads_only_the_exact_inputs_to_its_authorized_composite(tmp
         "definition_ref": first, "formal_report_ref": formal.to_dict()})["ok"]
     ctx["human"].decide(ctx["working_id"], command(ctx, "revoke_authority"))
     assert not _call(server, "research_get_component", {"definition_ref": first})["ok"]
+
+
+def test_definition_can_only_retain_bookmarks_from_its_trusted_assignment(tmp_path):
+    """Reject invented, replaced and dropped readings before creating a definition."""
+    from dataclasses import asdict
+    from trader_research.foundation import BookLink
+
+    _, server, current, _, _, _ = _setup(tmp_path)
+    link = BookLink(current[0].conversation_id, "book", "a" * 64, "b" * 64, "Study", 17)
+
+    def define(links):
+        return _call(server, "research_define_component", {"definition": definition_payload(book_links=links)})
+
+    assert not define([asdict(link)])["ok"]
+    current[0] = replace(current[0], book_links=(link,))
+    assert not define([])["ok"]
+    assert not define([asdict(replace(link, page=18))])["ok"]
+    assert define([asdict(link)])["ok"]

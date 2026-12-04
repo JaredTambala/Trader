@@ -9,6 +9,7 @@ admitted by the existing Experiments service against independent retained cases.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import asdict
 from hashlib import sha256
 import json
 from pathlib import PurePosixPath
@@ -219,6 +220,8 @@ def register_component_tools(
         """Retain a proposal and idempotently open its unaccepted lineage root."""
         def define(context, services):
             decisions = _decisions(services)
+            if definition.get("book_links", []) != [asdict(link) for link in context.book_links]:
+                raise AuthoringToolDenied("Book links must match the verified readings in this assignment.")
             result = services.components.define(definition)
             if not result.ok:
                 return result

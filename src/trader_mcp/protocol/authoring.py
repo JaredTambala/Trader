@@ -16,7 +16,7 @@ from typing import Annotated, Any
 from pydantic import TypeAdapter, WithJsonSchema
 
 from trader_research.coding import CodingWorkspaceService
-from trader_research.foundation import ArtifactReference, ResearchArtifactStore
+from trader_research.foundation import ArtifactReference, BookLink, ResearchArtifactStore
 from trader_research.governance import ConversationContext, ConversationService, ComponentDecisionService
 from trader_research.methodology import ComponentServices, component_definition_schema
 
@@ -74,6 +74,7 @@ class AuthoringToolContext:
         effects: Trusted delegation side-effect subset, never caller-expandable.
         definition_ref: Optional exact selected meaning captured at delegation.
         working_id: Optional owner-scoped working record captured at delegation.
+        book_links: Exact bookmarks selected by the host for this Methods assignment.
         seeds: Runtime-pinned random seeds for a generated Python bundle.
     """
 
@@ -92,6 +93,7 @@ class AuthoringToolContext:
     seeds: Mapping[str, int] = field(default_factory=dict)
 
     retained_candidate: RetainedCandidate | None = None
+    book_links: tuple[BookLink, ...] = ()
 
     def __post_init__(self) -> None:
         """Freeze trusted context and reject unknown roles or human impersonation."""
