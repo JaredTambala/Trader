@@ -1305,6 +1305,30 @@ choice. Read each saved value, origin and reference. A missing origin remains un
 without verifiable evidence stays marked as such. Notes can describe a book without establishing that it
 defines the score. Source check never accepts or changes the definition.
 
+To open context from a saved evidence note, the operator sets `TRADER_CONSOLE_SOURCE_REVIEW_PATH` to the
+absolute path of a private JSON file outside the checkout. Store approved copies alongside it as
+`<sha256>.pdf` or `<sha256>.docx`. Use only trusted local originals. The top-level keys are
+`requested_by` (the exact human principal), `scope_id` and `passages`. Each passage contains these fields.
+
+| Key | Meaning |
+| --- | --- |
+| `definition_id`, `note_index` | Exact saved component and zero-based position in its `evidence_notes`. |
+| `field` | Optional saved field name. Omit it for context shared across the definition. |
+| `title`, `edition`, `sha256` | Display title, edition label and lowercase SHA-256 of the complete original. |
+| `format`, `number` | `pdf` and a one-based document page, or `docx` and a one-based top-level body paragraph. |
+
+For instance, if a book prints “3” on its fifteenth PDF page, use `15`. Each revision can link up to
+16 passages. Each document is limited to 64 MB. This local preview requires a POSIX filesystem. PDF pages
+require the `knowledge` extra and Ghostscript at `/usr/bin/gs`. Word previews show plain text. Paragraphs
+containing equations or drawings, tables and older binary Word files are outside this preview.
+
+Read `GET /api/library/components/{definition_id}/sources/{citation_id}` using the selected citation's ID.
+A link with a `note_index` supplies context chosen by the operator. Opening it verifies the edition and
+location only. The response carries the selected IDs and a PNG in `image_base64` or the original passage
+in `text`. A withdrawn link returns 404. An inaccessible or changed original returns 409. The
+[HTTP example](../../../tests/trader_console_api/routers/test_component_sources.py) creates two synthetic
+documents and demonstrates these reads with an isolated human identity.
+
 To reopen an adopted version in its original conversation, pass the detail response's
 `originating_conversation_id` alongside the definition ID. The conversation is visible to the same owner in the
 same scope. Its Engineering reply or system reply to a saved check identifies the implementation and report named in the adoption receipt.

@@ -1,5 +1,8 @@
 """Authenticated Library reads without execution or human-decision side effects."""
 
+import asyncio
+from pathlib import Path
+
 from trader.runtime.operator_control import is_human_operator_principal
 
 from ..component_library_contracts import (
@@ -11,6 +14,7 @@ from ..repositories.component_library import (
     ComponentLibraryInvalid, ComponentLibraryNotFound, ComponentLibraryRepository,
 )
 from ..contracts import ConsoleDatabaseUnavailable
+from ..repositories.source_documents import document_context
 from .component_sources import recorded_sources
 
 __all__ = ["ComponentLibraryService", "ComponentLibraryAuthorityError", "ComponentLibraryInvalid",
@@ -24,9 +28,10 @@ class ComponentLibraryAuthorityError(RuntimeError):
 class ComponentLibraryService:
     """Bind collection and exact-version reads to the authenticated principal."""
 
-    def __init__(self, repository: ComponentLibraryRepository) -> None:
+    def __init__(self, repository: ComponentLibraryRepository, *, source_review_path: Path | None = None) -> None:
         """Use the application's configured scope and bounded query adapter."""
         self._repository = repository
+        self._source_review_path = source_review_path
 
     @staticmethod
     def _owner(principal: TraderPrincipal) -> str:
@@ -45,13 +50,30 @@ class ComponentLibraryService:
 
     async def sources(self, principal: TraderPrincipal, definition_id: str) -> ComponentSourceCheck:
         """Read recorded origins only after resolving an exact owner-visible revision."""
-        detail = await self.get(principal, definition_id)
-        return recorded_sources(detail.definition)
+        review, _ = await self._read_sources(principal, definition_id)
+        return review
 
     async def passage(self, principal: TraderPrincipal, definition_id: str, citation_id: str) -> SourcePassage:
-        """Refuse passage access without a verified local edition."""
-        await self.get(principal, definition_id)
+        """Open one passage only while the grant and exact edition still match."""
+        review, passage = await self._read_sources(principal, definition_id, citation_id)
+        if passage is not None:
+            return passage
+        for citation in [*review.context, *(c for r in review.rules for c in r.citations)]:
+            if citation.citation_id == citation_id and citation.reason:
+                raise ComponentLibraryInvalid(citation.reason)
         raise ComponentLibraryNotFound("No authorised passage is available for this revision")
+
+    async def _read_sources(self, principal: TraderPrincipal, definition_id: str,
+                            citation_id: str | None = None) -> tuple[ComponentSourceCheck, SourcePassage | None]:
+        detail = await self.get(principal, definition_id)
+        review = recorded_sources(detail.definition)
+        try:
+            passage = await asyncio.to_thread(document_context, self._source_review_path,
+                                              principal.principal_id, detail.definition["scope_id"],
+                                              review, citation_id)
+        except (OSError, ValueError) as exc:
+            raise ComponentLibraryInvalid("The local document review grant is unavailable or invalid") from exc
+        return review, passage
 
     async def evidence(self, principal: TraderPrincipal, definition_id: str, artifact_type: ComponentEvidenceKind,
                        artifact_id: str, *, offset: int, limit: int) -> ComponentEvidencePage:

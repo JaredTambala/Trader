@@ -242,7 +242,8 @@ def create_app(
         app.state.component_library_service = ComponentLibraryService(
             ComponentLibraryRepository(database, configured_settings.scope.scope_id,
                 source_root=configured_settings.research_editor_source_root,
-                editor_conversations=frozenset(configured_settings.research_editor_ports))
+                editor_conversations=frozenset(configured_settings.research_editor_ports)),
+            source_review_path=configured_settings.source_review_path,
         )
         app.state.research_authoring_service = ResearchAuthoringService(
             ResearchAuthoringRepository(database, configured_settings.scope.scope_id,

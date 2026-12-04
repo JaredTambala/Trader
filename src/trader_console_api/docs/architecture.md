@@ -1143,6 +1143,14 @@ scope to every evidence query. Exact definition reads validate the canonical `Co
 digest. Selected implementation/report records are joined by version and source hash. The response exposes exact
 references, meaning and bounded findings; generated source, worker internals and model messages are excluded.
 
+Source check starts with the same exact definition read. A private operator grant can associate one or
+more original passages with a saved note. The grant names the revision, note and optionally a material field.
+Reading a passage fetches the definition and grant again. The citation ID depends on the location, edition
+and revision. An old link cannot silently open a replacement. The file adapter requires a regular local
+file, rejects symbolic links, checks the complete file digest and returns a single page image or paragraph.
+The browser supplies neither a file path nor a page number. No document contents enter the conversation or
+change the saved origins. The reading links can be withdrawn independently of permanent definition history.
+
 The evidence drilldown loads one immutable artifact in a read-only repeatable-read transaction and verifies its full
 payload digest, owner/scope and exact definition binding. Technical reports also resolve the exact implementation and
 compare its source hash. An allowlisted projection returns complete case rows within a one-megabyte response budget;

@@ -845,6 +845,13 @@ The HTTP boundary cannot launch source code, fabricate a check or turn a convers
 
 To revisit the code, select the exact signal version in **Library** and choose **Open in Signal research**. A matching file opens in the connected local editor. Choose **Research review** to see the definition and results. Without a verified editor target, the drill-down starts in review.
 
+Before accepting a calculation, open **Source check** in Research review. Suppose you chose a 20%
+weight for an exponential moving average. Compare the recorded choice with the saved calculation and
+any linked book page. The page might describe the recurrence while Trader proposed the distance score.
+You can inspect another citation or return to the same revision without recording a decision.
+For older readings, you may see only the original note. See the [Library reference](usage.md#reusable-component-library)
+to link an authorised local edition.
+
 If Engineering compiled the candidate but its check exceeded the transport deadline before dispatch, reopen that definition in the same conversation. Choose **Check saved candidate** and send the request. Trader verifies the previous build and the existing grant, then returns the new independent report in the dialogue. The Review panel lets you adopt or reject the checked version.
 
 A model failure can interrupt a numerical correction before packaging. Choose **Check saved candidate** to verify the closed write and use the original grant. Compare the resulting report in Research review with a local rerun in the editor. Adoption is a separate choice.
