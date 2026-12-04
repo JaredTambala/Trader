@@ -384,6 +384,7 @@ def test_alpaca_payload_builder_normalizes_bar_mapping() -> None:
 
 
 def test_crypto_bar_event_is_absent_from_the_public_api() -> None:
+    """Neither public import surface exposes the retired crypto event type."""
     import trader
     import trader.market_data
 

@@ -94,7 +94,7 @@ def test_build_bar_event_for_stocks() -> None:
 
 
 def test_build_bar_event_refuses_crypto() -> None:
-    """Reject crypto before emitting a local event."""
+    """A returned crypto bar cannot enter history as an equity event."""
     import pytest
 
     now = datetime(2026, 1, 20, tzinfo=timezone.utc)
@@ -157,6 +157,7 @@ def test_merge_events_dedupes(tmp_path) -> None:
 
 
 def test_backfill_only_builds_stock_requests() -> None:
+    """Historical backfill selects the stock request class and refuses crypto."""
     import pytest
     from types import SimpleNamespace
     from alpaca.data.requests import StockBarsRequest

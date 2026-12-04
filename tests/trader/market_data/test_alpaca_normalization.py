@@ -70,6 +70,7 @@ def test_missing_required_fields_remain_incomplete():
 
 
 def test_polling_request_rejects_crypto_before_provider_access():
+    """Only equity polling may build a latest bar request."""
     from trader.market_data.ingestion.alpaca_payloads import _default_request_spec
 
     with pytest.raises(ValueError, match="equities only"):

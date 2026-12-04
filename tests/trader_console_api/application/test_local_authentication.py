@@ -71,6 +71,7 @@ def test_missing_and_invalid_credentials_fail_closed_without_status_prompt() -> 
 
 
 def test_configured_login_opens_the_existing_owner_account() -> None:
+    """A renamed login keeps the owner identity and refuses the previous username."""
     http = client(TRADER_CONSOLE_LOCAL_AUTH_USERNAME="reviewer")
     response = http.get("/api/authentication", auth=("reviewer", PASSWORD))
     assert response.json()["principal_id"] == "human:jared"

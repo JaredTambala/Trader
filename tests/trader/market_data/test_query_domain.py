@@ -130,6 +130,7 @@ def test_row_mappers_return_typed_market_data_records() -> None:
 
 
 def test_retired_asset_class_is_refused_by_stored_bar_queries_and_replay() -> None:
+    """Stored queries and replay refuse crypto before choosing a table."""
     import pytest
     from trader.market_data.ingestion.replay import _table_name
     from trader.market_data.recent_bars import normalize_asset_class

@@ -97,7 +97,7 @@ def test_build_bar_event_for_stocks() -> None:
 
 
 def test_build_bar_event_refuses_crypto() -> None:
-    """Reject crypto before emitting a local event."""
+    """Streaming refuses to publish a crypto bar as an equity event."""
     import pytest
 
     now = datetime(2026, 1, 20, tzinfo=timezone.utc)
@@ -113,6 +113,7 @@ def test_build_bar_event_refuses_crypto() -> None:
 
 
 def test_streaming_refuses_crypto_before_connecting() -> None:
+    """An unsupported asset class fails before the stream opens a connection."""
     import pytest
     from types import SimpleNamespace
     from trader.market_data.ingestion.stream import MarketDataStreamRunner

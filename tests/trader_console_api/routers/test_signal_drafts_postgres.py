@@ -1,8 +1,10 @@
 """Exercise a local signal draft through authenticated authoring and the Engine workspace.
 
-Level: HTTP and PostgreSQL integration, real file and workspace custody, injected principal.
+Subject: Edits from the local workspace to a saved signal definition.
+Level: HTTP and PostgreSQL integration.
+Collaborators: Real files, workspace custody and an injected principal.
 Guarantees: version isolation, exact edited bytes and renewed approval before Engineering.
-The separate container replay verifies numerical execution. This test never calls a model.
+Non-goals: Numerical execution in the container and model inference.
 """
 
 import asyncio

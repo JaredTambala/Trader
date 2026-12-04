@@ -296,6 +296,7 @@ def test_plan_alpaca_reconciliation_event_handles_missing_and_unchanged_orders()
 
 
 def test_crypto_orders_are_refused_before_request_construction() -> None:
+    """Reject crypto identifiers even when the order claims to trade stock."""
     import pytest
 
     for symbol, asset_class in [("BTC/USD", "crypto"), ("ETH/USD", "stock"), ("BTCUSD", "")]:

@@ -1,7 +1,8 @@
 """Exercise independent admission and editor replay for a numerical signal outside the turnover pilot.
 
 Subject: exact numerical reference, managed checks and revision-local replay.
-Level: application integration with the real isolated Python worker and in-memory artifact stores.
+Level: Application integration.
+Collaborators: The real isolated Python worker and in-memory artifact stores.
 Guarantees: hand-calculated answers, immutable evidence and detection of a wrong score convention.
 Non-goals: a researcher's adoption, market-data qualification or predictive performance.
 """

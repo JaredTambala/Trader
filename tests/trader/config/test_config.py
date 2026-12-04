@@ -42,6 +42,7 @@ def test_build_config_prefers_explicit_strategy_id_and_type() -> None:
 
 
 def test_startup_rejects_retired_crypto_configuration() -> None:
+    """Reject retired asset classes before creating any market data clients."""
     import pytest
 
     with pytest.raises(ValueError, match="equities only"):

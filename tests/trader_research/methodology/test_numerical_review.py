@@ -1,7 +1,8 @@
 """Numerical proposal and human decision behavior.
 
 Subject: Numerical signal definitions and independent meaning review.
-Level: Domain and application tests with the real resolver and in-memory storage.
+Level: Domain and application tests.
+Collaborators: The real resolver and in-memory storage.
 Guarantees: Immutable choices, exact rational examples and separate coding authority.
 Non-goals: Market data qualification, investment efficacy or candidate execution.
 """
