@@ -49,7 +49,7 @@ from trader_standard.catalogue import maintained_catalogue
 from tests.trader_console_api.support import implementation_lineage
 
 
-NOW = datetime(2026, 6, 21, 0, 0, tzinfo=UTC)
+NOW = datetime(2026, 6, 22, 14, 0, tzinfo=UTC)
 SCOPE_ID = UUID("00000000-0000-0000-0000-000000000001")
 DEFINITION_ID = UUID("00000000-0000-0000-0000-000000000002")
 EXECUTION_ID = UUID("00000000-0000-0000-0000-000000000003")
@@ -155,11 +155,11 @@ class _CoverageRepository:
         self.calls.append(kwargs)
         return [
             {
-                "symbol": "BTC/USD",
-                "asset_class": "crypto",
+                "symbol": "AAPL",
+                "asset_class": "stock",
                 "timeframe": "1Min",
-                "first_ts": datetime(2026, 6, 20, 23, 39, tzinfo=UTC),
-                "last_ts": datetime(2026, 6, 21, 0, 30, tzinfo=UTC),
+                "first_ts": datetime(2026, 6, 22, 13, 39, tzinfo=UTC),
+                "last_ts": datetime(2026, 6, 22, 14, 30, tzinfo=UTC),
                 "bar_count": 52,
             }
         ]
@@ -351,13 +351,13 @@ def _scope_request() -> dict[str, object]:
     """Return one exact, instrument-agnostic fixture scope request."""
     return {
         "name": "Qualified research scope",
-        "asset_class": "crypto",
-        "symbols": ["BTC/USD"],
+        "asset_class": "stock",
+        "symbols": ["AAPL"],
         "universe": None,
         "timeframe": "1Min",
         "interval": "1Min",
         "start": NOW.isoformat(),
-        "end": datetime(2026, 6, 21, 0, 30, tzinfo=UTC).isoformat(),
+        "end": datetime(2026, 6, 22, 14, 30, tzinfo=UTC).isoformat(),
         "source_policy": {"provider": "fixture", "source": "fixture", "allow_fallback": False},
         "research_role": "backtest_authoring",
         "manifest_artifact_id": "manifest-1",
@@ -395,7 +395,7 @@ def _draft(scope: SavedDataScope, *, handoff: dict[str, object] | None = None) -
         "display_name": "Qualified fixture backtest",
         "strategy_profile_id": "bollinger_band",
         "strategy_catalogue_version": "standard-1",
-        "strategy_parameters": {"period": 20, "stddev_multiplier": 2, "target_qty_when_long": 0.01},
+        "strategy_parameters": {"period": 20, "stddev_multiplier": 2, "target_qty_when_long": 1.0},
         "strategy_implementation_lineage": implementation_lineage("bollinger_band").model_dump(mode="json"),
         "risk_profile_id": "max_orders_per_run",
         "risk_catalogue_version": "standard-1",
@@ -439,9 +439,9 @@ def test_exact_scope_survives_authoring_persistence_and_execution_submit() -> No
 
         preflight = client.post("/api/backtests/preflight", json=draft)
         assert preflight.status_code == 200
-        assert preflight.json()["valid"] is True
+        assert preflight.json()["valid"] is True, preflight.json()["issues"]
         assert preflight.json()["normalized_definition"]["data_scope"] == handoff
-        assert coverage.calls[-1]["symbols"] == ("BTC/USD",)
+        assert coverage.calls[-1]["symbols"] == ("AAPL",)
 
         created = client.post("/api/backtests/definitions", json=draft)
         assert created.status_code == 201
