@@ -218,3 +218,9 @@ __marimo__/
 
 .idea
 .vscode
+
+# Local agent inputs, traces and Windows download metadata
+/.codex-attachments/
+/agent-trajectory.json
+/agent-trajectory.jsonl
+*:Zone.Identifier
