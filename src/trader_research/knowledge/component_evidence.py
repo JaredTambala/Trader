@@ -165,7 +165,7 @@ class ComponentEvidenceService:
                             "generation_sha256": pin.generation_sha256, "chunk_id": chunk.chunk_id,
                             "text_sha256": chunk.text_hash, "field_path": field_path}, sort_keys=True, separators=(",", ":"))
                 bounded_item = {key: value for key, value in item.items() if key != "text"}
-                evidence.append({**bounded_item, "exploratory_book": self.book_embeddings is not None, "excerpt": item["text"], "generation_sha256": pin.generation_sha256,
+                evidence.append({**bounded_item, "file_sha256": pin.file_sha256, "locator": dict(chunk.locator), "exploratory_book": self.book_embeddings is not None, "excerpt": item["text"], "generation_sha256": pin.generation_sha256,
                     "field_bindings": bindings, "binding_kind": claims["kind"] if claims else None,
                     "field_values": claims["fields"] if claims else {},
                     "binding_operation": claims["operation"] if claims else None})
@@ -216,6 +216,24 @@ def configured_component_evidence(
     The calling host selects the path and store. The grant file is bounded and read
     per operation so removing or changing the grant affects subsequent reads.
     """
+    selected = component_source_grant(grant_path, requested_by, scope_id, conversation_id)
+    if selected is None:
+        return None
+    pins, book = selected
+    embeddings = None
+    if book:
+        if open_book_library is None:
+            return None
+        store, embeddings = open_book_library()
+        if embeddings is None:
+            raise ValueError("Exploratory book search requires a configured query embedding provider.")
+    return ComponentEvidenceService(store, requested_by=requested_by, scope_id=scope_id,
+                                    source_pins=pins, book_embeddings=embeddings)
+
+
+def component_source_grant(grant_path: Path | None, requested_by: str, scope_id: str,
+                           conversation_id: str | None) -> tuple[tuple[ComponentSourcePin, ...], bool] | None:
+    """Resolve the same current source selection for retrieval and human reading."""
     if grant_path is None:
         return None
     with grant_path.open("rb") as stream:
@@ -231,17 +249,14 @@ def configured_component_evidence(
     if not isinstance(grant["sources"], list) or not 1 <= len(grant["sources"]) <= 16:
         raise ValueError("A component corpus grant selects one to sixteen exact source pins.")
     pins = tuple(ComponentSourcePin(**item) for item in grant["sources"])
-    embeddings = None
     if "purpose" in grant:
         if grant["purpose"] != "exploratory_book" or not isinstance(grant["conversation_id"], str) or not grant["conversation_id"]:
             raise ValueError("Exploratory reading requires an explicit conversation and purpose.")
-        if conversation_id != grant["conversation_id"] or open_book_library is None:
+        if conversation_id != grant["conversation_id"]:
             return None
-        store, embeddings = open_book_library()
-        if embeddings is None:
-            raise ValueError("Exploratory book search requires a configured query embedding provider.")
-    return ComponentEvidenceService(store, requested_by=requested_by, scope_id=scope_id,
-                                    source_pins=pins, book_embeddings=embeddings)
+    if len({pin.source_id for pin in pins}) != len(pins):
+        raise ValueError("Duplicate source selection.")
+    return pins, "purpose" in grant
 
 
 def _field_claims(text: str) -> Mapping[str, Any] | None:

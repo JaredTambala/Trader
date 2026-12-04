@@ -8,8 +8,10 @@ session/jobs. A restart inspects those identities instead of replaying work.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import UTC, datetime
 
+from trader_research.foundation import BookLink
 from trader_research.foundation.identity import json_payload_hash, stable_research_id
 
 from .conversation import (
@@ -368,6 +370,7 @@ class ConversationService:
         writer_id: str | None = None,
         delegation_id: str | None = None,
         question: QuestionReference | None = None,
+        book_links: tuple[BookLink, ...] = (),
     ) -> TurnReceipt:
         """Append an explicit public reply from the trusted runtime adapter.
 
@@ -388,6 +391,7 @@ class ConversationService:
                 "expected_revision": expected_revision,
                 "basis_turn_id": basis_turn_id,
                 "role": role,
+                **({"book_links": [asdict(link) for link in book_links]} if book_links else {}),
                 "text": text,
                 "context": context.model_dump(mode="json"),
                 "attempt_id": attempt_id,
@@ -460,7 +464,7 @@ class ConversationService:
                 delegation_id=delegation_id,
                 question=question,
                 snapshot=snapshot,
-                in_reply_to_turn_id=basis_turn_id,
+                in_reply_to_turn_id=basis_turn_id, book_links=book_links,
             )
             receipt = TurnReceipt(
                 operation_key=operation_key,
