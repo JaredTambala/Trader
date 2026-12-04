@@ -12,6 +12,7 @@ Non-goals: Historical dataset qualification, statistical significance, profitabi
 from datetime import date, datetime, timedelta, timezone
 import json
 import math
+import os
 from pathlib import Path
 import pickle
 from uuid import uuid4
@@ -24,6 +25,8 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 import pytest
 
+from tests.cross_package.qualification.support.development_postgres import WORKTREE_TEST_ENV
+from tests.cross_package.qualification.support.postgres_verification import verification_mode_enabled
 from trader.market_data.equity.corporate_actions import CorporateActionEvidence
 from trader.market_data.equity.sessions import ExchangeCalendar
 from trader.market_data.equity.snapshots import EquitySnapshot, EquitySnapshotSource
@@ -211,9 +214,15 @@ def test_session_return_notebook_executes_with_explicit_controlled_inputs(sessio
 
 
 @pytest.mark.postgres
-def test_notebook_loads_exact_retained_inputs_from_postgres(session_inputs, postgres_settings, tmp_path):
+def test_notebook_loads_exact_retained_inputs_from_postgres(session_inputs, request, tmp_path):
     """Notebook reads its actual Trader dataset references from a separate, cleaned-up schema."""
     namespace = notebook_namespace()
+    if WORKTREE_TEST_ENV in os.environ:
+        if verification_mode_enabled() or any(k.startswith("PG_TEST_") for k in os.environ):
+            raise pytest.UsageError("Select either a worktree or a release verification database.")
+        postgres_settings = request.getfixturevalue("development_postgres_settings")
+    else:
+        postgres_settings = request.getfixturevalue("postgres_settings")
     schema = "session_notebook_" + uuid4().hex
     with psycopg.connect(**postgres_settings, autocommit=True) as connection:
         connection.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
