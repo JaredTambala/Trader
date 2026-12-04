@@ -16,7 +16,7 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -1096,6 +1096,7 @@ def run_checks(config: HarnessConfig, track_id: str, profile: str) -> dict[str, 
     if not selected:
         raise HarnessError(f"{track_id} has no checks for profile {profile!r}")
     with _exclusive(config, track_id):
+        _ensure_writable(config, track)
         state = _read_state(config, track)
         commit = _item_commit(config, track)
         plan = _fingerprint(asdict(track))
@@ -1121,6 +1122,7 @@ def record_review(config: HarnessConfig, track_id: str, decision: str, notes: st
         raise HarnessError(f"Unknown review decision {decision}")
     track = _track(config, track_id)
     with _exclusive(config, track_id):
+        _ensure_writable(config, track)
         state = _read_state(config, track)
         commit = _item_commit(config, track)
         if decision == "merge" and not _item_passed(track, commit, state):
@@ -1138,6 +1140,8 @@ def _item_phase(config: HarnessConfig, track: Track, state: dict[str, Any]) -> s
         commit = _item_commit(config, track)
     except HarnessError:
         return "invalid-worktree"
+    if track.merge.mode == "integration":
+        return _landing_phase(config, track, state)
     review = state.get("human_review", {})
     if review.get("decision") in {"pause", "redirect"}:
         return "paused" if review["decision"] == "pause" else "redirected"
@@ -1152,6 +1156,195 @@ def _item_phase(config: HarnessConfig, track: Track, state: dict[str, Any]) -> s
     ):
         return "ready-for-integration"
     return "needs-review"
+
+
+def _source_tracks(config: HarnessConfig, candidate: Track) -> tuple[Track, ...]:
+    order = candidate.merge.after
+    if candidate.merge.mode != "integration" or candidate.merge.target != "main" or config.base_branch != "main":
+        raise HarnessError("Declare an integration track targeting main")
+    if not order or len(set(order)) != len(order) or candidate.track_id in order:
+        raise HarnessError("Declare distinct ordered source tracks in merge.after")
+    if not set(candidate.depends_on).issubset(order):
+        raise HarnessError("Include all candidate dependencies in merge.after")
+    sources = tuple(_track(config, name) for name in order)
+    for i, track in enumerate(sources):
+        if track.merge.target not in ("main", candidate.branch):
+            raise HarnessError(f"{track.track_id} targets a different integration")
+        if not set(track.depends_on + track.merge.after).issubset(order[:i]):
+            raise HarnessError(f"Include dependencies before {track.track_id} in merge.after")
+    if not any(check.profile == "journey" for check in candidate.checks):
+        raise HarnessError("Declare a combined journey check on the integration track")
+    return sources
+
+
+def _landing_inputs(config: HarnessConfig, candidate: Track) -> dict[str, Any]:
+    sources = _source_tracks(config, candidate)
+    base = _clean_head(config, "main", config.root)
+    head = _item_commit(config, candidate)
+    _git(config.root, "merge-base", "--is-ancestor", base, head)
+    history = _git(config.root, "rev-list", "--first-parent", "--reverse", f"{base}..{head}").splitlines()
+    previous = -1
+    pins = []
+    for track in sources:
+        commit = _item_commit(config, track)
+        state = _read_state(config, track)
+        if not _item_passed(track, commit, state):
+            raise HarnessError(f"Run every required profile for {track.track_id} on {commit}")
+        if state.get("human_review", {}).get("decision") in {"pause", "redirect"}:
+            raise HarnessError(f"Resolve the pending decision on {track.track_id}")
+        _git(config.root, "merge-base", "--is-ancestor", base, commit)
+        _git(config.root, "merge-base", "--is-ancestor", commit, head)
+        descendants = set(_git(config.root, "rev-list", "--ancestry-path", f"{commit}..{head}").splitlines())
+        included = next((i for i, sha in enumerate(history) if sha == commit or sha in descendants), -1)
+        if commit == base or included <= previous:
+            raise HarnessError(f"Merge {track.track_id} separately in the declared order")
+        previous = included
+        pins.append({"track": track.track_id, "commit": commit, "evidence": _fingerprint(state)})
+    return {"base": base, "candidate": head, "sources": pins, "plan": _fingerprint(asdict(config))}
+
+
+def _combined_passed(config: HarnessConfig, candidate: Track, landing: dict[str, Any]) -> bool:
+    results = landing.get("results", {})
+    return all(
+        _passed(track.checks, results.get(track.track_id, []))
+        for track in (*_source_tracks(config, candidate), candidate)
+    )
+
+
+def landing_check(config: HarnessConfig, track_id: str) -> dict[str, Any]:
+    """Re-run every source check and the candidate's own checks on the combined revision."""
+    candidate = _track(config, track_id)
+    with _exclusive(config, track_id, *candidate.merge.after):
+        _ensure_writable(config, candidate)
+        state = _read_state(config, candidate)
+        state.pop("landing", None)
+        _write_state(config, candidate, state)
+        inputs = _landing_inputs(config, candidate)
+        results = {}
+        for track in (*_source_tracks(config, candidate), candidate):
+            results[track.track_id] = _execute_checks(config, candidate.track_id, track.checks)
+            if _item_commit(config, candidate) != inputs["candidate"]:
+                raise HarnessError("Integration revision changed during checks")
+        if _landing_inputs(config, candidate) != inputs:
+            raise HarnessError("Landing inputs changed during checks")
+        landing = {"inputs": inputs, "checked_at": datetime.now(UTC).isoformat(), "results": results}
+        state["landing"] = landing
+        _write_state(config, candidate, state)
+        return landing
+
+
+def _validated_landing(config: HarnessConfig, track: Track, commit: str, state: dict[str, Any]) -> dict[str, Any]:
+    inputs = _landing_inputs(config, track)
+    landing = state.get("landing", {})
+    if commit != inputs["candidate"] or landing.get("inputs") != inputs:
+        raise HarnessError("Stale landing. Check the exact candidate, base, sources and manifest again.")
+    if not _combined_passed(config, track, landing):
+        raise HarnessError("Combined checks are incomplete or failed")
+    if not any(check.profile == "ci" for check in track.checks):
+        raise HarnessError("Declare and pass the candidate CI profile before approval")
+    if state.get("human_review", {}).get("decision") in {"pause", "redirect"}:
+        raise HarnessError("Resolve the pending candidate decision")
+    combined = replace(config, root=_worktree(config, track))
+    if current_state_status(combined)["status"] != "fresh" or product_intent_status(combined) != "accept":
+        raise HarnessError("Review the candidate's product intent and current-state evidence")
+    return landing
+
+
+def _receipt(landing: dict[str, Any]) -> str:
+    return _fingerprint([landing["inputs"], landing["checked_at"], landing["results"]])
+
+
+def approve_landing(config: HarnessConfig, track_id: str, commit: str, notes: str) -> dict[str, Any]:
+    """Record the operator's approval of a fully tested, explicitly named candidate."""
+    track = _track(config, track_id)
+    with _exclusive(config, track_id, *track.merge.after):
+        state = _read_state(config, track)
+        landing = _validated_landing(config, track, commit, state)
+        approval = {
+            "commit": commit, "receipt": _receipt(landing), "notes": _string(notes, "approval reference"),
+            "recorded_at": datetime.now(UTC).isoformat(),
+        }
+        landing["approval"] = approval
+        _write_state(config, track, state)
+        return approval
+
+
+def _hold_path(config: HarnessConfig) -> Path:
+    common = Path(_git(config.root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    return common / "trader-pending-landing.json"
+
+
+def land(config: HarnessConfig, track_id: str, commit: str) -> None:
+    """Fast-forward clean local main under an exclusive lock and require verification."""
+    track = _track(config, track_id)
+    with _exclusive(config, "main", track_id, *track.merge.after):
+        hold = _hold_path(config)
+        if hold.exists():
+            raise HarnessError(f"Verify the previous landing before continuing. See {hold}")
+        state = _read_state(config, track)
+        landing = _validated_landing(config, track, commit, state)
+        receipt = _receipt(landing)
+        if landing.get("approval", {}).get("receipt") != receipt:
+            raise HarnessError("Exact landing requires human approval")
+        pending = {"track": track_id, "commit": commit, "receipt": receipt}
+        # An interruption after advancing main must leave the publication hold in place.
+        hold.write_text(json.dumps(pending), encoding="utf-8")
+        try:
+            if _clean_head(config, "main", config.root) != landing["inputs"]["base"]:
+                raise HarnessError("main advanced before landing")
+            _git(config.root, "merge", "--ff-only", "--no-overwrite-ignore", commit)
+        except HarnessError:
+            if _clean_head(config, "main", config.root) == landing["inputs"]["base"]:
+                hold.unlink()
+            raise
+        if _clean_head(config, "main", config.root) != commit:
+            raise HarnessError("Unexpected revision after integration. Inspect main before recovery.")
+
+
+def verify_landing(config: HarnessConfig, track_id: str, commit: str) -> None:
+    """Release the local hold only after the journey passes on the integrated contents."""
+    track = _track(config, track_id)
+    with _exclusive(config, "main", track_id):
+        state = _read_state(config, track)
+        landing = state.get("landing", {})
+        hold = _hold_path(config)
+        if not hold.is_file() or not landing or landing["inputs"]["plan"] != _fingerprint(asdict(config)):
+            raise HarnessError("No matching landing to verify")
+        expected = {"track": track_id, "commit": commit, "receipt": _receipt(landing)}
+        if json.loads(hold.read_text(encoding="utf-8")) != expected:
+            raise HarnessError("Pending landing differs from the requested candidate")
+        if _clean_head(config, "main", config.root) != commit or _item_commit(config, track) != commit:
+            raise HarnessError("Local main and the integration worktree must match the approved commit")
+        checks = tuple(c for c in track.checks if c.profile == "journey")
+        results = _execute_checks(config, track_id, checks)
+        landing["verification"] = {"at": datetime.now(UTC).isoformat(), "results": results}
+        _write_state(config, track, state)
+        if not _passed(checks, results):
+            raise HarnessError("Post-landing journey failed. Further landings paused.")
+        if _clean_head(config, "main", config.root) != commit or _item_commit(config, track) != commit:
+            raise HarnessError("Commit changed during verification")
+        hold.unlink()
+
+
+def _ensure_writable(config: HarnessConfig, track: Track) -> None:
+    hold = _hold_path(config)
+    if hold.exists() and json.loads(hold.read_text(encoding="utf-8"))["track"] == track.track_id:
+        raise HarnessError("Run landing-verify before replacing the integration evidence")
+
+
+def _landing_phase(config: HarnessConfig, track: Track, state: dict[str, Any]) -> str:
+    if _hold_path(config).exists():
+        return "landing-on-hold"
+    if state.get("landing", {}).get("verification"):
+        return "landing-recorded"
+    try:
+        commit = _item_commit(config, track)
+        landing = _validated_landing(config, track, commit, state)
+    except HarnessError as exc:
+        return f"blocked: {exc}"
+    if landing.get("approval", {}).get("receipt") != _receipt(landing):
+        return "needs-landing-approval"
+    return "ready-to-land"
 
 
 def track_status(config: HarnessConfig, track: Track) -> dict[str, Any]:
@@ -1258,6 +1451,13 @@ def _parser() -> argparse.ArgumentParser:
     review.add_argument("track")
     review.add_argument("decision", choices=("continue", "merge", "pause", "redirect"))
     review.add_argument("--notes", default="")
+    for name in ("landing-check", "landing-approve", "land", "landing-verify"):
+        action = subparsers.add_parser(name)
+        action.add_argument("track")
+        if name != "landing-check":
+            action.add_argument("--commit", required=True)
+        if name == "landing-approve":
+            action.add_argument("--notes", required=True)
     intent_review = subparsers.add_parser("review-intent")
     intent_review.add_argument("decision", choices=("accept", "revisit"))
     intent_review.add_argument("--notes", default="")
@@ -1299,6 +1499,18 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "review":
             record_review(config, args.track, args.decision, args.notes)
             print(f"recorded {args.decision} for {args.track}")
+        elif args.command == "landing-check":
+            landing = landing_check(config, args.track)
+            print(json.dumps(landing, indent=2))
+            return 0 if _combined_passed(config, _track(config, args.track), landing) else 1
+        elif args.command == "landing-approve":
+            print(json.dumps(approve_landing(config, args.track, args.commit, args.notes), indent=2))
+        elif args.command == "land":
+            land(config, args.track, args.commit)
+            print(f"Advanced local main to {args.commit}. Run landing-verify before further integrations.")
+        elif args.command == "landing-verify":
+            verify_landing(config, args.track, args.commit)
+            print(f"Verified {args.commit} on local main. No push was performed.")
         elif args.command == "review-intent":
             record_intent_review(config, args.decision, args.notes)
             print(f"recorded product intent decision: {args.decision}")
