@@ -69,6 +69,19 @@ def test_wheel_requires_reviewed_supervisor_skill_bytes(tmp_path: Path, contents
         verify_wheel(path)
 
 
+@pytest.mark.parametrize("contents", [None, b"Changed vocabulary."], ids=["missing", "changed"])
+def test_wheel_requires_exact_agent_vocabulary(tmp_path: Path, contents: bytes | None) -> None:
+    """An installed model must receive the same research vocabulary as the checkout."""
+    path = tmp_path / "trader.whl"
+    skill = "trader_agents/skills/definition-review/SKILL.md"
+    with ZipFile(path, "w") as wheel:
+        wheel.write(REPO_ROOT / "src" / skill, skill)
+        if contents is not None:
+            wheel.writestr("trader_agents/model_runtime/glossary.md", contents)
+    with pytest.raises(SystemExit, match="research vocabulary"):
+        verify_wheel(path)
+
+
 def test_every_package_owns_required_learning_documents() -> None:
     """Require the shared package documentation contract and selected notebooks."""
     for package_name in PACKAGE_NAMES:

@@ -16,7 +16,7 @@ from tests.cross_package.qualification.support.source_identity import (
 )
 
 
-GLOSSARY = "src/trader_agents/docs/glossary.md"
+GLOSSARY = "src/trader_agents/model_runtime/glossary.md"
 DEFINITION_REVIEW = "src/trader_agents/skills/definition-review/SKILL.md"
 
 

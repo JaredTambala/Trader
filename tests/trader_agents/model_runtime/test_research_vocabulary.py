@@ -20,7 +20,7 @@ from trader_agents.model_runtime.programs import first_slice_programs, _authorin
 @pytest.mark.parametrize("role", list(AgentRole))
 def test_packaged_glossary_is_part_of_each_program_identity(role):
     """A changed definition cannot retain the programme identity used for evidence."""
-    glossary = files("trader_agents").joinpath("docs/glossary.md").read_text(encoding="utf-8").strip()
+    glossary = files("trader_agents").joinpath("model_runtime/glossary.md").read_text(encoding="utf-8").strip()
     program = first_slice_programs().for_role(role)
     expected = {AgentRole.STRATEGY_ENGINEERING: _authoring_vocabulary(),
                 AgentRole.QUANTITATIVE_METHODS: _methods_vocabulary()}.get(role, glossary)
@@ -52,7 +52,7 @@ def test_supervisor_authoring_context_is_exact_operation_pinned_and_narrower():
 
 def test_role_vocabulary_is_selected_verbatim_and_not_a_task_formula():
     """Required terms retain their canonical definitions; example strategies do not become permanent context."""
-    glossary = files("trader_agents").joinpath("docs/glossary.md").read_text().strip()
+    glossary = files("trader_agents").joinpath("model_runtime/glossary.md").read_text().strip()
     for text in (_authoring_vocabulary(), _methods_vocabulary()):
         for paragraph in text.split("\n\n"):
             assert paragraph in glossary

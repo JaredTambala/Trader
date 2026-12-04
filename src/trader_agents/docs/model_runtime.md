@@ -59,12 +59,12 @@ reasons.
 ## Reading and maintaining agent instructions
 
 System prompts begin with Trader's domain purpose and canonical vocabulary. `TRADER_RESEARCH_CONTEXT` provides the complete
-[research glossary](glossary.md), loaded once from the installed package by
+[research glossary](glossary.md), shipped as a runtime resource and loaded once from the installed package by
 [programs.py](../model_runtime/programs.py):
 
 <!-- verified: source-excerpt ../model_runtime/programs.py -->
 ```python
-TRADER_RESEARCH_GLOSSARY = files("trader_agents").joinpath("docs/glossary.md").read_text(encoding="utf-8").strip()
+TRADER_RESEARCH_GLOSSARY = files("trader_agents").joinpath("model_runtime/glossary.md").read_text(encoding="utf-8").strip()
 ```
 
 The glossary defines named research concepts before the role procedure uses them. For example, a signal is a reusable

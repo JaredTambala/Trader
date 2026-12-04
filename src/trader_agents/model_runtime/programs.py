@@ -16,7 +16,7 @@ TOOL_POLICY_VERSION = "research-tool-policy-v9"
 """Deterministic role and lifecycle policy version used by all programs."""
 
 
-TRADER_RESEARCH_GLOSSARY = files("trader_agents").joinpath("docs/glossary.md").read_text(encoding="utf-8").strip()
+TRADER_RESEARCH_GLOSSARY = files("trader_agents").joinpath("model_runtime/glossary.md").read_text(encoding="utf-8").strip()
 """Canonical packaged source for complete or role-specific vocabulary selections."""
 
 

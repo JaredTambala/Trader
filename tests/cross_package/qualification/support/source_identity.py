@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 _EXECUTED_RESOURCES = (
-    Path("src/trader_agents/docs/glossary.md"),
+    Path("src/trader_agents/model_runtime/glossary.md"),
     Path("src/trader_agents/skills/definition-review/SKILL.md"),
 )
 
