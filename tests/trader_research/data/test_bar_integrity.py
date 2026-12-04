@@ -20,12 +20,26 @@ from trader_research.data import (
 from trader_research.foundation import InMemoryResearchArtifactStore
 
 
-def _inputs():
+def _inputs(symbol='AAPL', asset_class='stocks'):
     timestamp = datetime(2026, 1, 20, 12, tzinfo=UTC)
-    fields = dict(symbols=("BTC/USD",), asset_class="crypto", timeframe="1h",
+    fields = dict(symbols=(symbol,), asset_class=asset_class, timeframe="1h",
                   start=timestamp, end=timestamp)
-    row = BarRecord("BTC/USD", "1Hour", timestamp, 10., 12., 9., 11., 5., None, None, "test")
+    row = BarRecord(symbol, "1Hour", timestamp, 10., 12., 9., 11., 5., None, None, "test")
     return fields, row
+
+
+def test_crypto_bars_remain_outside_stock_provider_scope():
+    """Valid crypto prices must never bypass the provider check or create research evidence."""
+    fields, row = _inputs("BTC/USD", "crypto")
+    store = InMemoryResearchArtifactStore()
+    snapshot = create_data_research_snapshot(event_store=None, records=[row],
+        inventory_request=DataInventoryRequest(**fields), quality_request=DataQualityRequest(**fields),
+        requested_by="integrity-test", actor="Data Research Agent", artifact_store=store)
+    quality = data_summarize_quality(None, DataQualityRequest(**fields), records=[row])
+    for result in (snapshot, quality):
+        assert not result.ok
+        assert result.errors[0]["code"] == "unsupported_instrument_type"
+    assert not store.list_artifacts()
 
 
 def test_exact_snapshot_retains_integrity_and_declared_fields():
