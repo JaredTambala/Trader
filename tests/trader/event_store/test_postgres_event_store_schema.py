@@ -9,6 +9,7 @@ Non-goals: Executing DDL, validating columns or indexes, schema migration, or da
 
 from trader.event_store.schema import (
     BAR_EVENT_TABLES,
+    CONSOLE_INDICATOR_INDEX_SQL,
     POSTGRES_EVENT_TABLES,
     POSTGRES_SCHEMA_STATEMENTS,
 )
@@ -67,3 +68,10 @@ def test_postgres_schema_statements_include_lifecycle_identity_columns() -> None
     assert "signal_event_id TEXT" in schema_sql
     assert "fill_event_id TEXT" in schema_sql
     assert "order_events_signal_event_id_idx" in schema_sql
+
+
+def test_indicator_clock_index_follows_the_installers_table_namespace() -> None:
+    """A scoped event store stays local while Console explicitly reads public tables."""
+    (index,) = [sql for sql in POSTGRES_SCHEMA_STATEMENTS if "indicator_events_run_clock_idx" in sql]
+    assert "ON indicator_events(run_id, bar_ts)" in index
+    assert "ON public.indicator_events(run_id, bar_ts)" in CONSOLE_INDICATOR_INDEX_SQL
