@@ -536,6 +536,27 @@ def test_component_engineering_rejects_strategy_session_before_model_or_tool_use
     assert not model.requests and not client.calls
 
 
+@pytest.mark.parametrize("operation", ["sector", "numerical"])
+def test_signal_interface_reaches_engineering_before_any_candidate_write(operation):
+    """The first model turn receives the actual installed interface and a matching factory."""
+    from inspect import getsource
+
+    from trader.predictions import SessionSignal
+    from trader_research.methodology.signal_interfaces import NamedObservationSignal
+    from tests.trader_research.experiments.support.component_authoring import _setup, qualified_context
+
+    canonical = _setup("momentum") if operation == "sector" else qualified_context()
+    _, catalogue, session, delegation, request = context(canonical)
+    client = ComponentClient(canonical, catalogue, request)
+    model = script([conclusion(client, status="blocked")])
+    anyio.run(lambda: agent_run(StrategyEngineeringAgent(model, binding(client), catalogue),
+                                session, delegation, request))
+    packet = json.loads(next(message.content for message in model.requests[0].messages if message.type == "human"))
+    interface = packet["lifecycle"]["signal_interface"]
+    assert interface["source"] == getsource(SessionSignal if operation == "sector" else NamedObservationSignal)
+    assert "def build_component(parameters)" in interface["example"]
+
+
 def test_component_prerequisites_are_accounted_before_the_first_model_choice():
     """The first model choice has verified authority and meaning without two model calls."""
     canonical, catalogue, session, delegation, request = context()

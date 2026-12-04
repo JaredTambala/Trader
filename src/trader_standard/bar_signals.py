@@ -12,10 +12,16 @@ from trader.market_data import RecentBarReader, RecentBarRequest, StoredRecentBa
 from trader.signals import Bar, Signal, SignalEvaluation
 
 
+def _require_bar_signals(signals: Sequence[Signal]) -> None:
+    if any(not isinstance(signal, Signal) for signal in signals):
+        raise TypeError("Bar evaluation requires a trader.signals.Signal subclass")
+
+
 def max_window_for_signals(signals: Sequence[Signal]) -> int:
     """Return the largest bar lookback required by a non-empty signal set."""
     if not signals:
         raise ValueError("At least one Signal must be provided")
+    _require_bar_signals(signals)
     return max(signal.window for signal in signals)
 
 
@@ -57,6 +63,7 @@ def compute_signal_evaluations(
     from the same bounded latest-first bar window. Hosts decide whether and where
     to persist those values.
     """
+    _require_bar_signals(signals)
     output: dict[str, SignalEvaluation] = {}
     for signal in signals:
         try:

@@ -1267,6 +1267,11 @@ Library searches return versions to inspect. Editing a component, retaining a hu
 
 ### Reusable-component Library
 
+For a supported signal, detail includes `signal_caller.required` from its definition and
+`recorded` from the selected implementation. Adoption selects the exact saved version.
+Before adoption, the latest check selects the version. A null `check` means there is no
+separate caller verdict. A historical pass with a different interface remains readable.
+
 The working view exposes `accepted_formal_report_sha256` from the current meaning receipt. When a fresh formal check changes the reference evidence, review and accept the new report before granting Engineering permission.
 
 The component working view includes `remaining_checks`. A null value means Trader cannot confirm a grant for this definition. A positive value counts unused checks under that grant. A failed check still consumes a slot. Consult the attempt history to compare submissions before making a separate adoption decision.

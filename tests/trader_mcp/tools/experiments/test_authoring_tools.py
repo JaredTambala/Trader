@@ -190,6 +190,12 @@ def test_engineering_brief_requires_current_human_authority(tmp_path):
     current[0] = replace(current[0], authorization_receipt_id=grant.receipt_id)
     brief = _call(server, "research_get_component_brief", args)
     assert brief["ok"] and brief["data"]["definition"]["name"] == "Momentum"
+    from inspect import getsource
+    from trader.predictions import SessionSignal
+
+    interface = brief["data"]["signal_interface"]
+    assert interface["source"] == getsource(SessionSignal)
+    assert "ranked_session_return" in interface["example"]
     assert brief["data"]["reference_cases"]["required_case_names"]
     assert brief["data"]["operation_meaning"]["operation"] == "ranked_session_return"
     assert "partially tied group can have a nonzero score" in brief["data"]["operation_meaning"]["tie_handling"]

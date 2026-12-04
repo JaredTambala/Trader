@@ -111,6 +111,11 @@ def check_component_cases(
         raise ValueError("component conformance requires linux_bwrap execution")
     kind = implementation.implementation_kind
     validate_component_cases(manifest, kind)
+    from trader_research.methodology.signal_interfaces import checked_signal_contract
+
+    contract = implementation.entrypoint["runtime_contract"]
+    if kind == "signal" and contract != checked_signal_contract(manifest["validator"]):
+        raise ValueError("Independent cases require a different signal caller")
     results, blockers = [], []
     for case in manifest["cases"]:
         result = _result(case, expected_digest=json_payload_hash(case["expected"]))
@@ -152,7 +157,10 @@ def check_component_cases(
                 if worker is not None:
                     worker.close()
         _finish(result, results, blockers)
+    normal, rejected = results[:len(manifest["cases"])], results[len(manifest["cases"]):]
+    callable_ok = all(len(row["actual"]) == 2 for row in normal) and all(row["status"] == "passed" for row in rejected)
     return {"status": "passed" if not blockers else "blocked", "kind": "component_reference",
+            "runtime_contract": contract, "caller_check": "passed" if callable_ok else "blocked",
             "validator": manifest["validator"], "validator_sha256": manifest["validator_sha256"],
             "case_results": results}, blockers
 

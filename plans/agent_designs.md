@@ -86,6 +86,8 @@ identities in code before retaining an executable command, rejecting model-suppl
 should retain exact semantic evidence and bounded source declarations while dropping superseded source excerpts;
 metadata must never be mistaken for independent implementation validity.
 
+Before Engineering writes a signal, Trader supplies the installed interface selected by the approved inputs and outputs. A passing calculation authorizes no claim about other callers.
+
 For a checked numerical signal, Engineering can start fresh source after a catalogue comparison establishes that the compared implementation requires adaptation or authorship. The decision, source and subsequent independent report remain tied to the accepted revision and human grant.
 
 A closed Engineering build with a sealed, compiled package can be checked by a distinct submission-only attempt under the same current human grant after a verified pre-dispatch deadline refusal. The original author and closed outcome stay attributable. The independent report belongs to the checker.

@@ -4494,6 +4494,16 @@
             "description": "Owner-visible conversation for the adopted check or, before adoption, the latest check. Null when the retained evidence does not identify exactly one conversation.",
             "title": "Originating Conversation Id"
           },
+          "signal_caller": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignalCaller"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "technical_blockers": {
             "items": {
               "type": "string"
@@ -12438,6 +12448,48 @@
           "review_node_keys"
         ],
         "title": "SessionReviewLinkContract",
+        "type": "object"
+      },
+      "SignalCaller": {
+        "description": "Compare the accepted operation with the adopted or latest checked entry point.",
+        "properties": {
+          "check": {
+            "anyOf": [
+              {
+                "enum": [
+                  "passed",
+                  "blocked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check"
+          },
+          "recorded": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded"
+          },
+          "required": {
+            "title": "Required",
+            "type": "string"
+          }
+        },
+        "required": [
+          "required",
+          "recorded",
+          "check"
+        ],
+        "title": "SignalCaller",
         "type": "object"
       },
       "SignalDraftRequest": {

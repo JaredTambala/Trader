@@ -3375,6 +3375,7 @@ export interface components {
              * @description Owner-visible conversation for the adopted check or, before adoption, the latest check. Null when the retained evidence does not identify exactly one conversation.
              */
             originating_conversation_id?: string | null;
+            signal_caller?: components["schemas"]["SignalCaller"] | null;
             /** Technical Blockers */
             technical_blockers: string[];
         };
@@ -6431,6 +6432,18 @@ export interface components {
             session_digest: string;
             /** Session Id */
             session_id: string;
+        };
+        /**
+         * SignalCaller
+         * @description Compare the accepted operation with the adopted or latest checked entry point.
+         */
+        SignalCaller: {
+            /** Check */
+            check: ("passed" | "blocked") | null;
+            /** Recorded */
+            recorded: string | null;
+            /** Required */
+            required: string;
         };
         /**
          * SignalDraftRequest

@@ -118,6 +118,28 @@ const history: History = { next_after_sequence: null, items: [{ question_status:
 } }] };
 
 describe("Shared exact component review", () => {
+  it("preserves the historical EMA decision while explaining the incorrect session label", () => {
+    const past: DefinitionDetail = {...detail, definition: {operation: "numerical_signal_v1"},
+      independent_numerical_cases: true,
+      item: {...detail.item, human: "adopted", human_implementation_ref: implementation},
+      signal_caller: {required: "trader_research.methodology.signal_interfaces.NamedObservationSignal",
+        recorded: "trader.predictions.SessionSignal", check: null}};
+    render(<ComponentReview detail={past} working={null} busy={false} run={vi.fn()} />);
+    expect(screen.getByText("Adoption retained")).toBeVisible();
+    expect(screen.getByText("NamedObservationSignal")).toBeVisible();
+    expect(screen.getByText(/saved implementation records SessionSignal/)).toBeVisible();
+    expect(screen.queryByText("Adopt checked version")).toBeNull();
+  });
+
+  it("shows the caller verdict for a scored session separately from the implementation outcome", () => {
+    const contract = "trader.predictions.SessionSignal";
+    render(<ComponentReview detail={{...detail, item: {...detail.item, technical: "blocked", implementation_ref: implementation},
+      signal_caller: {required: contract, recorded: contract, check: "passed"}}}
+      working={null} busy={false} run={vi.fn()} />);
+    expect(screen.getByText("SessionSignal")).toBeVisible();
+    expect(screen.getByText(/Caller check passed/)).toBeVisible();
+  });
+
   it("explains an unavailable origin before offering a new conversation", () => {
     render(<ConversationPane input={createRef()} conversation={null} selection={definition} originUnavailable
       busy={false} refresh={vi.fn()} run={vi.fn()} reviewDefinition={vi.fn()} />);

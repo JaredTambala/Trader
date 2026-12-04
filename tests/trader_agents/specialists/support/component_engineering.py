@@ -32,9 +32,9 @@ from tests.trader_agents.support.runtime_contracts import _session, _task
 from tests.trader_research.experiments.support.component_authoring import _setup
 
 
-def context():
+def context(canonical=None):
     """Build a genuine meaning/grant and an explicitly scoped test catalogue."""
-    canonical = _setup("equal")
+    canonical = canonical or _setup("equal")
     old = first_slice_tool_catalogue()
     definitions = {
         (item.role, item.name): item

@@ -9,7 +9,6 @@ Non-goals: model choice, historical data coverage, or a real researcher's approv
 
 from hashlib import sha256
 import json
-from pathlib import Path
 import subprocess
 import sys
 
@@ -17,11 +16,8 @@ import pytest
 
 from trader_research.coding.investigation_review import editor_revision
 from trader_research.experiments.implementations.component_authoring import submit_component_revision
-from trader_research.foundation import ArtifactReference
-from trader_research.methodology import numerical_conformance
-from tests.trader_research.experiments.support.component_authoring import _arguments, _setup
-from tests.trader_research.governance.support.component_decisions import authorize
-from tests.trader_research.methodology.component_fixtures import definition_payload
+from trader_research.methodology.signal_interfaces import NUMERICAL
+from tests.trader_research.experiments.support.component_authoring import _arguments, qualified_context
 
 
 SOURCE = '''from decimal import Decimal
@@ -44,22 +40,19 @@ def build_component(parameters):
 '''
 
 
-def qualified_context():
-    """Build a disposable mathematical revision and explicit fixture grant."""
-    ctx = _setup(profile="momentum", authorize=False)
-    suite = json.loads(Path(numerical_conformance.__file__).with_name("volume_turnover_cases.json").read_text())
-    meaning = suite["meaning"]
-    definition = definition_payload(name="Turnover test", operation="numerical_signal_v1",
-        **{key: meaning[key] for key in ("input_contract", "output_contract", "numeric_policy", "missing_policy")},
-        parameters={"selected": "turnover", "observations": meaning["observations"],
-                    "variants": [{"key": "turnover", "label": "Turnover", "raw": meaning["raw"], "score": meaning["score"]}],
-                    "examples": [{"label": "Illustration", "values": suite["cases"][0]["observations"]}]})
-    ref = ArtifactReference(**ctx["methods"].define(definition).artifacts["definition"])
-    report = ArtifactReference(**ctx["methods"].validate(ref).artifacts["formal_report"])
-    ctx.update(definition=ref, formal=report, working_id=ctx["human"].create(ref).working_id,
-               brief=ctx["methods"].get_brief(ref, report), profile="Turnover test")
-    ctx["authorization"] = authorize(ctx, attempts=2, timeout=300)
-    return ctx
+def test_numerical_factory_example_obeys_the_wire_boundary():
+    """The installed example consumes available observations and emits canonical results."""
+    from trader_research.experiments.implementations.isolation.named_signal import named_inputs, named_output
+
+    interface = qualified_context()["brief"].data["signal_interface"]
+    namespace = {}
+    exec(interface["example"], namespace)
+    instance = namespace["build_component"]({})
+    clock = "2026-11-02T16:00:00+00:00"
+    for change, direction in (("-8.5", "-1"), ("0", "0"), ("1", "1"), (None, None)):
+        sample = {"observations": {"change": change}, "available_at": {"change": clock}, "as_of": clock}
+        result = named_output(instance.evaluate(named_inputs(sample, {"change": "difference"})))
+        assert result["raw"] == result["score"] == direction
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="managed worker uses Linux isolation")
@@ -79,6 +72,15 @@ def test_managed_turnover_checks_expose_wrong_measure_and_immutable_replay(tmp_p
     result = submit_component_revision(**args)
     assert result.ok == (not wrong), result
     report = result.data["implementation_validation_report"]
+    assert report["fixture"]["runtime_contract"] == NUMERICAL
+    assert report["fixture"]["caller_check"] == "passed"
+    from trader_research.experiments.implementations.domain import ImplementationVersion
+
+    record = ctx["artifacts"].load_artifact_record("implementation_version", report["implementation_version_id"])
+    assert ImplementationVersion.from_dict(record.payload).entrypoint["runtime_contract"] == NUMERICAL
+    incorrect = {**record.payload["entrypoint"], "runtime_contract": "trader.predictions.SessionSignal"}
+    with pytest.raises(ValueError, match="runtime contract must be"):
+        ImplementationVersion.from_dict({**record.payload, "entrypoint": incorrect})
     cases = {row["name"]: row for row in report["fixture"]["case_results"]}
     assert cases["opposing_directions"]["status"] == ("blocked" if wrong else "passed")
     assert ctx["human"].read(ctx["working_id"]).adoption_receipt_id is None

@@ -153,7 +153,9 @@ producer state and selects only the first planned action. Its marked PostgreSQL 
 
 ## Emit typed indicator evidence
 
-A custom signal implements `evaluate(bars) -> SignalEvaluation`. Compute each indicator series once, then return
+A custom bar signal subclasses `trader.signals.Signal` and implements `name`, `window` and
+`evaluate(bars) -> SignalEvaluation`. The generator rejects unrelated objects before reading their windows.
+Compute each indicator series once, then return
 the scalar and typed observation tuple together; declare the display meaning at the producer.
 The event writer supplies series identity and signal correlation. Untyped observation entries are rejected before any event write.
 

@@ -7,9 +7,9 @@ from trader_research.experiments import PythonSourceBundle, capture_python_envir
 from trader_research.foundation import ArtifactReference, InMemoryResearchArtifactStore
 from trader_research.governance import AuthoringBudget, ComponentDecisionCommand
 from trader_research.infrastructure.component_decisions import InMemoryComponentDecisionStore
-from trader_research.methodology import ComponentServices
+from trader_research.methodology import ComponentServices, numerical_conformance
 from tests.trader_research.methodology.component_fixtures import definition_payload
-from tests.trader_research.governance.support.component_decisions import decision_service
+from tests.trader_research.governance.support.component_decisions import authorize, decision_service
 
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -91,6 +91,24 @@ def _setup(profile="composite", *, authorize=True, artifacts=None, decisions=Non
     return {"artifacts": artifacts, "methods": methods, "human": human, "executor": executor,
             "working_id": state.working_id, "definition": definition_ref, "formal": formal_ref,
             "authorization": authorization, "brief": brief, "profile": profile}
+
+
+def qualified_context():
+    """Build a disposable mathematical revision and explicit fixture grant."""
+    ctx = _setup(profile="momentum", authorize=False)
+    suite = json.loads(Path(numerical_conformance.__file__).with_name("volume_turnover_cases.json").read_text())
+    meaning = suite["meaning"]
+    definition = definition_payload(name="Turnover test", operation="numerical_signal_v1",
+        **{key: meaning[key] for key in ("input_contract", "output_contract", "numeric_policy", "missing_policy")},
+        parameters={"selected": "turnover", "observations": meaning["observations"],
+                    "variants": [{"key": "turnover", "label": "Turnover", "raw": meaning["raw"], "score": meaning["score"]}],
+                    "examples": [{"label": "Illustration", "values": suite["cases"][0]["observations"]}]})
+    ref = ArtifactReference(**ctx["methods"].define(definition).artifacts["definition"])
+    report = ArtifactReference(**ctx["methods"].validate(ref).artifacts["formal_report"])
+    ctx.update(definition=ref, formal=report, working_id=ctx["human"].create(ref).working_id,
+               brief=ctx["methods"].get_brief(ref, report), profile="Turnover test")
+    ctx["authorization"] = authorize(ctx, attempts=2, timeout=300)
+    return ctx
 
 
 def _arguments(context, *, source=None, operation="attempt-1", previous=None, bounds=None):

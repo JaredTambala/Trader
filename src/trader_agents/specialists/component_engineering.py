@@ -6,6 +6,7 @@ budget. They never compute an expected answer or call Research internals.
 """
 
 from collections.abc import Awaitable, Callable, Mapping
+from hashlib import sha256
 from typing import Any
 
 from trader_research.foundation import json_payload_hash, stable_research_id
@@ -140,6 +141,13 @@ def update_component_lifecycle(
             )
         if definition.get("kind") not in {"signal", "composite", "allocation"}:
             raise ValueError("unsupported pure component meaning")
+        if definition["kind"] == "signal":
+            interface = summary.get("signal_interface")
+            if (not isinstance(interface, Mapping) or not interface.get("contract") or not interface.get("example")
+                    or not isinstance(interface.get("source"), str) or not interface["source"]
+                    or sha256(interface["source"].encode()).hexdigest() != interface.get("source_sha256")):
+                raise ValueError("Engineering requires the installed signal interface and example before writing")
+            state["signal_interface"] = dict(interface)
         if definition.get("operation") == "numerical_signal_v1":
             parameters = definition["parameters"]
             choice = next(row for row in parameters["variants"] if row["key"] == parameters["selected"])
