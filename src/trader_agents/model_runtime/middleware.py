@@ -98,8 +98,10 @@ class _NativeToolSchemaError(ValueError):
 
 
 def _unavailable_tool_choice(tools: Sequence[BaseTool]) -> _NativeToolSchemaError:
-    """Treat an out-of-menu choice as one correctable selection before any dispatch."""
+    """Allow a corrected selection only while the role can still choose a tool."""
     names = sorted(tool.name for tool in tools if isinstance(tool, BaseTool))
+    if not names:
+        return _NativeToolSchemaError("Only the declared final response is permitted.", structural=False)
     return _NativeToolSchemaError(
         "The requested tool is unavailable. No call was dispatched. Choose from the currently offered "
         "tools or the declared final response. Offered tools: " + ", ".join(names) + ".",
@@ -543,6 +545,8 @@ class ResearchAgentMiddleware(AgentMiddleware[ResearchAgentState]):
                                   **_failure(account_error or guard_error or exc, code, message)})
 
     def _validate_model_result(self, response, ai, request, role_state, settled) -> ExtendedModelResponse:
+        if any(call["name"].startswith("broker_") for call in ai.tool_calls):
+            raise _NativeToolSchemaError("Research agents have no broker authority.", structural=False)
         if any(call["name"] in self.lifecycle.host_only_tools for call in ai.tool_calls):
             raise _NativeToolSchemaError("Only Trader may issue this command.", structural=False)
         provider_final = self.profile.response_strategy == "provider_strategy" and response.structured_response is not None
