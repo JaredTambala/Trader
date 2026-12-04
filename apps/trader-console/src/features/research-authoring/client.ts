@@ -34,12 +34,14 @@ export async function loadSourceCheck(definitionId: string, signal: AbortSignal)
 }
 
 /** Ask the scoped API for one verified page or passage, never a client-selected file. */
-export async function loadSourcePassage(definitionId: string, citationId: string, signal: AbortSignal) {
+export async function loadSourcePassage(definitionId: string, citationId: string, signal: AbortSignal, number?: number) {
   const page = result(await client.GET("/api/library/components/{definition_id}/sources/{citation_id}", {
-    params: { path: { definition_id: definitionId, citation_id: citationId } }, signal,
+    params: { path: { definition_id: definitionId, citation_id: citationId }, query: { page: number } }, signal,
   }));
   if (page.definition_id !== definitionId || page.citation_id !== citationId)
     throw new Error("This passage does not match the selected citation.");
+  if (number !== undefined && (page.format !== "pdf" || page.page_number !== number || !page.page_count || number > page.page_count))
+    throw new Error("The viewer could not verify the requested page.");
   if (page.format === "pdf" && !page.image_base64) throw new Error("The original PDF page is unavailable.");
   return page;
 }

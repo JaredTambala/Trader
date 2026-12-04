@@ -1088,7 +1088,9 @@ and gates are recorded in the
 ## Console component authoring evidence
 
 Source check shows where the rules of a saved definition came from. A reading linked to a
-research note supplies context. Opening it checks the original and location. It does not
+research note supplies context. A new draft can also retain bookmarks selected from actual
+textbook reads. With the original and the conversation grant available, the researcher can
+move through the PDF from the cited location. Opening it checks the original and location. It does not
 establish that a book supplied the rule. The local browser test uses a synthetic signal,
 a sample PDF and a Word paragraph. Existing EMA records require their own authorised
 links before the Console can reopen those pages.

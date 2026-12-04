@@ -16,3 +16,7 @@
 .paper { margin-top: 12px; overflow: auto; max-height: 65vh; }
 .paper img { width: 100%; display: block; }
 .paper img[data-zoom="true"] { width: max(1250px, 145%); max-width: none; }
+.readerControls, .readerControls form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.readerControls { padding: 10px 0; border-block: 1px solid var(--border); }
+.readerControls input { width: 7ch; font: inherit; color: inherit; background: transparent; border: 1px solid var(--border); padding: 4px; }
+.readerControls > button:last-child { margin-inline-start: auto; }

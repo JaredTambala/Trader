@@ -73,8 +73,13 @@ the saved revision, even while you preview a different calculation. Read the int
 inspect each rule. A researcher may have chosen a smoothing rate while Trader proposed how to
 turn the result into a score. Neither choice requires a book.
 
-Choose **Open passage** to read a linked PDF page or Word paragraph. **Edition** identifies
-the copy used. A reading under **Research context** provides background. A citation under an
+When a draft draws on a book in your library, choose **Open document**. The viewer starts
+at the cited PDF page. If a definition continues overleaf, choose **Next**. You can also enter
+a page number and choose **Go**. **Cited page** returns to the bookmark, which stays with
+the revision when you reopen it. The page number counts from the start of the PDF.
+
+**Open passage** means access is limited to the linked passage. **Edition** identifies
+the original used. A reading under **Research context** provides background. A citation under an
 individual rule records a claim about that rule. Compare it with the passage yourself. An
 unavailable original or unverified citation leaves a gap. Choose **Back to sources** to inspect
 another document or close the window to return to the same revision and examples.
