@@ -42,13 +42,16 @@ A successful call returns a reference of the form `research://postgres/backtest_
 
 ## Backtest Result Review
 
-Call `research_get_backtest_results` with either the run ID or the URI. A successful lookup means the stored record could be read. Look at `data.backtest_run.status` before interpreting its summary. For a run marked `passed`, the reader checks that the completion receipt is well formed and that its run ID agrees with both the record and the bundled result. The excerpt shows where `_require_saved_completion` begins that check. [Result reader source](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/backtests/execution.py#L666)
+Call `research_get_backtest_results` with either the run ID or the URI. A successful lookup means the stored record could be read. Look at `data.backtest_run.status` before interpreting its summary. For a run marked `passed`, the reader checks that the completion receipt is well formed and that its run ID agrees with both the record and the bundled result. The excerpt shows where `_require_saved_completion` begins that check. [Result reader source](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/backtests/execution.py#L669)
 
 <!-- verified: source-excerpt ../../src/trader_research/experiments/backtests/execution.py -->
 ```python
 if payload.get("status") == "passed":
     result = (payload.get("bundle") or {}).get("result") or {}
-    receipt = BacktestCompletion.from_dict(result.get("completion"))
+    completion = result.get("completion")
+    if not isinstance(completion, Mapping):
+        raise ValueError("Canonical result is missing its completion receipt")
+    receipt = BacktestCompletion.from_dict(completion)
 ```
 
 If the returned run is blocked, read its warnings and blockers to find out why it stopped. The lookup can succeed for that record even when there is no completion receipt. If the run cannot be found, or a run marked `passed` has a missing, malformed or mismatched receipt, lookup fails. Reconcile the original run identity and evidence before deciding whether another execution is needed.

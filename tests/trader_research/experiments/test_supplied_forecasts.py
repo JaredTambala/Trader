@@ -123,3 +123,14 @@ def test_artifact_ownership_does_not_grant_agent_authority():
     from trader_research.governance import DOMAIN_OWNER_BY_ARTIFACT_TYPE
     assert DOMAIN_OWNER_BY_ARTIFACT_TYPE["executable_label_series"] == "Data"
     assert DOMAIN_OWNER_BY_ARTIFACT_TYPE["supplied_forecast_sequence"] == "Experiments"
+
+
+@pytest.mark.parametrize("change", [
+    {"labels": []}, {"window": None}, {"available_at": 0},
+    {"observation_cutoff": None}, {"value": "0.01"}, {"value": True},
+])
+def test_retained_forecast_rejects_unknown_fields_and_implicit_conversions(change):
+    """Reload cannot discard fields or coerce malformed clocks and supplied values into a forecast."""
+    payload = forecast_fixture().forecasts[0].to_dict()
+    with pytest.raises(ValueError):
+        SuppliedForecast.from_dict({**payload, **change})

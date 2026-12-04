@@ -1,6 +1,7 @@
 """Immutable supplied forecasts and exact, point-in-time replay requests."""
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, fields
 from datetime import datetime, timezone
 import math
 
@@ -53,13 +54,23 @@ class SuppliedForecast:
     @classmethod
     def from_dict(cls, payload: dict[str, object]) -> "SuppliedForecast":
         """Reconstruct retained evidence through the same validation boundary."""
-        fields = dict(payload)
-        window = dict(fields.pop("window"))
+        if set(payload) != {field.name for field in fields(cls)}:
+            raise ValueError("Supplied forecast fields differ from the retained contract")
+        raw_window = payload["window"]
+        if not isinstance(raw_window, Mapping):
+            raise ValueError("Supplied forecast requires an executable window")
+        window = dict(raw_window)
         for name in ("decision_at", "exit_at"):
             window[name] = datetime.fromisoformat(window[name])
-        for name in ("observation_cutoff", "available_at"):
-            fields[name] = datetime.fromisoformat(fields[name])
-        return cls(window=ExecutableLabelRequest(**window), **fields)
+        symbol, inputs, risk = payload["symbol"], payload["input_id"], payload["risk_input_id"]
+        cutoff, available = payload["observation_cutoff"], payload["available_at"]
+        value = payload["value"]
+        if (not isinstance(symbol, str) or not isinstance(inputs, str) or not isinstance(risk, str)
+                or not isinstance(cutoff, str) or not isinstance(available, str)
+                or not isinstance(value, (int, float))):
+            raise ValueError("Malformed supplied forecast identities, clocks or value")
+        return cls(ExecutableLabelRequest(**window), symbol, datetime.fromisoformat(cutoff),
+                   datetime.fromisoformat(available), value, inputs, risk)
 
 
 @dataclass(frozen=True)
@@ -102,8 +113,8 @@ class SuppliedForecastSequence:
         forecasts = tuple(sorted(self.forecasts, key=lambda f: (f.window.decision_at, f.window.label_key)))
         if not forecasts or len({f.window.label_key for f in forecasts}) != len(forecasts):
             raise ValueError("Supplied forecast windows must be nonempty and unique")
-        security_symbols = {}
-        decision_inputs = {}
+        security_symbols: dict[str, str] = {}
+        decision_inputs: dict[datetime, tuple[str, str]] = {}
         output_keys = set()
         for forecast in forecasts:
             window = forecast.window

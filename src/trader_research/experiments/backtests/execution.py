@@ -108,7 +108,7 @@ class RecordingRiskPipeline(RiskManager):
     def __init__(self, managers: Sequence[tuple[str, RiskManager]]) -> None:
         self._managers = tuple(managers)
         self._decisions: list[dict[str, Any]] = []
-        components = []
+        components: list[RiskManager] = []
         for identity, manager in self._managers:
             leaves = manager.components()
             for position, leaf in enumerate(leaves):
@@ -299,7 +299,10 @@ def run_backtest_specification(
                 payload=persisted.payload,
                 artifact_reference=persisted.reference().to_dict(),
             )
-        existing = event_store.connection().execute(
+        connect = getattr(event_store, "connection", None)
+        if not callable(connect):
+            raise ValueError("Backtest execution requires a store with a readable run history")
+        existing = connect().execute(
             "SELECT status FROM runs WHERE run_id=%s", [run_id]
         ).fetchone()
         if existing is not None:
@@ -485,8 +488,8 @@ def _validate_replay_data_identity(
         end = parse_datetime(window.get("end"), "dataset.end")
         retained_snapshot.replay_bars(symbols=dataset["symbols"], timeframe=dataset["timeframe"],
                                       start=start, end=end)
-        records = [row for row in retained_snapshot.bars
-                   if row.symbol in dataset["symbols"] and start <= row.ts <= end]
+        records = tuple(row for row in retained_snapshot.bars
+                        if row.symbol in dataset["symbols"] and start <= row.ts <= end)
     elif dataset.get("equity_snapshot_id") is not None:
         raise ValueError("Retained equity snapshot is required; mutable data cannot substitute")
     else:
@@ -666,7 +669,10 @@ def _backtest_application_result(
 def _require_saved_completion(payload: Mapping[str, Any]) -> None:
     if payload.get("status") == "passed":
         result = (payload.get("bundle") or {}).get("result") or {}
-        receipt = BacktestCompletion.from_dict(result.get("completion"))
+        completion = result.get("completion")
+        if not isinstance(completion, Mapping):
+            raise ValueError("Canonical result is missing its completion receipt")
+        receipt = BacktestCompletion.from_dict(completion)
         if receipt.run_id != payload.get("run_id") or result.get("run_id") != receipt.run_id:
             raise ValueError("Canonical result completion identity mismatch")
 

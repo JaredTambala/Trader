@@ -92,7 +92,7 @@ class OptunaOptimizationEngine:
         Raises:
             ValueError: If provider storage violates the isolation policy.
         """
-        import optuna  # type: ignore[import-not-found]
+        import optuna
 
         blocker = self._configuration_blocker()
         if blocker:
