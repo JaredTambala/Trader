@@ -63,7 +63,7 @@ def register_coding_tools(
                 context, services = resolve_authoring_access(
                     command, context_provider=authoring_context_provider, service_provider=authoring_service_provider,
                 )
-                if services.coding is None or context.definition_ref is None:
+                if services.coding is None or context.definition_ref is None or not context.definition_ref.uri:
                     raise AuthoringToolDenied("controlled coding requires a service and exact delegated meaning")
                 definition_id = context.definition_ref.uri.rsplit("/", 1)[-1]
                 if command == CODING_CREATE_WORKSPACE:
@@ -76,11 +76,12 @@ def register_coding_tools(
                             or workspace.get("build_contract_id") != definition_id):
                         raise AuthoringToolDenied("workspace is outside the exact delegated attempt")
                 if side_effect == SideEffect.LOCAL_MUTATING and command != CODING_DESTROY_WORKSPACE:
-                    if services.decisions is None:
+                    if services.decisions is None or context.authorization_receipt_id is None:
                         raise AuthoringToolDenied("coding requires the human decision service")
                     receipt = services.decisions.get_authoring_authority(context.require_working(),
                                                                         context.authorization_receipt_id)
-                    if receipt.pins.definition_ref != context.definition_ref:
+                    if (receipt.pins is None or receipt.command.budget is None
+                            or receipt.pins.definition_ref != context.definition_ref):
                         raise AuthoringToolDenied("coding meaning differs from the current human authorization")
                     if command == CODING_CREATE_WORKSPACE and candidate_revision:
                         current = services.decisions.read(context.require_working())

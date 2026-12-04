@@ -11,7 +11,8 @@ from hashlib import sha256
 
 def main() -> int:
     """Check one explicitly identified candidate using the definition and saved independent cases."""
-    from named_signal import named_inputs, named_output
+    # The editor receives only the standalone adapter beside this script.
+    adapter = importlib.import_module("named_signal")
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", help="Choose an exact workspace when this revision has several attempts.")
@@ -38,6 +39,8 @@ def main() -> int:
     source_bytes = source.read_bytes()
     print(f"Source {source} | {sha256(source_bytes).hexdigest()}")
     module_spec = importlib.util.spec_from_loader("reviewed_candidate", loader=None)
+    if module_spec is None:
+        raise ImportError("Unable to prepare the selected candidate module")
     module = importlib.util.module_from_spec(module_spec)
     # Execute the bytes whose digest was printed, even if Engineering publishes a later edit.
     exec(compile(source_bytes, str(source), "exec"), module.__dict__)
@@ -46,14 +49,14 @@ def main() -> int:
     for case in review["cases"] + review["rejections"]:
         try:
             try:
-                values = named_inputs(case["input"], review["parameters"]["observations"])
+                values = adapter.named_inputs(case["input"], review["parameters"]["observations"])
             except ValueError:
                 if case.get("expected_error") != "invalid_input":
                     raise
             else:
                 if "expected_error" in case:
                     raise ValueError("Expected input rejection")
-                actual = named_output(factory(parameters=review["parameters"]).evaluate(values))
+                actual = adapter.named_output(factory(parameters=review["parameters"]).evaluate(values))
                 if actual != case["expected"]:
                     raise ValueError(f"Expected {case['expected']}, received {actual}")
             print("PASS", case["name"])

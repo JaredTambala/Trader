@@ -131,7 +131,7 @@ The current retained package contains one entry source. Reject additional Python
 modules instead of silently omitting their source or reading arbitrary host files.
 Tests and other inert package files remain part of the retained package identity.
 """
-    if services.coding is None or context.definition_ref is None:
+    if services.coding is None or context.definition_ref is None or not context.definition_ref.uri:
         raise AuthoringToolDenied("submission requires controlled coding and an exact delegated definition")
     definition_id = context.definition_ref.uri.rsplit("/", 1)[-1]
     author = context.attempt_id
@@ -173,6 +173,8 @@ def register_component_tools(
     def register(function):
         server.add_tool(function, description=COMPONENT_TOOL_DESCRIPTIONS[function.__name__])
         registered = server._tool_manager.get_tool(function.__name__)
+        if registered is None:
+            raise RuntimeError(f"Component tool registration failed for {function.__name__}")
         # FastMCP's default argument model silently ignores extras. Authority
         # fields and unused operation keys must instead be rejected at ingress.
         registered.fn_metadata.arg_model.model_config["extra"] = "forbid"

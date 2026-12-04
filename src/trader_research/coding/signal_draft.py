@@ -108,6 +108,8 @@ def draft_definition(
 def check_draft(definition: ComponentDefinition, source: bytes, image: str) -> list[dict]:
     """Compare isolated outputs to worked examples and independent cases on the host."""
     review = numerical_review(definition)
+    if review.selected is None:
+        raise ValueError("Select a calculation before checking the draft.")
     suite = numerical_conformance.matching_suite(definition, review)
     manifest = (numerical_conformance.independent_cases(definition, suite) if suite
                 else numerical_reference.build_cases(definition, review))

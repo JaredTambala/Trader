@@ -311,7 +311,7 @@ class CodingWorkspaceService:
             )
             if type(candidate_revision) is not int or not 0 <= candidate_revision <= 2:
                 raise ValueError("candidate revision must be a bounded integer")
-            identity = {"attempt_id": normalized_attempt, "build_contract_id": normalized_contract,
+            identity: dict[str, object] = {"attempt_id": normalized_attempt, "build_contract_id": normalized_contract,
                         "repository_revision": self.policy.repository_revision}
             if candidate_revision:
                 identity["candidate_revision"] = candidate_revision
