@@ -17,6 +17,13 @@ To see Trader's configured environment, start the Python API and the Next.js fro
 
 The first tutorial ends when you can explain a ready, empty environment. You can then [choose data](#choose-data-and-prepare-an-experiment), [follow an execution](#follow-execution-and-interpret-the-result), or [maintain the frontend contract](#maintain-a-screen-and-its-contract).
 
+## Inspect the basis for a definition
+
+From Library open the saved component in Research review. Choose **Source check** beside
+its name to see the recorded choices and linked passages. This reads the selected revision
+without modifying a draft, a test result or an approval. The browser requests one passage
+through the same-origin API when opened. See the [researcher guide](docs/formal/index.md#check-where-a-rule-came-from).
+
 ## Start the screen
 
 In a research conversation with a [configured investigation editor](../../docs/environment.md#local-code-server-investigation),

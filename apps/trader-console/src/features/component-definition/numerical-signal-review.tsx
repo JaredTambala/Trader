@@ -4,6 +4,7 @@ import { useState } from "react";
 import { WorkbenchButton, WorkbenchField } from "../workbench/workbench";
 import type { DefinitionWorkspaceContext } from "../research-authoring/research-authoring-workspace";
 import { editableMeaning, record, strings, text } from "./meaning";
+import { DefinitionEvidence } from "./definition-evidence";
 import styles from "./domain.module.css";
 
 /** Present the versioned calculation and compare the same observations under each interpretation. */
@@ -33,7 +34,7 @@ export function NumericalSignalReview({ context }: { context: DefinitionWorkspac
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save this revision."); }
   }
   return <section className={styles.definition} aria-label="Numerical signal review">
-    <header><h2>{detail.item.name}</h2></header>
+    <header><h2>{detail.item.name}</h2><DefinitionEvidence item={detail.item} /></header>
     <p className={styles.purpose}>{detail.item.purpose}</p>
     {strings(definition.evidence_notes).length > 0 && <section><h3>Source and interpretation</h3>
       {strings(definition.evidence_notes).map((note, index) => <p key={index}>{note}</p>)}</section>}
