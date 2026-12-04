@@ -4,12 +4,14 @@ from trader.runtime.operator_control import is_human_operator_principal
 
 from ..component_library_contracts import (
     ComponentEvidenceKind, ComponentEvidencePage, ComponentLibraryDetail, ComponentLibraryPage, ComponentLibraryQuery,
+    ComponentSourceCheck, SourcePassage,
 )
 from ..contracts import TraderPrincipal
 from ..repositories.component_library import (
     ComponentLibraryInvalid, ComponentLibraryNotFound, ComponentLibraryRepository,
 )
 from ..contracts import ConsoleDatabaseUnavailable
+from .component_sources import recorded_sources
 
 __all__ = ["ComponentLibraryService", "ComponentLibraryAuthorityError", "ComponentLibraryInvalid",
            "ComponentLibraryNotFound", "ConsoleDatabaseUnavailable"]
@@ -40,6 +42,16 @@ class ComponentLibraryService:
     async def get(self, principal: TraderPrincipal, definition_id: str) -> ComponentLibraryDetail:
         """Reopen canonical meaning without claiming it is adopted or profitable."""
         return await self._repository.get(self._owner(principal), definition_id)
+
+    async def sources(self, principal: TraderPrincipal, definition_id: str) -> ComponentSourceCheck:
+        """Read recorded origins only after resolving an exact owner-visible revision."""
+        detail = await self.get(principal, definition_id)
+        return recorded_sources(detail.definition)
+
+    async def passage(self, principal: TraderPrincipal, definition_id: str, citation_id: str) -> SourcePassage:
+        """Refuse passage access without a verified local edition."""
+        await self.get(principal, definition_id)
+        raise ComponentLibraryNotFound("No authorised passage is available for this revision")
 
     async def evidence(self, principal: TraderPrincipal, definition_id: str, artifact_type: ComponentEvidenceKind,
                        artifact_id: str, *, offset: int, limit: int) -> ComponentEvidencePage:

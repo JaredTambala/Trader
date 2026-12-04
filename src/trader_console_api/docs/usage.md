@@ -1299,6 +1299,12 @@ page contract to the whole predecessor lineage, including superseded or unaccept
 substitutes a newer definition. Historical technical evidence, human adoption and scientific quality are separate;
 all Library items remain scientifically unassessed. Source code and model payloads are not returned.
 
+To check a rule, request `GET /api/library/components/{definition_id}/sources` with the same human identity.
+For example, a distance calculation can be Trader's proposal while its smoothing weight is the researcher's
+choice. Read each saved value, origin and reference. A missing origin remains unknown. A claimed source
+without verifiable evidence stays marked as such. Notes can describe a book without establishing that it
+defines the score. Source check never accepts or changes the definition.
+
 To reopen an adopted version in its original conversation, pass the detail response's
 `originating_conversation_id` alongside the definition ID. The conversation is visible to the same owner in the
 same scope. Its Engineering reply or system reply to a saved check identifies the implementation and report named in the adoption receipt.
