@@ -70,6 +70,62 @@ integration or disposition work. Close a delivered work item only after its test
 its disposable branch and worktree in the same delivery step. Completion reports identify any retained work and explain
 why it remains. These are delivery responsibilities; the harness does not automate integration or cleanup.
 
+## Land a tested combination
+
+The integration owner runs the harness from the primary checkout. Use the same reviewed manifest
+throughout. A short-lived batch can use `--manifest .trader-development/batch.yaml` before each
+subcommand. Copy the existing manifest there and declare the source items and one integration
+item. Keep that copy with the evidence. Each item needs its own ID, branch, worktree and checks.
+The owner may run the harness from a candidate script by absolute path while keeping the working
+directory at the primary checkout. The manifest contains trusted shell commands. Review them and
+the source code before running them. Use the linked checkout's code and leave credentials out of commands.
+
+1. **Choose the order.** Give the integration item `merge.mode: integration`, `merge.target: main`
+   and an ordered `merge.after` list with every source item ID. Include shared contracts before their
+   consumers. Put at least one check for the combined user journey in the candidate's `journey`
+   profile. For schema changes, test a fresh installation and an upgrade with representative data.
+   Declare the required CI checks under `ci`. The harness treats each declared profile as required.
+2. **Build and assemble.** Start the items and candidate on current `main`. Review each writer's
+   commit and run `check ITEM --profile PROFILE` for every profile. In the integration worktree,
+   merge each reviewed SHA separately in the declared order using `git merge --no-ff SHA`. Resolve
+   conflicts there. The gate checks ancestry and order. Prepare any squashes on the source branches
+   before testing. Move only code and migrations. Keep working data, credentials and logs isolated.
+3. **Rehearse.** Run `landing-check BATCH`. The harness pins the base, ordered source commits and
+   their evidence, the manifest and the candidate SHA. It reruns every source check in the candidate
+   worktree, using the candidate's test database for database checks, then runs the combined checks.
+   The report shows which item's check failed. A rehearsal needs no human approval. Even a successful
+   rehearsal needs a passing `ci` profile before it can land.
+4. **Review.** Show the Product Owner the exact SHA, changes, results and remaining limitations.
+   After explicit approval, record `landing-approve BATCH --commit FULL_SHA --notes REFERENCE`.
+   Use the Notion decision as the reference. The candidate's product intent must be accepted and
+   its current-state evidence fresh. A changed commit, plan, source verdict or rerun requires new
+   checks and approval. A pause or redirect blocks landing.
+5. **Integrate locally.** Use `land BATCH --commit FULL_SHA`. The harness revalidates the evidence,
+   serializes landings across this clone and fast-forwards clean local `main`. This command never
+   pushes. If `main` or a writer has advanced, rebuild the batch and retest. Coordinate other Git
+   users too. The lock covers harness operations only.
+6. **Verify.** Keep the integration worktree and its database. Run `landing-verify BATCH --commit FULL_SHA`.
+   The harness checks that `main` and the candidate still match and reruns the journey on those
+   contents using the isolated candidate environment. A failed or interrupted verification keeps
+   other landings on hold. Correct an environmental failure and retry the same verification.
+   For a code defect, stop, preserve the evidence and obtain a recovery decision before changing
+   the integrated revision. Publish only with separate authorization, verify the remote SHA and CI,
+   then record the outcome and retire the completed worktrees and databases.
+
+The check and approval records reside in the candidate's local state file. After a crash, inspect
+`trader-pending-landing.json` in the common Git directory against the current main SHA. Confirm no owner
+is running before clearing a stale lock directory. If Git advanced main, resume verification. If it
+did not, record the interrupted attempt before clearing the pending file and rebuilding the candidate.
+
+The harness checks the declared CI commands' exit codes. It does not authenticate the reviewer or
+poll GitHub. The integration owner must verify that the commands cover the required jobs and inspect
+remote results at the exact revision. Failed or missing checks block approval. There is no automatic
+exception for pre-existing failures.
+
+The [landing tests](../tests/cross_package/workflows/test_worktree_landing.py) reproduce two independent
+passes followed by a combined failure, a corrected fast-forward and a failed verification that pauses
+the next landing. They operate in disposable repositories.
+
 ## Boundary contract discipline
 
 Create a shared contract only when a capability crosses a process, trust, package-ownership, persistence, recovery, or
@@ -173,10 +229,15 @@ and records the commit-bound results under `.trader-development/state/`. `review
 `continue`, `merge`, `pause`, or `redirect`; it does not merge or publish anything. `report` explains each track's
 product purpose, local phase, product decisions, acceptance scenarios, evidence obligations, and human review question.
 
-The local state directories are ignored by Git. They are operational breadcrumbs, not a second planning database. A
-track is ready to merge only after its checks pass against the current worktree commit and the human review decision is
-`merge`, the product-intent baseline is accepted, and current-state evidence is fresh and consistent; the harness does
-not perform the merge automatically.
+The Git-ignored state retains the last result of each required profile on a clean worktree commit.
+A changed worktree commit or track definition invalidates the previous check set. A rerun clears that
+profile's previous result and merge decision before execution, so interruption cannot preserve a pass.
+Use one pytest invocation per database or journey check. For these pytest commands the harness requires
+a report with executed cases and no skips. Other commands must return a failure for omitted checks.
+
+A track marked `ready-for-integration` has passed all declared checks and received an item review on
+its current commit. The product-intent review and current-state evidence must also be current.
+This decision only admits the item to integration. A human still reviews the combined result.
 
 ## Development loop
 

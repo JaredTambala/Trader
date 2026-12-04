@@ -450,7 +450,28 @@ tracks:
     harness.record_review(config, "example", "merge", "the focused check passed")
     assert harness.track_status(config, config.tracks[0])["phase"] == "needs-review"
     harness.record_intent_review(config, "accept", "the baseline is understood")
-    assert harness.track_status(config, config.tracks[0])["phase"] == "ready-to-merge"
+    assert harness.track_status(config, config.tracks[0])["phase"] == "ready-for-integration"
+    changes = worktree / "pending"
+    changes.write_text("pending", encoding="utf-8")
+    assert harness.track_status(config, config.tracks[0])["phase"] == "invalid-worktree"
+    with pytest.raises(harness.HarnessError, match="dirty"):
+        harness.run_checks(config, "example", "focused")
+    _git(worktree, "add", "pending")
+    _git(worktree, "commit", "-m", "successor")
+    assert harness.track_status(config, config.tracks[0])["phase"] == "needs-check"
+    harness.run_checks(config, "example", "focused")
+    assert harness.track_status(config, config.tracks[0])["phase"] == "needs-review"
+
+
+def test_required_database_pytest_cannot_succeed_by_skipping(tmp_path: Path) -> None:
+    """A required database check that returns success via pytest.skip still blocks admission."""
+    (tmp_path / "test_example.py").write_text(
+        "import pytest\ndef test_example(): pytest.skip('not provisioned')\n", encoding="utf-8"
+    )
+    check = harness.Check("fixture", f"{sys.executable} -m pytest -qq test_example.py", requires_database=True)
+    result = harness._run_with_evidence(check, tmp_path, {"PATH": os.environ["PATH"]})
+    assert result.returncode == 1
+    assert "skipped" in result.stderr
 
 
 def test_prepare_copies_tracked_template_without_overwriting_local_file(tmp_path: Path) -> None:
