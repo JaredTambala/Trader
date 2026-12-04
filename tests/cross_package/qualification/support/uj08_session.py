@@ -16,6 +16,7 @@ from trader_agents import (
     AgentEventEmitter, AgentRole, OperatorInterruption, OperatorResponse,
     development_model_profiles, first_slice_programs, open_postgres_checkpointer,
 )
+from trader_agents.model_runtime.profiles import NEMOTRON_ULTRA_MODEL_PROFILE_ID
 from trader_agents.mcp.client import McpSessionBinding, open_stdio_role_session
 from tests.cross_package.qualification.support.local_data_loop import compose_data_runtime
 from tests.cross_package.qualification.support.local_data_replay import NoExternalWork
@@ -44,7 +45,9 @@ class PausedModel(ScriptedChatModel):
 def campaign_session():
     """Build the exact approved UJ-08 scope without initializing a runtime."""
     base_session = _session(session_id="workflow-uj08-real")
-    programs = first_slice_programs()
+    # Both the paused caller and its replacement are scripted. Use the same
+    # bounded profile in both processes to fund the full Coordinator context.
+    programs = first_slice_programs(model_profile_id=NEMOTRON_ULTRA_MODEL_PROFILE_ID)
     program = programs.for_role(AgentRole.RESEARCH_COORDINATOR)
     profile_id = program.model_profile_id
     profile = development_model_profiles().get(profile_id)
@@ -141,8 +144,12 @@ async def pause_session(dsn: str, client: Any) -> dict[str, Any]:
             client, "research_create_agent_session", {"session": session.to_dict()}
         )
         running = asyncio.create_task(runtime.start(session))
+        entered = asyncio.create_task(gate._entered.wait())
         try:
-            await asyncio.wait_for(gate._entered.wait(), timeout=30)
+            await asyncio.wait((running, entered), timeout=30, return_when=asyncio.FIRST_COMPLETED)
+            if running.done():
+                raise AssertionError(f"Session ended before the pause point: {running.result()!r}")
+            assert entered.done(), "Session did not enter the scripted model"
             paused = await runtime.interrupt(
                 session,
                 OperatorInterruption(
@@ -160,8 +167,10 @@ async def pause_session(dsn: str, client: Any) -> dict[str, Any]:
                 "kind": paused.kind,
             }
         finally:
+            entered.cancel()
             if not running.done():
                 running.cancel()
+            await asyncio.gather(running, entered, return_exceptions=True)
 
 
 async def resume_session(dsn: str) -> dict[str, Any]:
