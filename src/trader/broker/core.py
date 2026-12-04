@@ -291,6 +291,8 @@ class AlpacaPaperBroker(Broker):
         enums = import_module("alpaca.trading.enums")
         request = requests.GetOrdersRequest(status=enums.QueryOrderStatus.OPEN, limit=max_orders + 1, nested=False)
         orders = self._with_retries(self._client.get_orders, filter=request)
+        if not isinstance(orders, (list, tuple)):
+            raise ValueError("Broker did not return a complete open-order page")
         if len(orders) > max_orders:
             raise ValueError("Broker open-order budget exceeded; complete recovery is unavailable")
         return [self._normalize_order_response(order, {}) for order in orders]

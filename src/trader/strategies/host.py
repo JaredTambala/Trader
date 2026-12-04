@@ -20,7 +20,7 @@ from trader.market_data.recent_bars import StoredRecentBarReader
 from trader.portfolio import Portfolio, PortfolioState
 from trader.predictions.domain import canonical_json_hash
 from .decision import Strategy, StrategyContext, materialize_strategy_context
-from .inputs import StrategyInputProvider, StrategyInputs
+from .inputs import StrategyInput, StrategyInputProvider, StrategyInputs
 from .result import StrategyOutput
 
 
@@ -340,7 +340,7 @@ class StrategyHost:
         """Build all configured provider inputs before strategy code runs."""
         if not self._input_providers:
             return context
-        values = []
+        values: list[StrategyInput] = []
         for provider in self._input_providers:
             if provider.evaluation_scope != self._evaluation_scope:
                 raise ValueError("strategy input provider scope differs from strategy scope")
@@ -364,9 +364,12 @@ class StrategyHost:
             symbol = signal.symbol.strip().upper() if signal.symbol is not None else None
             signal_id = deterministic_signal_event_id(run_id, cycle_id, symbol or "*", signal.signal_name)
             signal_ids[(signal.signal_name, symbol)] = signal_id
-            provenance = dict(signal.to_dict().get("provenance", {}))
+            provenance = dict(signal.provenance)
             provider_id = str(provenance.get("provider_id") or "")
-            source_names = tuple(str(item) for item in provenance.get("source_output_names", ()))
+            names = provenance.get("source_output_names", ())
+            if not isinstance(names, (list, tuple)):
+                raise ValueError("Signal provenance must name a sequence of provider outputs")
+            source_names = tuple(str(item) for item in names)
             prediction_refs = tuple(
                 prediction_event_ids.get((provider_id, symbol, name))
                 for name in source_names
@@ -411,7 +414,9 @@ class StrategyHost:
         written: set[str] = set()
         for item in inputs.values:
             item_payload = item.to_dict()
-            provenance = dict(item_payload["provenance"])
+            provenance = item_payload["provenance"]
+            if not isinstance(provenance, Mapping):
+                raise ValueError("Serialized strategy input provenance must be a mapping")
             model_identity = dict(provenance.get("model_identity") or {})
             observations = provenance.get("prediction_observations") or ()
             for raw in observations:
@@ -467,7 +472,10 @@ class StrategyHost:
         indicator: IndicatorObservation,
     ) -> None:
         document = indicator.to_payload()
-        metadata = dict(document.get("metadata", {}))
+        raw_metadata = document["metadata"]
+        if not isinstance(raw_metadata, Mapping):
+            raise ValueError("Serialized indicator metadata must be a mapping")
+        metadata = dict(raw_metadata)
         metadata["signal_event_id"] = signal_id
         metadata.setdefault("series_id", indicator.indicator_name)
         metadata.setdefault("series_label", indicator.indicator_name)

@@ -75,3 +75,14 @@ def test_malformed_provider_positions_are_not_silently_flattened(changes):
     with pytest.raises(ValueError, match="Broker position"):
         normalize_alpaca_position({"symbol": "AAPL", "asset_class": "us_equity", "qty": "2",
                                   "avg_entry_price": "100"} | changes)
+
+
+def test_unexpected_response_cannot_report_zero_open_orders():
+    """Refuse a missing order page even if its value happens to be empty."""
+    class Client:
+        def get_orders(self, *, filter):
+            return {}
+
+    broker = AlpacaPaperBroker(api_key="unused", secret_key="unused", event_store=NoOpEventStore(), client=Client())
+    with pytest.raises(ValueError, match="complete open-order page"):
+        broker.list_open_orders(max_orders=1)
