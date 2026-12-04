@@ -29,9 +29,13 @@ test("governed blocked evidence supports a durable human choice", async ({ page 
   await expect(page.getByText("Verified persisted evidence", { exact: true })).toBeVisible();
   await expect(page.getByText("Independent scientific review: Not assessed", { exact: true })).toBeVisible();
   const decisionPanel = page.getByRole("region", { name: "Choose what happens next" });
-  await expect(decisionPanel.getByText(basis.evidence.source_run_ref.artifact_id, { exact: true })).toBeVisible();
-  await expect(decisionPanel.getByText(basis.evidence.data_ref.artifact_id, { exact: true })).toBeVisible();
-  await expect(decisionPanel.getByText(`Blocked outcome: ${basis.evidence.blocked_evidence.outcome_ref.artifact_id}`, { exact: true })).toBeVisible();
+  const identity = decisionPanel.locator("details").filter({ hasText: "Implementation evidence 1" });
+  await identity.getByText("Inspect exact identity").click();
+  await expect(identity.getByText(basis.evidence.source_run_ref.artifact_id, { exact: true })).toBeVisible();
+  await expect(identity.getByText(basis.evidence.data_ref.artifact_id, { exact: true })).toBeVisible();
+  const outcome = decisionPanel.locator("details").filter({ has: page.getByText("Blocked outcome", { exact: true }) });
+  await outcome.getByText("Inspect exact identity").click();
+  await expect(outcome.getByText(basis.evidence.blocked_evidence.outcome_ref.artifact_id, { exact: true })).toBeVisible();
   await expect(decisionPanel.getByText("Unavailable — no canonical session link", { exact: true })).toBeVisible();
   await expect(decisionPanel.getByText("Unavailable — no retained graph link", { exact: true })).toBeVisible();
   await decisionPanel.getByText("Exact artifact hashes and revisions", { exact: true }).click();

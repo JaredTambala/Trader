@@ -17,6 +17,7 @@ from trader.event_store.console_read_contract import install_console_read_contra
 from trader_agents import AgentRole
 from trader_agents.mcp.client import open_stdio_role_session
 from trader_console_api import ApprovedExperimentBacktestExecutor, BacktestRunnerResearchProducer, ResearchJobWorker
+from trader_console_api.repositories.named_experiments_schema import install_named_experiment_schema
 from trader_research.governance import QUANT_RESEARCH_SUPERVISOR_OWNER, ResearchIssue, ResearchJob, ResearchJobStatus, WorkflowOutcome, WorkflowOutcomeStatus
 from trader_research.foundation import json_payload_hash
 from trader_research.infrastructure.postgres import PostgresResearchArtifactStore, PostgresResearchJobStore
@@ -40,6 +41,7 @@ def isolated_database(settings: dict[str, Any]) -> Iterator[tuple[CampaignStore,
         try:
             with psycopg.connect(dsn) as connection:
                 install_console_read_contract(connection)
+                install_named_experiment_schema(connection)
             yield CampaignStore(dsn, "public", events, artifacts,
                                 PostgresResearchJobStore(artifacts.connection())), campaign_settings
         finally:
