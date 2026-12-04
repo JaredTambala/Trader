@@ -6,7 +6,8 @@ Collaborators: Guarded development Postgres, real Research definitions/formal ch
     real async pool and routes; explicit synthetic implementation/decision rows
     test read projections only, never claim managed admission or human adoption.
 Guarantees: Late commits cannot change a page sequence; owner/scope and cursor
-    filters remain bound, exact evidence is source-free and history is bounded.
+    filters remain bound, field assertions require original editions, implementation
+    evidence omits candidate code and history is bounded.
 Non-goals: Agent generation, managed code qualification and deployed authentication.
 """
 
@@ -37,11 +38,14 @@ from trader_console_api.routers.component_library import router
 from trader_console_api.services.component_library import ComponentLibraryService
 from trader_research.foundation import ArtifactReference, InMemoryResearchArtifactStore, ResearchArtifactRecord, json_payload_hash
 from trader_research.governance.artifacts import DOMAIN_OWNER_BY_ARTIFACT_TYPE
-from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
+from trader_research.infrastructure.postgres import PostgresKnowledgeStore, PostgresResearchArtifactStore
 from trader_research.infrastructure.postgres.component_decision_store import PostgresComponentDecisionStore
 from trader_research.infrastructure.postgres.conversation_store import PostgresConversationStore
+from trader_research.infrastructure.postgres.knowledge.schema import KNOWLEDGE_SCHEMA_STATEMENTS
+from trader_research.knowledge.component_evidence import component_generation_digest
 from trader_research.methodology import ComponentServices
 from tests.cross_package.qualification.support.development_postgres import assert_selected_development_connection
+from tests.trader_research.knowledge.test_component_evidence import corpus
 from tests.trader_research.methodology.component_fixtures import definition_payload
 
 pytestmark = pytest.mark.postgres
@@ -100,6 +104,59 @@ def insert_record(connection, record):
     connection.execute(sql.SQL("INSERT INTO research_artifacts ({},immutable) VALUES ({},true)").format(
         sql.SQL(",").join(map(sql.Identifier, names)), sql.SQL(",").join(sql.Placeholder() for _ in names)),
         [fields[key] for key in names])
+
+
+def test_field_citation_requires_same_value_current_grant_and_exact_original(library_database, tmp_path):
+    """A formal field citation reopens original text only under the current scoped corpus grant."""
+    dsn, artifacts = library_database
+    evidence, source, chunk = corpus(tmp_path, requested_by=OWNER, scope_id=SCOPE)
+    with psycopg.connect(dsn) as connection:
+        for statement in KNOWLEDGE_SCHEMA_STATEMENTS:
+            if any(f"CREATE TABLE IF NOT EXISTS {name} (" in statement
+                   for name in ("knowledge_sources", "knowledge_chunks")):
+                connection.execute(statement)
+    index = PostgresKnowledgeStore(dsn=dsn, ensure_schema=False)
+    try:
+        index.save_source(source)
+        index.replace_chunks(source.source_id, (chunk,))
+    finally:
+        index.close()
+    binding = evidence.read(source.source_id, [chunk.chunk_id]).data["chunks"][0]["field_bindings"]["parameters"]
+    origins = definition_payload()["field_origins"]
+    origins["parameters"] = {"origin": "source_supported", "reference": binding}
+    pin = define(artifacts, "Bound choice", field_origins=origins)
+    identity = pin.uri.rsplit("/", 1)[-1]
+    changed = define(artifacts, "Changed choice", field_origins=origins,
+                     parameters={"lookback_sessions": 24, "negate": False})
+    grant = tmp_path / "corpus.json"
+    config = dict(requested_by=OWNER, scope_id=SCOPE, sources=[dict(source_id=source.source_id,
+        file_sha256=source.file_hash, generation_sha256=component_generation_digest((chunk,)))])
+    principal = TraderPrincipal(principal_id=OWNER)
+
+    async def exercise():
+        async with repository(dsn) as (_, database):
+            repo = ComponentLibraryRepository(database, SCOPE, corpus_path=grant)
+            service = ComponentLibraryService(repo)
+
+            async def citation(definition_id=identity):
+                review = await service.sources(principal, definition_id)
+                return next(rule.citations[0] for rule in review.rules if rule.field == "parameters")
+
+            assert (await citation()).status == "unverified"
+            grant.write_text(json.dumps(config))
+            target = await citation()
+            assert target.status == "available" and target.location == "Line 1"
+            assert (await service.passage(principal, identity, target.citation_id)).text == chunk.text
+            assert (await citation(changed.uri.rsplit("/", 1)[-1])).status == "unverified"
+            grant.write_text(json.dumps({**config, "scope_id": "other"}))
+            with pytest.raises(ComponentLibraryInvalid):
+                await service.passage(principal, identity, target.citation_id)
+            grant.write_text(json.dumps(config))
+            (tmp_path / "approved.md").write_text("Changed original")
+            with pytest.raises(ComponentLibraryInvalid):
+                await service.passage(principal, identity, target.citation_id)
+
+    asyncio.run(exercise())
 
 
 @pytest.mark.parametrize("sort", ["name", "newest"])

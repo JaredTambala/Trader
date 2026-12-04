@@ -35,6 +35,7 @@ from tests.trader_research.methodology.component_fixtures import definition_payl
 
 
 def _pdf() -> bytes:
+    pytest.importorskip("pypdf", reason="The mixed source fixture needs Trader's knowledge extra")
     from pypdf import PdfWriter
     from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
@@ -146,6 +147,20 @@ def test_mixed_choices_and_context_are_independent(reading):
     passage = client.get(f'{url}/{word["citation_id"]}')
     assert passage.headers["cache-control"] == "no-store"
     assert passage.json()["text"] == "Rank sectors by their trailing return."
+
+
+def test_original_proposal_needs_no_document(reading):
+    """A new idea without notes shows the research choice and borrows no book references."""
+    client, _ = reading
+    store = client.app.state.component_library_service._repository.store
+    origins = definition_payload()["field_origins"]
+    origins["parameters"] = {"origin": "trader_proposed", "reference": "Try a quarter of returns."}
+    pin = define(store, "Original idea", evidence_notes=[], field_origins=origins)
+    review = client.get(f"/api/library/components/{pin.uri.rsplit('/', 1)[-1]}/sources").json()
+    assert review["context"] == review["notes"] == []
+    assert all(not rule["citations"] for rule in review["rules"])
+    rule = next(rule for rule in review["rules"] if rule["field"] == "parameters")
+    assert rule["origin"] == "trader_proposed" and rule["reference"] == "Try a quarter of returns."
 
 
 @pytest.mark.skipif(not Path("/usr/bin/gs").is_file(), reason="PDF preview needs Ghostscript")

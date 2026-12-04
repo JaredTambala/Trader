@@ -1151,6 +1151,13 @@ file, rejects symbolic links, checks the complete file digest and returns a sing
 The browser supplies neither a file path nor a page number. No document contents enter the conversation or
 change the saved origins. The reading links can be withdrawn independently of permanent definition history.
 
+A field marked `source_supported` follows an additional check. In a read-only repeatable-read transaction,
+the Library repository uses the same owner-scoped corpus and `ComponentEvidenceService.verify_field` as
+authoring. That check ties the saved value to an explicit assertion in an approved generation and rejects
+conflicting assertions. The repository then checks the registered original's digest and locates the exact
+assertion in that file. If either check fails, the recorded origin survives but the passage cannot open.
+No embedding search runs. A readable PDF or Word passage linked to the same field remains context.
+
 The evidence drilldown loads one immutable artifact in a read-only repeatable-read transaction and verifies its full
 payload digest, owner/scope and exact definition binding. Technical reports also resolve the exact implementation and
 compare its source hash. An allowlisted projection returns complete case rows within a one-megabyte response budget;

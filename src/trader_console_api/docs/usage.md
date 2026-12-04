@@ -1305,6 +1305,13 @@ choice. Read each saved value, origin and reference. A missing origin remains un
 without verifiable evidence stays marked as such. Notes can describe a book without establishing that it
 defines the score. Source check never accepts or changes the definition.
 
+Some definitions record an exact field assertion from an indexed text or Markdown file. To read one,
+keep the original at its registered absolute path and select the existing component corpus grant with
+`TRADER_MCP_COMPONENT_CORPUS_PATH`. An available citation with no `note_index` identifies the original
+by its file digest and gives the starting line. The assertion must match the saved field and occur once
+in the original. The preview accepts UTF-8 originals up to 8 MB and assertions up to 4,000 characters.
+Exploratory textbook grants alone cannot establish field support or open a book from Library.
+
 To open context from a saved evidence note, the operator sets `TRADER_CONSOLE_SOURCE_REVIEW_PATH` to the
 absolute path of a private JSON file outside the checkout. Store approved copies alongside it as
 `<sha256>.pdf` or `<sha256>.docx`. Use only trusted local originals. The top-level keys are

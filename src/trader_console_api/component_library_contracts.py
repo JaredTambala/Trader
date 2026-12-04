@@ -1,4 +1,4 @@
-"""Bounded, source-free Library views over canonical reusable component records."""
+"""Bounded Library views of component definitions, check results and documentary sources."""
 
 from datetime import datetime
 from typing import Any, Literal

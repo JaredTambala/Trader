@@ -67,6 +67,10 @@ class ComponentLibraryService:
                             citation_id: str | None = None) -> tuple[ComponentSourceCheck, SourcePassage | None]:
         detail = await self.get(principal, definition_id)
         review = recorded_sources(detail.definition)
+        if any(rule.origin == "source_supported" for rule in review.rules):
+            assertion = await self._repository.assertions(detail.definition, review, citation_id)
+            if assertion is not None:
+                return review, assertion
         try:
             passage = await asyncio.to_thread(document_context, self._source_review_path,
                                               principal.principal_id, detail.definition["scope_id"],
