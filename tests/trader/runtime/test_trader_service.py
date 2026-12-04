@@ -52,7 +52,7 @@ class FakeAlpacaBroker:
     def get_positions(self):
         return [
             {
-                "symbol": "BTC",
+                "symbol": "MSFT",
                 "asset_class": "us_equity",
                 "qty": "-1",
                 "avg_entry_price": "39.77",
@@ -154,8 +154,8 @@ def test_trader_service_fails_closed_on_broker_position_mismatch(monkeypatch) ->
         **{
             **config.__dict__,
             "broker_type": "alpaca",
-            "market_data_asset_class": "crypto",
-            "market_data_symbols": ("BTC/USD",),
+            "market_data_asset_class": "stocks",
+            "market_data_symbols": ("AAPL",),
         }
     )
     monkeypatch.setattr(
@@ -190,7 +190,7 @@ def test_trader_service_preserves_prior_portfolio_on_failed_recovery(
         "position_snapshots",
         {
             "asof_ts": "2026-01-01T00:00:00+00:00",
-            "symbol": "ETH/USD",
+            "symbol": "GOOG",
             "qty": 5.0,
             "avg_price": 2000.0,
             "cash_balance": 12345.0,
@@ -204,8 +204,8 @@ def test_trader_service_preserves_prior_portfolio_on_failed_recovery(
         **{
             **config.__dict__,
             "broker_type": "alpaca",
-            "market_data_asset_class": "crypto",
-            "market_data_symbols": ("BTC/USD",),
+            "market_data_asset_class": "stocks",
+            "market_data_symbols": ("AAPL",),
         }
     )
     monkeypatch.setattr(
@@ -238,7 +238,7 @@ def test_trader_service_preserves_prior_portfolio_on_failed_recovery(
         )
         .fetchall()
     )
-    assert rows == [("ETH/USD", 5.0, 2000.0, 12345.0)]
+    assert rows == [("GOOG", 5.0, 2000.0, 12345.0)]
 
 
 def test_trader_service_periodic_reconcile_uses_broker_capability(monkeypatch) -> None:

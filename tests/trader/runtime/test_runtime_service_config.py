@@ -132,14 +132,23 @@ def test_build_notify_cycle_config_scopes_symbol_timeframe_and_asset_class() -> 
 
     scoped = build_notify_cycle_config(
         config,
-        {"symbol": "AAPL", "timeframe": "1Min", "asset_class": "crypto"},
+        {"symbol": "AAPL", "timeframe": "1Min", "asset_class": "stocks"},
     )
 
     assert scoped is not config
     assert scoped.market_data_symbols == ("AAPL",)
     assert scoped.strategy_timeframe == "1Min"
-    assert scoped.market_data_asset_class == "crypto"
+    assert scoped.market_data_asset_class == "stocks"
     assert config.market_data_symbols == ("MSFT",)
+
+
+def test_notify_cycle_rejects_non_equity_notification() -> None:
+    """A notification cannot change the runtime into a non-equity market."""
+    with pytest.raises(ValueError, match="equities only"):
+        build_notify_cycle_config(
+            _config(),
+            {"symbol": "BTC/USD", "timeframe": "1Min", "asset_class": "crypto"},
+        )
 
 
 def test_build_notify_cycle_config_requires_symbol_and_defaults_missing_fields() -> (
