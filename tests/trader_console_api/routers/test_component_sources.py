@@ -231,3 +231,46 @@ def test_multiple_sources_are_allowed_but_do_not_change_the_rule(reading, tmp_pa
     assert [c["status"] for c in rule["citations"]] == ["unverified", "unverified"]
     for c in rule["citations"]:
         assert client.get(f'{url}/{c["citation_id"]}').status_code == 409
+
+
+def test_bookmark_navigates_one_original_and_rechecks_permission(tmp_path, monkeypatch):
+    """A draft retains only a locator. Navigation never writes pages or extends a passage grant."""
+    from pydantic import SecretStr
+    from trader_console_api.repositories import source_documents
+    from trader_research.foundation import BookLink
+
+    app = fixture_app(tmp_path)
+    repo = app.state.component_library_service._repository
+    path, = tmp_path.glob("*.pdf")
+    link = BookLink("chat", "study", path.stem, "a"*64, "Study", 2)
+    pin = define(repo.store, "Book proposal", book_links=[asdict(link)])
+    identity = pin.uri.rsplit("/", 1)[-1]
+    grant = tmp_path / "books.json"
+    grant.write_text(json.dumps(dict(requested_by=OWNER, scope_id=SCOPE, purpose="exploratory_book",
+        conversation_id="chat", sources=[dict(source_id="study", file_sha256=path.stem, generation_sha256="a"*64)])))
+    monkeypatch.setattr(source_documents, "_registered_path", lambda *args: path)
+    app.state.component_library_service = ComponentLibraryService(repo, corpus_path=grant,
+        book_dsn=SecretStr("unused"), source_review_path=tmp_path / "read.json")
+    before = set(tmp_path.iterdir())
+    client = TestClient(app)
+    url = f"/api/library/components/{identity}/sources"
+    context, = client.get(url).json()["context"]
+    assert context["document_start"] == 2
+    target = url + "/" + context["citation_id"]
+    if not Path("/usr/bin/gs").is_file():
+        assert context["status"] == "unavailable"
+        return
+    first = client.get(target).json()
+    other = client.get(target + "?page=1")
+    assert first["page_number"] == first["page_count"] == 2
+    assert other.headers["cache-control"] == "no-store"
+    assert other.json()["page_number"] == 1
+    assert other.json()["image_base64"] != first["image_base64"]
+    assert client.get(target + "?page=3").status_code >= 400
+    assert before == set(tmp_path.iterdir())
+    legacy = f"/api/library/components/{app.state.definition_id}/sources"
+    old = client.get(legacy).json()["context"][0]["citation_id"]
+    assert client.get(legacy + "/" + old + "?page=1").status_code == 404
+    grant.unlink()
+    assert client.get(target + "?page=1").status_code >= 400
+    assert client.get(url).json()["context"][0]["status"] == "unavailable"

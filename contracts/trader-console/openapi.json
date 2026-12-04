@@ -2742,6 +2742,44 @@
         "title": "BlockedEvidenceIssueContract",
         "type": "object"
       },
+      "BookLink": {
+        "properties": {
+          "conversation_id": {
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "file_sha256": {
+            "title": "File Sha256",
+            "type": "string"
+          },
+          "generation_sha256": {
+            "title": "Generation Sha256",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "source_id",
+          "file_sha256",
+          "generation_sha256",
+          "title",
+          "page"
+        ],
+        "title": "BookLink",
+        "type": "object"
+      },
       "BoundedNextExperimentContract": {
         "additionalProperties": false,
         "description": "Bounded successor experiment attached to a refine or continue decision.",
@@ -10553,6 +10591,14 @@
             ],
             "title": "Attempt Id"
           },
+          "book_links": {
+            "items": {
+              "$ref": "#/components/schemas/BookLink"
+            },
+            "maxItems": 16,
+            "title": "Book Links",
+            "type": "array"
+          },
           "context": {
             "$ref": "#/components/schemas/ConversationContext-Output"
           },
@@ -12754,6 +12800,17 @@
             "title": "Citation Id",
             "type": "string"
           },
+          "document_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Start"
+          },
           "edition": {
             "anyOf": [
               {
@@ -12846,6 +12903,28 @@
               }
             ],
             "title": "Image Base64"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
           },
           "text": {
             "title": "Text",
@@ -16760,6 +16839,24 @@
               "pattern": "^[a-f0-9]{64}$",
               "title": "Citation Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Page"
             }
           }
         ],

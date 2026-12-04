@@ -95,10 +95,11 @@ async def component_sources(definition_id: Identity, response: Response, princip
 
 @router.get("/{definition_id}/sources/{citation_id}", response_model=SourcePassage, responses=_ERRORS)
 async def component_passage(definition_id: Identity, citation_id: Annotated[str, Path(pattern=r"^[a-f0-9]{64}$")],
-                            response: Response, principal: Principal, service: Service) -> SourcePassage | JSONResponse:
+                            response: Response, principal: Principal, service: Service,
+                            page: Annotated[int | None, Query(ge=1, le=100_000)] = None) -> SourcePassage | JSONResponse:
     """Recheck permission and open one exact passage without accepting browser file paths."""
     try:
-        result = await service.passage(principal, definition_id, citation_id)
+        result = await service.passage(principal, definition_id, citation_id, page)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"

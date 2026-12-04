@@ -2705,6 +2705,21 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** BookLink */
+        BookLink: {
+            /** Conversation Id */
+            conversation_id: string;
+            /** File Sha256 */
+            file_sha256: string;
+            /** Generation Sha256 */
+            generation_sha256: string;
+            /** Page */
+            page: number;
+            /** Source Id */
+            source_id: string;
+            /** Title */
+            title: string;
+        };
         /**
          * BoundedNextExperimentContract
          * @description Bounded successor experiment attached to a refine or continue decision.
@@ -5757,6 +5772,8 @@ export interface components {
             actor: string;
             /** Attempt Id */
             attempt_id?: string | null;
+            /** Book Links */
+            book_links?: components["schemas"]["BookLink"][];
             context: components["schemas"]["ConversationContext-Output"];
             /**
              * Created At
@@ -6576,6 +6593,8 @@ export interface components {
         SourceCitation: {
             /** Citation Id */
             citation_id: string;
+            /** Document Start */
+            document_start?: number | null;
             /** Edition */
             edition: string | null;
             /** Location */
@@ -6608,6 +6627,10 @@ export interface components {
             format: "pdf" | "docx" | "text";
             /** Image Base64 */
             image_base64: string | null;
+            /** Page Count */
+            page_count?: number | null;
+            /** Page Number */
+            page_number?: number | null;
             /** Text */
             text: string;
         };
@@ -9169,7 +9192,9 @@ export interface operations {
     };
     component_passage_api_library_components__definition_id__sources__citation_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number | null;
+            };
             header?: never;
             path: {
                 definition_id: string;

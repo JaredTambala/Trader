@@ -123,6 +123,7 @@ class SourceCitation(BaseModel):
     status: Literal["available", "unavailable", "unverified"]
     reason: str | None
     note_index: int | None = None
+    document_start: int | None = None
 
 
 class SourceRule(BaseModel):
@@ -152,3 +153,5 @@ class SourcePassage(BaseModel):
     format: Literal["pdf", "docx", "text"]
     text: str
     image_base64: str | None
+    page_number: int | None = None
+    page_count: int | None = None

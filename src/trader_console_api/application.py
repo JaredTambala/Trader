@@ -245,6 +245,7 @@ def create_app(
                 corpus_path=configured_settings.component_corpus_path,
                 editor_conversations=frozenset(configured_settings.research_editor_ports)),
             source_review_path=configured_settings.source_review_path,
+            corpus_path=configured_settings.component_corpus_path, book_dsn=configured_settings.book_library_dsn,
         )
         app.state.research_authoring_service = ResearchAuthoringService(
             ResearchAuthoringRepository(database, configured_settings.scope.scope_id,
