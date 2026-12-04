@@ -35,7 +35,7 @@ from trader_agents.mcp.policy import PolicyViolation
 from trader_agents.model_runtime.middleware import validate_pending_command
 from trader_agents.model_runtime.native_state import AgentInvocationPins, NATIVE_CHECKPOINT_VERSION
 from trader_agents.specialists.quantitative_methods import QuantitativeMethodsAgent
-from trader_agents.specialists.strategy_engineering import StrategyEngineeringAgent, engineering_invocation_id
+from trader_agents.specialists.strategy_engineering import BuildContract, StrategyEngineeringAgent, engineering_invocation_id
 from trader_agents.specialists.component_engineering import component_operation_key
 
 if TYPE_CHECKING:
@@ -58,14 +58,15 @@ async def authoring_reconciliation_ready(
     terminal = await terminal_authoring_reservations(invocation, worker)
     if not terminal:
         return False
+    revision = invocation.selected_revision
     current = worker.decisions.read(invocation.working_id)
     if (current.definition_ref != invocation.context.selected_ref
             or current.meaning_receipt_id != invocation.meaning_receipt_id
             or current.authorization_receipt_id != invocation.authorization_receipt_id
-            or any(item.revision > invocation.working_revision for item in current.receipts)):
+            or any(item.revision > revision for item in current.receipts)):
         return False
-    progress = [item for item in current.attempts if item.revision > invocation.working_revision]
-    return (current.revision == invocation.working_revision + len(progress)
+    progress = [item for item in current.attempts if item.revision > revision]
+    return (current.revision == revision + len(progress)
             and {item.reservation_id for item in progress} == {item.reservation_id for item in terminal})
 
 
@@ -123,7 +124,7 @@ def _engineering_request(
     return ComponentEngineeringRequest(
         session_id=delegation.session_id, branch_id=delegation.branch_id,
         conversation_id=invocation.conversation_id, working_id=invocation.working_id,
-        pins=authority.pins, expected_revision=invocation.working_revision,
+        pins=authority.pins, expected_revision=invocation.selected_revision,
         authorization_receipt_id=authority.receipt_id,
         max_repairs=min(2, delegation.reserved_revisions, authority.command.budget.max_attempts - 1),
     )
@@ -171,6 +172,8 @@ def _native_submission_outcomes(
 
 def evidence_reference(reference: ArtifactReference) -> CanonicalEvidenceRef:
     """Normalize a verified canonical pin without adding caller-provided ownership."""
+    if not reference.uri:
+        raise ValueError("Canonical evidence requires an immutable URI.")
     return CanonicalEvidenceRef(artifact_type=reference.artifact_type,
         artifact_id=reference.uri.rsplit("/", 1)[-1], uri=reference.uri,
         domain_owner=DOMAIN_OWNER_BY_ARTIFACT_TYPE[reference.artifact_type],
@@ -239,14 +242,15 @@ class BoundAuthoringExecution:
         self.conversations.validate_context(invocation.context)
         if invocation.working_id is None:
             return
+        revision = invocation.selected_revision
         current = self.decisions.read(invocation.working_id)
         if (current.definition_ref != invocation.context.selected_ref
                 or current.meaning_receipt_id != invocation.meaning_receipt_id
                 or current.authorization_receipt_id != invocation.authorization_receipt_id
-                or any(receipt.revision > invocation.working_revision for receipt in current.receipts)):
+                or any(receipt.revision > revision for receipt in current.receipts)):
             raise PolicyViolation("authoring_human_decision_changed", "A newer human decision supersedes this attempt's selected authority.")
-        progress = [item for item in current.attempts if item.revision > invocation.working_revision]
-        if current.revision != invocation.working_revision + len(progress):
+        progress = [item for item in current.attempts if item.revision > revision]
+        if current.revision != revision + len(progress):
             raise PolicyViolation("authoring_unknown_revision", "Working revision advanced without an attributable execution reservation.")
         allowed_actors = await self.worker.authoring_actors(invocation)
         if any(item.actor not in allowed_actors or item.authorization_receipt_id != invocation.authorization_receipt_id
@@ -303,17 +307,19 @@ class BoundAuthoringExecution:
             if role is not AgentRole.STRATEGY_ENGINEERING:
                 raise PolicyViolation("authoring_specialist_unavailable", "This turn has no qualified Data scope for that responsibility.")
             invocation = self.invocation
+            if invocation.working_id is None or invocation.authorization_receipt_id is None:
+                raise PolicyViolation("authoring_grant_required", "Engineering requires an exact work grant.")
             authority = self.decisions.get_authoring_authority(invocation.working_id, invocation.authorization_receipt_id)
-            request = _engineering_request(invocation, delegation, authority)
+            build = _engineering_request(invocation, delegation, authority)
 
-            async def guard(request_value: ComponentEngineeringRequest) -> None:
-                if request_value != request:
+            async def check_build(request_value: BuildContract) -> None:
+                if request_value != build:
                     raise ValueError("Engineering changed its exact host-bound request")
                 await self.guard()
 
-            specialist = StrategyEngineeringAgent(self.worker.model, client, self.worker.tool_catalogue,
-                request_guard=guard, event_emitter=self.worker.event_emitter)
-            return await specialist.run(session=session, delegation=delegation, build_contract=request,
+            engineer = StrategyEngineeringAgent(self.worker.model, client, self.worker.tool_catalogue,
+                request_guard=check_build, event_emitter=self.worker.event_emitter)
+            return await engineer.run(session=session, delegation=delegation, build_contract=build,
                                         program=program, profile=profile, checkpointer=checkpointer)
 
     def _methods_request(self, task: MethodsAuthoringTask, delegation: SpecialistDelegation,

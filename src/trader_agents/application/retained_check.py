@@ -18,7 +18,7 @@ from trader_agents.specialists.component_engineering import component_operation_
 from trader_agents.specialists.strategy_engineering import engineering_invocation_id
 from trader_mcp.protocol.authoring import AuthoringToolContext, RetainedCandidate
 from trader_mcp.protocol.contracts import SideEffect
-from trader_research.foundation import json_payload_hash
+from trader_research.foundation import ArtifactReference, json_payload_hash
 from trader_research.governance import (
     AttemptStatus, ComponentDecisionError, ConversationAttempt, ConversationContext,
     ConversationConflict, PublicConversation, PublicIntent, PublicTurn,
@@ -165,7 +165,7 @@ async def check_saved_candidate(worker: ConversationAuthoringWorker, state: Publ
                                 attempt: ConversationAttempt, writer: str) -> PublicConversation:
     """Run one submission-only check or recover its receipt without another dispatch."""
     cid = state.conversation_id
-    refs = ()
+    refs: tuple[ArtifactReference, ...] = ()
     status = AttemptStatus.FAILED
     try:
         submission = await _load_submission(worker, state, turn)
@@ -174,7 +174,8 @@ async def check_saved_candidate(worker: ConversationAuthoringWorker, state: Publ
         operation = f"check:{candidate.author_attempt_id}:{candidate.package_id}:{attempt.attempt_id}"
         working, receipt = _receipt(worker, submission, attempt.attempt_id, operation)
         if not receipt and not attempt.job_ids and not attempt.stop_requested and attempt.status is AttemptStatus.RESERVED:
-            if (state.context.selected_ref != turn.context.selected_ref or working.revision != source.working_revision
+            if (source.authorization_receipt_id is None or state.context.selected_ref != turn.context.selected_ref
+                    or working.revision != source.working_revision
                     or working.meaning_receipt_id != source.meaning_receipt_id
                     or working.authorization_receipt_id != source.authorization_receipt_id):
                 raise _CheckUnavailable("The selection, accepted definition or work grant has changed since the saved build.")

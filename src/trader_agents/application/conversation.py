@@ -63,13 +63,13 @@ def _clarification_history(state: PublicConversation, turn: PublicTurn) -> tuple
         if basis.intent is not PublicIntent.ANSWER:
             break
         asked = questions.get(basis.question.question_id) if basis.question else None
-        if (asked is None or asked.question != basis.question
+        if (asked is None or asked.question is None or basis.question is None or asked.question != basis.question
                 or asked.context.selected_ref != basis.context.selected_ref
                 or asked.question.owner_role != AgentRole.QUANTITATIVE_METHODS.value
                 or asked.delegation_id != basis.question.delegation_id
                 or asked.revision >= basis.revision):
             raise ConversationConflict("answer lacks its actual earlier Methods question and exact context")
-        original = by_id.get(asked.in_reply_to_turn_id)
+        original = by_id.get(asked.in_reply_to_turn_id) if asked.in_reply_to_turn_id else None
         if (original is None or original.role != "human"
                 or original.revision != asked.question.asked_against_revision
                 or original.revision >= asked.revision):
@@ -251,7 +251,7 @@ class ConversationAuthoringWorker:
             actors = await self.authoring_actors(invocation)
             source_pending = any(
                 item.actor in actors and item.authorization_receipt_id == invocation.authorization_receipt_id
-                and item.revision > invocation.working_revision and item.status in {"reserved", "ambiguous"}
+                and item.revision > invocation.selected_revision and item.status in {"reserved", "ambiguous"}
                 for item in working.attempts
             )
         if source_pending:
@@ -291,7 +291,7 @@ class ConversationAuthoringWorker:
             stale = stale or (working.definition_ref != invocation.context.selected_ref
                 or working.meaning_receipt_id != invocation.meaning_receipt_id
                 or working.authorization_receipt_id != invocation.authorization_receipt_id
-                or any(item.revision > invocation.working_revision for item in working.receipts))
+                or any(item.revision > invocation.selected_revision for item in working.receipts))
         if working is None or not attempt.stop_requested and not stale:
             return False
         terminal = await terminal_authoring_reservations(invocation, self)
@@ -396,7 +396,7 @@ class ConversationAuthoringWorker:
         if reference is not None:
             selected = self.decisions.evidence.get_definition(reference)
             root = selected
-            seen = set()
+            seen: set[str] = set()
             while root.predecessor is not None:
                 if root.definition_id in seen or len(seen) >= 128:
                     raise ValueError("component lineage is cyclic or exceeds the bounded lookup")
@@ -410,6 +410,8 @@ class ConversationAuthoringWorker:
         selected, current = self.selected_work(turn.context.selected_ref)
         if current and current.definition_ref != turn.context.selected_ref:
             raise ConversationConflict("selected immutable definition is not the current human working selection")
+        if turn.intent is None:
+            raise ConversationConflict("An authoring turn requires an explicit human intent.")
         basis, clarifications = _clarification_history(state, turn)
         original_idea = basis.text if clarifications else None
         current_answer = clarifications.pop(0) if turn.intent is PublicIntent.ANSWER else None
@@ -430,7 +432,7 @@ class ConversationAuthoringWorker:
         if invocation.working_id is None:
             return False
         state = self.decisions.read(invocation.working_id)
-        return any(item.revision > invocation.working_revision and item.status in {"reserved", "ambiguous"}
+        return any(item.revision > invocation.selected_revision and item.status in {"reserved", "ambiguous"}
                    for item in state.attempts)
 
     async def _publish(self, binding: BoundAuthoringExecution, turn: PublicTurn,

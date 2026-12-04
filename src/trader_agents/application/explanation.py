@@ -33,14 +33,15 @@ if TYPE_CHECKING:
 async def _saved_proposal(worker, conversation: PublicConversation, turn: PublicTurn) -> ProposalReview | None:
     """Reopen only the selected, still-unaccepted proposal from a failed final review."""
     selection = turn.context.selected_ref
-    if selection is None or selection.artifact_type != "component_definition" or turn.snapshot.active_attempt_id:
+    snapshot = turn.snapshot
+    if snapshot is None or selection is None or selection.artifact_type != "component_definition" or snapshot.active_attempt_id:
         return None
     # Explanation retries refer to the last research outcome, including across failed read-only replies.
     basis = next((item for item in reversed(conversation.turns)
-                  if item.sequence <= turn.snapshot.last_turn_sequence and item.role == "human"
+                  if item.sequence <= snapshot.last_turn_sequence and item.role == "human"
                   and item.intent is not PublicIntent.EXPLAIN), None)
     terminal = next((item for item in reversed(conversation.turns)
-                     if basis and item.sequence <= turn.snapshot.last_turn_sequence
+                     if basis and item.sequence <= snapshot.last_turn_sequence
                      and item.in_reply_to_turn_id == basis.turn_id and item.attempt_id), None)
     if (terminal is None or terminal.role != AgentRole.RESEARCH_COORDINATOR.value
             or selection not in terminal.context.evidence_refs or not terminal.attempt_id):
@@ -92,7 +93,7 @@ async def explain_snapshot(
     program = worker.programs.for_role(AgentRole.RESEARCH_COORDINATOR)
     profile = worker.model_profiles.get(worker.policy.model_profile_id)
     instruction = program.instruction_for("snapshot_explanation")
-    basis = {
+    basis: dict[str, object] = {
         "turn_id": turn.turn_id,
         "text": turn.text,
         "snapshot": snapshot.model_dump(mode="json"),
@@ -106,7 +107,7 @@ async def explain_snapshot(
         instruction = program.instruction_for("proposal_review")
     basis_digest = json_payload_hash(basis)
     invocation_id = "explanation_" + basis_digest
-    scope = {"basis_sha256": basis_digest}
+    scope: dict[str, object] = {"basis_sha256": basis_digest}
     if review:
         scope["reviewed_delegation_ids"] = basis["attempt_ids"]
     pins = AgentInvocationPins(

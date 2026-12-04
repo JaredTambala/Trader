@@ -171,6 +171,8 @@ class AgenticResearchRuntime:
         )
         if session.purpose == "component_authoring":
             from trader_agents.contracts.authoring import AuthoringCheckpoint
+            if self.coordinator.authoring_execution is None:
+                raise ValueError("Component authoring requires a bound invocation.")
             initial["authoring"] = AuthoringCheckpoint(
                 invocation=self.coordinator.authoring_execution.invocation
             ).model_dump(mode="json")
