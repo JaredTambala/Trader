@@ -9,6 +9,7 @@ Non-goals: Agent graph execution, model choice, PostgreSQL, container isolation,
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,7 @@ from tests.trader_agents.contracts_state.support.agentic_scenarios import (
     build_agentic_scenario_sessions,
     load_agentic_scenario_inputs,
 )
+from tests.trader_agents.support.native_data import data_request
 from tests.support.duckdb_store import DuckDBEventStore
 from trader_agents.contracts.inputs import (
     composite_data_scope_from_session,
@@ -72,11 +74,8 @@ def build_strategy(**kwargs):
 def test_complete_and_gap_fixtures_use_real_quality_evidence(tmp_path: Path) -> None:
     """Complete one exact gap without network access or favorable narrowing."""
     scenario = load_agentic_scenario_inputs()["bounded_backfill_and_adaptation"]
-    sessions = build_agentic_scenario_sessions(
-        scenario.scenario_id,
-        repetition=1,
-        freeze_revision=_FREEZE,
-    )
+    # Exercise this frozen gap scenario over the currently supported stock scope.
+    sessions = (_stock_session(),)
     store = DuckDBEventStore(str(tmp_path / "bars.duckdb"))
     try:
         seed_initial_market_data(store, scenario, sessions)
@@ -108,11 +107,7 @@ def test_unfit_fixture_remains_incomplete_after_permitted_loading(
 ) -> None:
     """Preserve an exact negative result after the admitted local loading action."""
     scenario = load_agentic_scenario_inputs()["unfit_requested_scope"]
-    sessions = build_agentic_scenario_sessions(
-        scenario.scenario_id,
-        repetition=1,
-        freeze_revision=_FREEZE,
-    )
+    sessions = (_stock_session(),)
     store = DuckDBEventStore(str(tmp_path / "unfit-bars.duckdb"))
     try:
         seed_initial_market_data(store, scenario, sessions)
@@ -260,6 +255,14 @@ def test_admission_sequence_rejects_unattributed_and_excess_candidates() -> None
     assert "sequence is exhausted" in exhausted.errors[0]["message"]
 
 
+def _stock_session() -> ResearchSession:
+    """Use canonical hourly bars and leave room for an interior gap in the stock session."""
+    request = data_request(loading=True)
+    scope = request["scope"].model_dump(mode="json")
+    scope["items"][0].update(timeframe="1Hour", end="2025-01-02T19:00:00+00:00")
+    return replace(request["session"], scope_envelope={"data_scope": scope})
+
+
 def _data_request(session: ResearchSession) -> DataEnsureLoadedRequest:
     """Build the exact first Data-scope request from one fixture session."""
     scope = composite_data_scope_from_session(session)
@@ -272,10 +275,10 @@ def _data_request(session: ResearchSession) -> DataEnsureLoadedRequest:
         end=datetime.fromisoformat(item.end.replace("Z", "+00:00")),
         mode="backfill",
         provider="alpaca",
-        instrument_type="crypto",
+        instrument_type="stock",
         bar_type="trade_bar",
         configured_provider="alpaca",
-        configured_asset_class="crypto",
+        configured_asset_class=item.asset_class,
     )
 
 

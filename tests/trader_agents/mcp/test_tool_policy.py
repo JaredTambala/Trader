@@ -186,7 +186,7 @@ def test_denied_trading_path_has_no_agent_capability() -> None:
         session=session,
         role=AgentRole.STRATEGY_ENGINEERING,
         phase=AgentPhase.TERMINAL,
-        program_id="strategy-engineering-v28",
+        program_id=next(pin for pin in session.agent_program_ids if pin.startswith("strategy-engineering-")),
         tool_catalogue=catalogue,
         usage=BudgetUsage(),
         runtime_state={},

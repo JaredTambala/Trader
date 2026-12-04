@@ -13,6 +13,7 @@ from dataclasses import replace
 from contextlib import AsyncExitStack
 import json
 from pathlib import Path
+import sys
 from typing import Any
 import anyio
 import pytest
@@ -117,11 +118,10 @@ def test_persistent_stdio_clients_preserve_primary_exception_on_close() -> None:
                 clients = [
                     await stack.enter_async_context(
                         open_stdio_role_session(
-                            role=AgentRole.DATA_RESEARCH, read_timeout_seconds=30, env={},
-                            command="uv",
+                            role=AgentRole.DATA_RESEARCH, read_timeout_seconds=30,
+                            env={"PYTHONPATH": str(Path.cwd() / "src")},
+                            command=sys.executable,
                             args=(
-                                "run",
-                                "python",
                                 "-m",
                                 "trader_mcp.runtime.server",
                                 "--env-path",

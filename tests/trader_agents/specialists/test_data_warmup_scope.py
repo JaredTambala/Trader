@@ -9,6 +9,8 @@ Guarantees: Equivalent instants reach the tool unchanged and earlier dates fail
 Non-goals: Live model judgment and downstream strategy history sufficiency.
 """
 
+from datetime import timedelta, timezone
+
 import anyio
 import pytest
 
@@ -16,7 +18,7 @@ from trader_research.data import DataEnsureLoadedPolicy
 from trader_research.foundation import InMemoryResearchArtifactStore
 from tests.support.duckdb_store import DuckDBEventStore
 from tests.trader_agents.support.native_data import (
-    INVENTORY, LOAD, QUALITY, SNAPSHOT, SCOPE, conclusion, data_agent, data_request,
+    INVENTORY, LOAD, QUALITY, SNAPSHOT, SCOPE, START, conclusion, data_agent, data_request,
     dry_run, inventory, phase, quality, snapshot,
 )
 from tests.trader_agents.support.native_model import native_tool_call
@@ -25,8 +27,8 @@ from tests.trader_agents.support.native_model import native_tool_call
 @pytest.mark.parametrize("tool_name", [INVENTORY, QUALITY, LOAD, SNAPSHOT])
 @pytest.mark.parametrize(("start", "accepted"), [
     (SCOPE["start"], True),
-    ("2024-12-31T19:00:00-05:00", True),
-    ("2024-12-31T00:00:00Z", False),
+    (START.astimezone(timezone(timedelta(hours=-5))).isoformat(), True),
+    ((START - timedelta(hours=1)).isoformat(), False),
 ])
 def test_warmup_does_not_extend_approved_tool_window(tmp_path, tool_name, start, accepted):
     """The original start stays pinned regardless of displayed offset or warmup."""
