@@ -14,13 +14,15 @@ from trader_research.methodology.components import ComponentDefinition
 from trader_research.methodology.numerical_review import numerical_review
 
 from ..repositories.research_authoring import ResearchAuthoringSession
-from ..research_authoring_contracts import SignalDraftRequest, SignalDraftView
+from ..research_authoring_contracts import DraftComparison, SignalDraftRequest, SignalDraftView
 
 
 def draft_base(session: ResearchAuthoringSession, request: SignalDraftRequest) -> tuple[ComponentDefinition, bytes]:
     """Read an owned base and checked code, falling back to its predecessor for a new proposal."""
     state = session.decisions.read(request.working_id)
     base = session.decisions.evidence.get_definition(request.base_ref)
+    if not isinstance(base, ComponentDefinition):
+        raise ValueError("The editor requires a complete component definition.")
     numerical_review(base)
     if request.action == "prepare" and state.definition_ref != request.base_ref:
         raise ComponentDecisionConflict("Make this version current before saving a successor.")
@@ -113,7 +115,7 @@ def signal_draft(workspace: Path, trusted: Path, image: str, request: SignalDraf
     if request.action == "check":
         if not source.strip():
             raise ValueError("Add a build_component implementation or authorize Engineering on the saved revision.")
-        comparisons = check_draft(proposed, source, image)
+        comparisons = [DraftComparison.model_validate(row) for row in check_draft(proposed, source, image)]
     if request.action == "prepare":
         if not changed:
             raise ValueError("Save a change in the editor first.")
@@ -129,6 +131,8 @@ def signal_draft(workspace: Path, trusted: Path, image: str, request: SignalDraf
                     if (directory / "draft-source.py").read_bytes() != source:
                         raise ComponentDecisionConflict("This successor already pins different code.")
     review = numerical_review(proposed)
+    if review.selected is None:
+        raise ValueError("Select a calculation before previewing the editor draft.")
     return SignalDraftView(folder=folder.name, fingerprint=fingerprint, source_sha256=source_digest,
                            definition=proposed.to_dict(), examples=review.outcomes()[review.selected],
                            changed=changed, edited_code=edited, comparisons=comparisons)

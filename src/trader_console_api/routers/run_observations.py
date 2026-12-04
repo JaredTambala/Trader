@@ -24,7 +24,7 @@ Principal = Annotated[TraderPrincipal, Depends(require_operator_principal)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]
 RunId = Annotated[str, Path(min_length=1, max_length=200)]
-_ERRORS = {status: {"model": ApiError} for status in (401, 403, 404, 409, 503)}
+_ERRORS: dict[int | str, dict[str, type[ApiError]]] = {status: {"model": ApiError} for status in (401, 403, 404, 409, 503)}
 
 
 def get_run_observation_service(request: Request) -> RunObservationService:

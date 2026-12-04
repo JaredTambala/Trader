@@ -42,6 +42,13 @@ def _human(principal: TraderPrincipal) -> str:
 
 def _profile(implementation: ImplementationVersion, snapshot: CandidateSnapshot,
              validation_id: str | None = None) -> MaintainedImplementationProfile:
+    kind: Literal["strategy", "risk_manager"]
+    if implementation.implementation_kind == "strategy":
+        kind = "strategy"
+    elif implementation.implementation_kind == "risk_manager":
+        kind = "risk_manager"
+    else:
+        raise ValueError("Maintained profiles must be strategies or risk managers")
     metadata = implementation.metadata
     report = None
     lineage = None
@@ -62,7 +69,7 @@ def _profile(implementation: ImplementationVersion, snapshot: CandidateSnapshot,
                     raise ValueError("Implementation record provenance differs from canonical admission")
             lineage = ImplementationLineage(
                 profile_id=metadata["profile_id"], implementation_version_id=implementation.implementation_version_id,
-                implementation_kind=implementation.implementation_kind, implementation_name=implementation.name,
+                implementation_kind=kind, implementation_name=implementation.name,
                 implementation_version=implementation.version, source_hash=implementation.source_hash,
                 implementation_validation_id=record.artifact_id, decision="exact_reuse",
                 validation_report=ImplementationValidationReport.model_validate({key: canonical[key] for key in (
@@ -72,7 +79,7 @@ def _profile(implementation: ImplementationVersion, snapshot: CandidateSnapshot,
         else:
             blockers = tuple(str(item) for item in report.get("blockers", ()))
     return MaintainedImplementationProfile(
-        profile_id=metadata["profile_id"], implementation_kind=implementation.implementation_kind,
+        profile_id=metadata["profile_id"], implementation_kind=kind,
         catalogue_version=metadata["catalogue_version"], name=implementation.name,
         implementation_version_id=implementation.implementation_version_id, implementation_version=implementation.version,
         source_hash=implementation.source_hash, source_manifest_sha256=metadata["source_manifest_sha256"],

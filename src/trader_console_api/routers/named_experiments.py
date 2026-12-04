@@ -16,7 +16,7 @@ from ..services.named_experiments import NamedExperimentAuthorityError, NamedExp
 from .paper_operator_commands import require_operator_principal
 
 router = APIRouter(prefix="/api/named-experiments", tags=["named-experiments"])
-_ERRORS = {status: {"model": ApiError} for status in (401, 403, 404, 409, 503)}
+_ERRORS: dict[int | str, dict[str, type[ApiError]]] = {status: {"model": ApiError} for status in (401, 403, 404, 409, 503)}
 Principal = Annotated[TraderPrincipal, Depends(require_operator_principal)]
 
 

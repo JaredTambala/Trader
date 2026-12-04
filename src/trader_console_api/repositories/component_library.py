@@ -20,7 +20,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from trader_research.foundation import json_payload_hash
+from trader_research.foundation import ArtifactReference, json_payload_hash
 from trader_research.methodology.signal_interfaces import signal_contract
 from trader_research.foundation.artifacts import research_artifact_uri
 from trader_research.governance.artifacts import DOMAIN_OWNER_BY_ARTIFACT_TYPE
@@ -32,7 +32,7 @@ from trader_research.methodology.numerical_review import OPERATION as NUMERICAL_
 
 from ..component_library_contracts import (
     ComponentEvidenceKind, ComponentEvidencePage, ComponentLibraryDetail, ComponentLibraryItem,
-    ComponentLibraryPage, ComponentLibraryQuery, ComponentSourceCheck, SignalCaller, SourcePassage,
+    ComponentLibraryPage, ComponentLibraryQuery, ComponentSourceCheck, NumericalExampleResult, SignalCaller, SourcePassage,
 )
 from ..contracts import PageInfo
 from .database import ConsoleDatabase
@@ -144,7 +144,7 @@ def _detail(row: dict[str, Any], owner: str, scope: str) -> ComponentLibraryDeta
         receipt = row["human_receipt"]
         if receipt and receipt["command"]["definition_ref"] != definition_ref:
             raise ComponentLibraryInvalid("Human decision belongs to a different exact meaning")
-        item = ComponentLibraryItem(
+        item = ComponentLibraryItem.model_validate(dict(
             definition_id=definition.definition_id, lineage_root_id=row["lineage_root_id"], definition_ref=definition_ref,
             name=definition.name, purpose=definition.purpose, kind=definition.kind, created_at=record["created_at"],
             formal=row["formal_status"], formal_report_ref=formal_ref,
@@ -152,8 +152,10 @@ def _detail(row: dict[str, Any], owner: str, scope: str) -> ComponentLibraryDeta
             human=row["human_status"], human_receipt_id=receipt["receipt_id"] if receipt else None,
             human_implementation_ref=receipt["command"]["implementation_ref"] if receipt else None,
             has_successor=row["has_successor"],
-        )
-        examples = numerical_review(definition).outcomes() if definition.operation == NUMERICAL_OPERATION else {}
+        ))
+        outcomes = numerical_review(definition).outcomes() if definition.operation == NUMERICAL_OPERATION else {}
+        examples = {key: [NumericalExampleResult.model_validate(result) for result in results]
+                    for key, results in outcomes.items()}
         required = signal_contract(definition.to_dict())
         caller = SignalCaller(required=required, recorded=row.get("recorded_contract"),
                               check=row.get("caller_check")) if required else None
@@ -267,7 +269,8 @@ async def _check_conversation(
         "SELECT to_regclass('research_conversations') IS NOT NULL "
         "AND to_regclass('research_conversation_turns') IS NOT NULL"
     )
-    if not (await installed.fetchone())[0]:
+    available = await installed.fetchone()
+    if not available or not available[0]:
         return None
     matches = await connection.execute(_CHECK_CONVERSATIONS, {
         "owner": owner, "scope": scope, "definition": Jsonb(command["definition_ref"]),
@@ -522,6 +525,7 @@ class ComponentLibraryRepository:
                 used += size
             if used > 990_000:
                 raise ComponentLibraryInvalid("Evidence metadata exceeds the viewer's one-megabyte bound")
-            return ComponentEvidencePage(artifact_ref=_pin(record), definition_ref=definition_ref,
+            return ComponentEvidencePage(artifact_ref=ArtifactReference(**_pin(record)),
+                definition_ref=ArtifactReference(**definition_ref),
                 metadata=metadata, cases=tuple(selected),
                 page=PageInfo(limit=limit, offset=offset, total=len(cases), has_more=offset + len(selected) < len(cases)))

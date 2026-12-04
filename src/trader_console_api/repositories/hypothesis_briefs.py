@@ -14,7 +14,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from trader_research.foundation import (
-    SCHEMA_VERSION, ResearchArtifactNotFound, ResearchArtifactRecord, json_payload_hash,
+    SCHEMA_VERSION, ResearchArtifactNotFound, ResearchArtifactRecord, ResearchArtifactStoreError, json_payload_hash,
 )
 from trader_research.foundation.artifacts.store import build_artifact_record
 from trader_research.governance import HypothesisBrief, persist_hypothesis_brief
@@ -59,6 +59,10 @@ class _TransactionArtifacts:
 
     def load_artifact(self, artifact_type: str, artifact_id: str) -> Mapping[str, Any]:
         return self.load_artifact_record(artifact_type, artifact_id).payload
+
+    def save_immutable_artifact(self, record: ResearchArtifactRecord) -> ResearchArtifactRecord:
+        """Refuse general immutable writes in the brief-only staging adapter."""
+        raise ResearchArtifactStoreError("Only hypothesis brief revisions may be staged in this transaction")
 
     def save_artifact(self, **values: Any) -> ResearchArtifactRecord:
         record = build_artifact_record(**values)
