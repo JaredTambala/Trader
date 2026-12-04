@@ -332,6 +332,11 @@ current_state:
     )
     assert harness.current_state_status(config)["status"] == "contradictory"
 
+    today = datetime.now(UTC).date().isoformat()
+    for value in ("2026-02-30", today + "\nLast reviewed: " + today):
+        current_state.write_text(f"Last reviewed: {value}\nrequired\n", encoding="utf-8")
+        assert harness.current_state_status(config)["status"] == "unreviewed"
+
 
 def test_database_identity_is_unique_and_guarded() -> None:
     """Each track receives a guarded database name without touching production names."""

@@ -2,6 +2,13 @@
 
 This guide records what Trader implements, how it has been exercised and how a caller can use it. Those questions can have different answers for the same capability. Use the [capability matrix](#capability-matrix) to find the operation you need, then follow the evidence for its exact provider, revision and execution path.
 
+Development baseline reviewed on 2026-12-04. This review covers the distinction between
+implementation, qualification and availability, the known limits and the Console authoring evidence.
+The dated qualification records apply to their named revisions. The four CI jobs failed on both
+[the integrated baseline](https://github.com/JaredTambala/Trader/actions/runs/47311230932)
+and [its archive](https://github.com/JaredTambala/Trader/actions/runs/47310747198).
+A development review does not renew release qualification or waive those failures.
+
 ## How To Read Capability State
 
 Take a researcher who wants to compare strategy parameters on historical data. A search of the tool catalogue can tell them that a command exists. They still need to establish what was tested and whether their server permits the run. Three independent dimensions describe a capability:

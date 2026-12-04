@@ -674,11 +674,17 @@ def current_state_status(config: HarnessConfig) -> dict[str, Any]:
     forbidden_markers = [marker for marker in evidence.forbidden_markers if marker in content]
     result["missing_markers"] = missing_markers
     result["forbidden_markers_found"] = forbidden_markers
-    reviewed_match = re.search(
-        rf"{re.escape(evidence.reviewed_marker)}\s*(\d{{4}}-\d{{2}}-\d{{2}})", content
+    dates = re.findall(
+        rf"^{re.escape(evidence.reviewed_marker)}[ \t]+(\d{{4}}-\d{{2}}-\d{{2}})(?=[ .]|$)",
+        content, re.MULTILINE,
     )
-    if reviewed_match:
-        reviewed_date = datetime.strptime(reviewed_match.group(1), "%Y-%m-%d").date()
+    reviewed_date = None
+    if len(dates) == 1 and content.count(evidence.reviewed_marker) == 1:
+        try:
+            reviewed_date = datetime.strptime(dates[0], "%Y-%m-%d").date()
+        except ValueError:
+            pass
+    if reviewed_date is not None:
         age_days = (datetime.now(UTC).date() - reviewed_date).days
         result["reviewed_date"] = reviewed_date.isoformat()
         result["age_days"] = age_days

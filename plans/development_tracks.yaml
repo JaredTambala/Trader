@@ -13,10 +13,12 @@ repository:
 current_state:
   path: docs/product_state.md
   max_age_days: 14
-  reviewed_marker: "Last reviewed:"
+  reviewed_marker: "Development baseline reviewed on"
   required_markers:
     - "# Trader Product State"
-    - "Trader currently provides a strong deterministic research control plane"
+    - "## Capability Matrix"
+    - "## Known Product Limits"
+    - "## Console component authoring evidence"
     - "## Active Agentic Redesign"
   forbidden_markers:
     - "Trader has no deterministic research control plane"
