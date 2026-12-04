@@ -31,10 +31,16 @@ def test_producer_impact_map_does_not_register_superset_as_a_core_consumer():
 
 def test_api_startup_requirements_include_the_resources_it_serves():
     """The API contract map admits the complete catalog required by its resource routes."""
-    for version, columns in ((1, EXPECTED_CONTRACT_COLUMNS),
-                             (2, {**EXPECTED_CONTRACT_COLUMNS, **CONSOLE_READ_COLUMNS})):
+    current = SUPPORTED_CONTRACT_VERSION
+    for version, columns in ((current, EXPECTED_CONTRACT_COLUMNS),
+                             (current + 1, {**EXPECTED_CONTRACT_COLUMNS, **CONSOLE_READ_COLUMNS})):
         inspection = assess_schema_compatibility(
             version_row=(version, 1),
             catalog_rows=[(name, column) for name, relation in columns.items() for column in relation],
         )
         assert inspection.ready
+    previous = assess_schema_compatibility(
+        version_row=(current - 1, 1),
+        catalog_rows=[(name, column) for name, columns in EXPECTED_CONTRACT_COLUMNS.items() for column in columns],
+    )
+    assert previous.issues == ("database_schema_too_old",)
