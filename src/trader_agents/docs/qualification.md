@@ -263,11 +263,11 @@ no-inference entrypoint and per-arm accounting checks live in `test_paired_autho
 
 ## Reusable-component authoring campaign
 
-This campaign starts with independently reviewed semantics, before generated source or a model is assessed. Its frozen
-answer key is `tests/trader_research/experiments/fixtures/component_reference_v1.json`. The canonical payload digest
-(excluding the digest field itself) is `1efacf55d6d6b76ff382bff99041390065acd314fe733a43b7afef94508c873d`; the
-exact file SHA256 is `0cfd3b57f422d325c1e91684b7920eabb0098c7e168df778f112c7b47c8c308a`. They identify different
-things and must not be interchanged. Each configured definition also pins its independent validator and complete case
+This campaign starts with independently reviewed semantics, before generated source or a model is assessed. The
+original campaign froze an earlier version of `tests/trader_research/experiments/fixtures/component_reference_v1.json`. Its historical payload digest
+(excluding the digest field itself) was `1efacf55d6d6b76ff382bff99041390065acd314fe733a43b7afef94508c873d`. The
+SHA-256 of that file was `0cfd3b57f422d325c1e91684b7920eabb0098c7e168df778f112c7b47c8c308a`. These values belong to
+the original campaign receipts. For current validator and payload identities, use the manifest check below. Each configured definition also pins its independent validator and complete case
 manifest. The authoring worker receives these exact refs; it has no permission to replace the expected answers.
 
 Momentum and reversal each have eight full-output cases plus an invalid-input rejection. Their composite has three
@@ -279,8 +279,8 @@ XLE score `0.200000000000`, with XLP `-0.600000000000` and XLU `0.400000000000`;
 40% XLE, 40% XLU and 20% cash. Deliberate `.8` and `50/50` source candidates must fail whole-output comparison.
 Correcting only their source creates a new implementation checked against the unchanged semantic/case pins.
 
-`uv run pytest tests/trader_research/experiments/test_component_reference_manifest.py -q` verifies the frozen manifest
-against the independent calculator and the reviewed counterexamples. Actual candidate execution, deliberate wrong
+`uv run pytest tests/trader_research/experiments/test_component_reference_manifest.py -q` verifies the current manifest
+and its digests against the independent calculator and the reviewed counterexamples. Actual candidate execution, deliberate wrong
 sources and source-only repair run in `tests/trader_research/experiments/test_component_authoring.py`; all successful
 cases run twice in fresh managed workers. Formal validity and passing those cases establish conformance to the
 reviewed synthetic rule, not market-data fitness or predictive merit.
