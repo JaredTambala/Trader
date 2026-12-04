@@ -75,12 +75,12 @@ def validate_proposal(definition: Mapping[str, Any], request: MethodsRequest) ->
         if not isinstance(origin, Mapping):
             raise ValueError("each field origin must be an object")
         if origin.get("origin") == "source_supported":
-            rule = rules.get(field)
-            if rule is None or rule.origin != "source_supported" or origin.get("reference") != rule.source_binding:
+            known_rule = rules.get(field)
+            if known_rule is None or known_rule.origin != "source_supported" or origin.get("reference") != known_rule.source_binding:
                 raise PolicyViolation("methods_source_gap", "source provenance must match an exact observed field binding")
         if origin.get("origin") == "operator_specified":
-            rule = rules.get(field)
-            if rule is None or rule.origin != "operator_specified" or origin.get("reference") != rule.public_event_id:
+            known_rule = rules.get(field)
+            if known_rule is None or known_rule.origin != "operator_specified" or origin.get("reference") != known_rule.public_event_id:
                 raise PolicyViolation("methods_fabricated_operator_rule", "operator provenance must match an exact known field and event")
         elif origin.get("origin") == "trader_proposed" and origin.get("reference") != request.request_id:
             raise PolicyViolation("methods_proposal_origin_invalid", "new proposed fields cite their exact Methods request")

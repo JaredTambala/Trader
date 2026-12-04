@@ -314,6 +314,11 @@ allowed MCP operations, work authority, remaining resources, required output and
 before construction; a worker should not reconstruct accepted meaning from conversational hints. Methods receives
 the human idea and unresolved choices instead of an already accepted implementation requirement.
 
+For numerical signals, the agent contract draws its review fields, operation and expected case validator from
+the public Research methodology interface. Methods supplies the calculation and examples. Trader binds the
+admitted inputs and saved operator decisions before MCP creates the definition and requests the formal check.
+A proposal alone cannot serve as evidence that a check passed.
+
 ### Preparing the first Engineering choice
 
 Before component Engineering's first model call, Trader reads the current work record and exact accepted brief

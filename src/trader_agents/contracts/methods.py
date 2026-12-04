@@ -8,11 +8,14 @@ request, not another persisted meaning or implementation contract.
 from __future__ import annotations
 
 import json
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, JsonValue, model_validator
 
 from trader_research.foundation import json_payload_hash
+from trader_research.methodology import (
+    MATERIAL_FIELDS, NAMED_CASE_VALIDATOR, NUMERICAL_SIGNAL_OPERATION, NumericalReview, ReviewValue,
+)
 
 from .domain import (
     CanonicalEvidenceRef, SpecialistConclusion, SpecialistDelegation,
@@ -41,6 +44,21 @@ def semantic_field(path: str) -> str:
     ):
         raise ValueError("field path is outside the semantic request contract")
     return path
+
+
+class NumericalProposal(ReviewValue):
+    """Math and examples the specialist must supply for this exact review."""
+
+    material_fields: ClassVar[frozenset[str]] = MATERIAL_FIELDS
+    operation: ClassVar[str] = NUMERICAL_SIGNAL_OPERATION
+    case_validator: ClassVar[str] = NAMED_CASE_VALIDATOR
+
+    name: str = Field(min_length=1, max_length=120)
+    purpose: str = Field(min_length=1, max_length=1500)
+    history_sessions: int = Field(ge=1, le=4096)
+    horizon_sessions: int = Field(ge=1, le=4096)
+    parameters: NumericalReview
+    mutation_reason: str = Field(alias="_trader_mutation_reason", min_length=1, max_length=500)
 
 
 class MethodsRule(StrictPublicModel):
