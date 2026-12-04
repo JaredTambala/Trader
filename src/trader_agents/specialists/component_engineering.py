@@ -135,7 +135,7 @@ def update_component_lifecycle(
             )
         }
         actual = {pin.uri: pin.payload_sha256 for pin in observation.evidence_refs}
-        if any(actual.get(uri) != digest for uri, digest in required.items()):
+        if any(uri is None or actual.get(uri) != digest for uri, digest in required.items()):
             raise ValueError(
                 "component brief does not pin its complete independent meaning evidence"
             )

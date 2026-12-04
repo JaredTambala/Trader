@@ -121,7 +121,8 @@ class StrategyEngineeringAgent:
                                 max_mutations=max(0, budget.max_mutations - 1))
         lifecycle = AgentLifecycle(invocation.prepare, invocation.seal, invocation.execute,
                                    invocation.validate_final, invocation.allowance, invocation.guard,
-                                   prepare_tool=invocation.prerequisite, prepare_final=invocation.checked_conclusion)
+                                   prepare_tool=invocation.prerequisite, prepare_final=invocation.checked_conclusion,
+                                   host_only_tools=frozenset({'coding_create_workspace'}) if invocation.component else frozenset())
         middleware = ResearchAgentMiddleware(
             pins=pins, profile=profile, program=program, budget=active_budget, lifecycle=lifecycle,
             duration_limit_ms=max(1, delegation.reserved_duration_ms - closing_ms),

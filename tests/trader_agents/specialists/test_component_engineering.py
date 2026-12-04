@@ -215,13 +215,13 @@ def test_live_repository_reads_survive_following_reads_without_checkpoint_source
     assert client.calls == completed_calls
 
 
-@pytest.mark.parametrize("field", ["attempt_id", "build_contract_id"])
+@pytest.mark.parametrize("field", ["attempt_id", "build_contract_id", "candidate_revision"])
 @pytest.mark.parametrize("matching", [False, True], ids=["foreign", "copied"])
 def test_component_workspace_rejects_model_supplied_custody(field, matching):
     """Even copied runtime custody fields cannot enter the model's workspace command."""
     canonical, catalogue, session, delegation, request = context()
     client = ComponentClient(canonical, catalogue, request)
-    identities = {"attempt_id": delegation.attempt_id, "build_contract_id": request.contract_id}
+    identities = {"attempt_id": delegation.attempt_id, "build_contract_id": request.contract_id, "candidate_revision": 0}
     responses = [turn("choose_build", {"build_decision": "author"}),
         turn("coding_create_workspace", {field: identities[field] if matching else "foreign-custody"})]
     agent = StrategyEngineeringAgent(script(responses), binding(client), catalogue)

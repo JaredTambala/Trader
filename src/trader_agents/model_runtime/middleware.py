@@ -152,6 +152,7 @@ class AgentLifecycle:
             before spending a model call. It must not perform external work.
         prepare_final: Return a terminal conclusion already established by verified
             role evidence. The ordinary final validator and current authority still apply.
+        host_only_tools: Reject model proposals for these commands before schema repair.
         public_reply: Bind a provider's public answer to a typed conversational outcome
             on an eligible turn. Specialist and evidence-review roles omit this hook.
     """
@@ -165,6 +166,7 @@ class AgentLifecycle:
     prepare_tool: Callable[[PublicState], tuple[str, dict[str, Any]] | None] | None = None
     prepare_final: Callable[[PublicState], BaseModel | None] | None = None
     public_reply: Callable[[str, PublicState], BaseModel | None] | None = None
+    host_only_tools: frozenset[str] = frozenset()
 
 
 class _ProviderUsage(Protocol):
@@ -529,6 +531,8 @@ class ResearchAgentMiddleware(AgentMiddleware[ResearchAgentState]):
                                   **_failure(account_error or guard_error or exc, code, message)})
 
     def _validate_model_result(self, response, ai, request, role_state, settled) -> ExtendedModelResponse:
+        if any(call["name"] in self.lifecycle.host_only_tools for call in ai.tool_calls):
+            raise _NativeToolSchemaError("Only Trader may issue this command.", structural=False)
         provider_final = self.profile.response_strategy == "provider_strategy" and response.structured_response is not None
         if (not provider_final and response.structured_response is None
                 and not ai.invalid_tool_calls and len(ai.tool_calls) > 1):
