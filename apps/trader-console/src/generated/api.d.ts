@@ -671,6 +671,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/components/{definition_id}/sources/{citation_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Component Document
+         * @description Open a whole authorised textbook for local reading, without caching or executing its contents.
+         */
+        get: operations["component_document_api_library_components__definition_id__sources__citation_id__document_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market-data/bars": {
         parameters: {
             query?: never;
@@ -6627,10 +6647,6 @@ export interface components {
             format: "pdf" | "docx" | "text";
             /** Image Base64 */
             image_base64: string | null;
-            /** Page Count */
-            page_count?: number | null;
-            /** Page Number */
-            page_number?: number | null;
             /** Text */
             text: string;
         };
@@ -9192,9 +9208,7 @@ export interface operations {
     };
     component_passage_api_library_components__definition_id__sources__citation_id__get: {
         parameters: {
-            query?: {
-                page?: number | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 definition_id: string;
@@ -9211,6 +9225,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourcePassage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    component_document_api_library_components__definition_id__sources__citation_id__document_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                definition_id: string;
+                citation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Unauthorized */

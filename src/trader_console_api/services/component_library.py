@@ -58,10 +58,28 @@ class ComponentLibraryService:
         review, _ = await self._read_sources(principal, definition_id)
         return review
 
-    async def passage(self, principal: TraderPrincipal, definition_id: str, citation_id: str,
-                      page: int | None = None) -> SourcePassage:
+    async def document(self, principal: TraderPrincipal, definition_id: str, citation_id: str) -> bytes:
+        """Return the verified original only for an owned bookmark with a current book grant."""
+        detail = await self.get(principal, definition_id)
+        review = recorded_sources(detail.definition)
+        data = await self._books(principal, detail, review, citation_id)
+        if data is not None:
+            return data
+        if review.context:
+            raise ComponentLibraryInvalid(review.context[0].reason)
+        raise ComponentLibraryNotFound("No authorised document is available for this citation")
+
+    async def _books(self, principal: TraderPrincipal, detail: ComponentLibraryDetail,
+                     review: ComponentSourceCheck, citation_id: str | None) -> bytes | None:
+        links = tuple(BookLink(**item) for item in detail.definition.get("book_links", ()))
+        if not links:
+            return None
+        return await asyncio.to_thread(book_context, self._corpus_path, self._book_dsn,
+            principal.principal_id, detail.definition["scope_id"], review, links, citation_id)
+
+    async def passage(self, principal: TraderPrincipal, definition_id: str, citation_id: str) -> SourcePassage:
         """Open one passage only while the grant and exact edition still match."""
-        review, passage = await self._read_sources(principal, definition_id, citation_id, page)
+        review, passage = await self._read_sources(principal, definition_id, citation_id)
         if passage is not None:
             return passage
         for citation in [*review.context, *(c for r in review.rules for c in r.citations)]:
@@ -70,17 +88,11 @@ class ComponentLibraryService:
         raise ComponentLibraryNotFound("No authorised passage is available for this revision")
 
     async def _read_sources(self, principal: TraderPrincipal, definition_id: str,
-                            citation_id: str | None = None, page: int | None = None) -> tuple[ComponentSourceCheck, SourcePassage | None]:
+                            citation_id: str | None = None) -> tuple[ComponentSourceCheck, SourcePassage | None]:
         detail = await self.get(principal, definition_id)
         review = recorded_sources(detail.definition)
-        links = tuple(BookLink(**item) for item in detail.definition.get("book_links", ()))
-        if links:
-            original = await asyncio.to_thread(book_context, self._corpus_path, self._book_dsn,
-                principal.principal_id, detail.definition["scope_id"], review, links, citation_id, page)
-            if citation_id and review.context:
-                return review, original
-        if page is not None:
-            raise ComponentLibraryNotFound("This citation does not grant document navigation")
+        if citation_id is None:
+            await self._books(principal, detail, review, None)
         if any(rule.origin == "source_supported" for rule in review.rules):
             assertion = await self._repository.assertions(detail.definition, review, citation_id)
             if assertion is not None:

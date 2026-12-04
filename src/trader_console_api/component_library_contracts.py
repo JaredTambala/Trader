@@ -153,5 +153,3 @@ class SourcePassage(BaseModel):
     format: Literal["pdf", "docx", "text"]
     text: str
     image_base64: str | None
-    page_number: int | None = None
-    page_count: int | None = None

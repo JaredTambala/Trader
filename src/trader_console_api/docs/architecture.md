@@ -1149,8 +1149,12 @@ references, meaning and bounded findings; generated source, worker internals and
 
 Source check starts with the same exact definition read. For each book bookmark, the service
 checks the human, scope, conversation and edition against the current corpus selection. A
-read-only library lookup supplies the registered path. On each page turn the adapter verifies
-the complete original and renders the requested page in memory. Responses use `no-store`.
+read-only library lookup supplies the registered path. On opening the book, the adapter
+rechecks access, the file digest and the bookmark. It returns the complete PDF in one
+`no-store` response. The Console verifies the digest and passes the bytes to its bundled
+PDF.js viewer. Scrolling and jumping use the open document in memory. The viewer has
+no scripting manager or interactive annotation layer. Closing it releases the document.
+A later open needs a fresh authorised read.
 Drafts and public replies retain only references. No page files or additional originals are written.
 
 A private operator grant can associate one or

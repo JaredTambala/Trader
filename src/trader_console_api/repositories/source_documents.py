@@ -129,33 +129,26 @@ def _pdf(data: bytes, number: int) -> str:
 
 
 def _preview(path: Path, definition_id: str, digest: str, kind: Literal["pdf", "docx"],
-             start: int, citation: SourceCitation, opening: bool, page: int | None = None) -> SourcePassage | None:
+             start: int, citation: SourceCitation, opening: bool) -> SourcePassage | None:
     try:
         data = read_regular_file(path, 64_000_000)
         if sha256(data).hexdigest() != digest:
             raise ValueError("Changed edition")
         image, text = None, ""
-        count = None
-        number = page if page is not None else start
         if kind == "docx":
             text = _word(data, start)
         else:
             if not data.startswith(b"%PDF-"):
                 raise ValueError("Invalid PDF")
-            count = _check_page(data, start)
-            if not 1 <= number <= count:
-                citation.status, citation.reason = "unavailable", "The requested page is outside this document."
-                return None
+            _check_page(data, start)
             if not os.access("/usr/bin/gs", os.X_OK):
                 citation.status, citation.reason = "unavailable", "The PDF page renderer is unavailable."
                 return None
             if opening:
-                image = _pdf(data, number)
+                image = _pdf(data, start)
         if opening:
             return SourcePassage(definition_id=definition_id, citation_id=citation.citation_id,
-                                 format=kind, image_base64=image, text=text,
-                                 page_number=number if citation.document_start else None,
-                                 page_count=count if citation.document_start else None)
+                                 format=kind, image_base64=image, text=text)
     except ImportError:
         citation.status, citation.reason = "unavailable", "The PDF reader is unavailable."
     except OSError:
@@ -205,7 +198,7 @@ def _registered_path(dsn: SecretStr, link: BookLink) -> Path:
 
 def book_context(grant: Path | None, dsn: SecretStr | None, owner: str, scope: str,
                  review: ComponentSourceCheck, links: tuple[BookLink, ...],
-                 citation_id: str | None, page: int | None) -> SourcePassage | None:
+                 citation_id: str | None) -> bytes | None:
     """Resolve revision-local bookmarks to the granted original, with no page store."""
     for index, link in enumerate(links):
         key = sha256(f"{review.definition_id}/book/{index}".encode()).hexdigest()
@@ -223,9 +216,18 @@ def book_context(grant: Path | None, dsn: SecretStr | None, owner: str, scope: s
             path = _registered_path(dsn, link)
         except (OSError, ValueError, TypeError, psycopg.Error, KnowledgeStoreError):
             continue
+        try:
+            data = read_regular_file(path, 64_000_000)
+            if sha256(data).hexdigest() != link.file_sha256 or not data.startswith(b"%PDF-"):
+                raise ValueError("Changed or invalid PDF")
+            _check_page(data, link.page)
+        except (OSError, ImportError):
+            citation.reason = "The local PDF cannot be opened."
+            continue
+        except (ValueError, TypeError, KeyError, IndexError, RuntimeError, zlib.error):
+            citation.status, citation.reason = "unverified", "The original edition or bookmark could not be verified."
+            continue
         citation.status, citation.reason = "available", None
-        result = _preview(path, review.definition_id, link.file_sha256, "pdf", link.page, citation,
-                          opening=citation_id is not None, page=page)
-        if result is not None:
-            return result
+        if citation_id is not None:
+            return data
     return None
