@@ -1080,6 +1080,11 @@ and gates are recorded in the
 
 ## Console component authoring evidence
 
+Signal review distinguishes named-observation calculations from session-wide scores.
+New checks record the intended caller and its verdict. Earlier EMA records carrying
+the session label remain inspectable, but require a new checked revision for managed
+execution. A strategy still needs to supply the prior EMA on a consistent price basis.
+
 The Console records below follow individual signal and allocation proposals. A proposal can pass its formal checks, receive a separate implementation check and then be adopted by a researcher. Each step leaves a different record. Read the outcome for the named component before extending it to the whole journey. The [agent qualification guide](_packages/trader_agents/qualification.md#current-status) records the wider model gate.
 
 ### Following a definition from Methods to human adoption

@@ -1131,6 +1131,11 @@ not replace a persisted handoff for the same branch, delegation and attempt.
 
 ## Immutable reusable-component Library
 
+Signal detail joins the selected implementation and report even without an editor.
+The projection compares the declared entry point with the caller required by the
+operation and both value contracts. A later check cannot overwrite the adopted
+caller's verdict. Reading a historical mismatch leaves the original receipt intact.
+
 `ComponentLibraryRepository` reads canonical Research component definitions rather than maintaining a second
 editable brief or copying the implementation catalogue. The Library router authenticates each request; its service
 requires an existing human/operator principal, and its repository adds both that owner and the server-configured

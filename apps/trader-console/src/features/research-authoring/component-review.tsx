@@ -15,6 +15,9 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
   const [seconds, setSeconds] = useState(numerical ? 120 : 60);
   const [openError, setOpenError] = useState<string | null>(null);
   const item = detail.item;
+  const caller = detail.signal_caller;
+  const incompatible = Boolean(caller && (item.human_implementation_ref || item.implementation_ref)
+    && caller.recorded !== caller.required);
   const isCurrent = sameReference(item.definition_ref, working?.definition_ref);
   const accepted = acceptedCurrentMeaning(detail, working);
   const meaningReviewOnly = numerical && !detail.independent_numerical_cases;
@@ -54,8 +57,17 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
       <div><dt>Meaning</dt><dd><WorkbenchStatus tone={accepted ? "success" : "neutral"}>{accepted ? "Accepted" : "Not accepted for current work"}</WorkbenchStatus></dd></div>
       <div><dt>Definition check</dt><dd><WorkbenchStatus tone={item.formal === "blocked" ? "warning" : item.formal === "passed" ? "success" : "neutral"}>{item.formal === "passed" ? "Passed" : item.formal === "blocked" ? "Needs correction" : "Not checked"}</WorkbenchStatus></dd></div>
       <div><dt>Implementation check</dt><dd><WorkbenchStatus tone={item.technical === "blocked" ? "warning" : item.technical === "passed" ? "success" : "neutral"}>{item.technical === "passed" ? "Passed" : item.technical === "blocked" ? "Failed" : "Not checked"}</WorkbenchStatus></dd></div>
-      <div><dt>Your decision</dt><dd>{adopted ? "Adopted for reuse" : item.human === "rejected" ? "Latest reviewed implementation rejected" : item.human === "adopted" ? "A checked implementation was adopted; current applicability requires review" : "Not adopted"}</dd></div>
+      <div><dt>Your decision</dt><dd>{incompatible && item.human === "adopted" ? "Adoption retained" : adopted ? "Adopted for reuse" : item.human === "rejected" ? "Latest reviewed implementation rejected" : item.human === "adopted" ? "A checked implementation was adopted; current applicability requires review" : "Not adopted"}</dd></div>
     </dl>
+    {caller && <section aria-label="Signal interface">
+      <strong>{numerical ? "Research calculation" : "Session signal"} · <code>{caller.required.split(".").at(-1)}</code></strong>
+      <p>{numerical
+        ? "The caller supplies named observations available by the cutoff. The calculation returns a raw value, score and availability. A strategy still needs an adapter to supply those observations."
+        : "The caller supplies completed session data for the full universe. It receives a ScoreSnapshot with scores across instruments or a reason they are unavailable."}</p>
+      {incompatible ? <p className={styles.stale}>The saved implementation records {caller.recorded?.split(".").at(-1) ?? "no interface"}. Its original results remain available. Managed execution requires a newly checked revision with the correct interface.</p>
+        : caller.check ? <p>Caller check {caller.check} for the {item.human === "adopted" ? "adopted" : "latest checked"} implementation.</p>
+        : caller.recorded && <p>This report has no separate caller verdict.</p>}
+    </section>}
     {(detail.formal_blockers.length > 0 || detail.technical_blockers.length > 0) && <ul className={styles.blockers}>{[...detail.formal_blockers, ...detail.technical_blockers].map((blocker, index) => <li key={index}>{blocker}</li>)}</ul>}
     {attempt && <div className={styles.attempt} role="status">
       <strong>{attempt.status === "reserved" ? "Checks reserved; completion not yet recorded" : attempt.status === "ambiguous" ? "Check outcome uncertain — recovery required" : attempt.status === "failed" ? "Latest check failed" : "Latest check completed"}</strong>
@@ -81,7 +93,7 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
           : item.formal !== "passed" ? <WorkbenchButton variant="primary" disabled={busy} onClick={() => void run({ kind: "check", workingId: working.working_id, body: { definition_ref: item.definition_ref } })}>Check definition</WorkbenchButton>
           : !accepted ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("accept_meaning")}>Accept meaning</WorkbenchButton>
           : !meaningReviewOnly && !authorized && !adopted ? <WorkbenchButton variant="primary" disabled={busy || !(grantingEngineering ? codingNote.trim() : note.trim()) || !Number.isInteger(attempts) || attempts < 1 || attempts > 32 || !Number.isInteger(seconds) || seconds < 1 || seconds > 3600} onClick={() => decision("authorize_work")}>{numerical && startEngineering ? "Authorize Engineering and start" : "Authorize checks"}</WorkbenchButton>
-          : !adopted && item.technical === "passed" && item.implementation_ref && item.technical_report_ref ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("adopt")}>Adopt checked version</WorkbenchButton> : null}
+          : !adopted && !incompatible && item.technical === "passed" && item.implementation_ref && item.technical_report_ref ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("adopt")}>Adopt checked version</WorkbenchButton> : null}
         {isCurrent && !adopted && item.implementation_ref && item.technical_report_ref && <WorkbenchButton disabled={!canDecide} onClick={() => decision("reject")}>Reject implementation</WorkbenchButton>}
         {authorized && !adopted && <WorkbenchButton disabled={!canDecide} onClick={() => decision("revoke_authority")}>Revoke permission</WorkbenchButton>}
       </div>

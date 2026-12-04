@@ -20,6 +20,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from trader_research.foundation import json_payload_hash
+from trader_research.methodology.signal_interfaces import signal_contract
 from trader_research.foundation.artifacts import research_artifact_uri
 from trader_research.governance.artifacts import DOMAIN_OWNER_BY_ARTIFACT_TYPE
 from trader_research.methodology import ComponentDefinition
@@ -28,7 +29,7 @@ from trader_research.methodology.numerical_review import OPERATION as NUMERICAL_
 
 from ..component_library_contracts import (
     ComponentEvidenceKind, ComponentEvidencePage, ComponentLibraryDetail, ComponentLibraryItem,
-    ComponentLibraryPage, ComponentLibraryQuery,
+    ComponentLibraryPage, ComponentLibraryQuery, SignalCaller,
 )
 from ..contracts import PageInfo
 from .database import ConsoleDatabase
@@ -148,7 +149,11 @@ def _detail(row: dict[str, Any], owner: str, scope: str) -> ComponentLibraryDeta
             has_successor=row["has_successor"],
         )
         examples = numerical_review(definition).outcomes() if definition.operation == NUMERICAL_OPERATION else {}
+        required = signal_contract(definition.to_dict())
+        caller = SignalCaller(required=required, recorded=row.get("recorded_contract"),
+                              check=row.get("caller_check")) if required else None
         return ComponentLibraryDetail(item=item, definition=definition.to_dict(), numerical_examples=examples,
+                                      signal_caller=caller,
                                       independent_numerical_cases=bool(formal and formal["payload"].get("validator") == NUMERICAL_CONFORMANCE),
                                       originating_conversation_id=row.get("originating_conversation_id"),
                                       formal_blockers=tuple(formal["payload"]["blockers"]) if formal else (),
@@ -355,7 +360,7 @@ class ComponentLibraryRepository:
             return
         origin = await _check_conversation(connection, owner, self._scope_id, pins)
         row["originating_conversation_id"] = origin
-        if not self._source_root or origin not in self._editor_conversations:
+        if not pins.get("implementation_ref"):
             return
         if not implementation or _pin(implementation) != pins["implementation_ref"]:
             # A newer check cannot change the implementation selected by adoption.
@@ -369,7 +374,22 @@ class ComponentLibraryRepository:
             implementation = saved[0]
         payload = implementation["payload"]
         if payload["runtime_requirements"]["component"]["definition"] == _pin(row["definition"]):
-            row["editor_digest"] = payload["source_hash"]
+            row["recorded_contract"] = payload.get("entrypoint", {}).get("runtime_contract")
+            report = row["technical_record"]
+            if pins.get("report_ref") and (not report or _pin(report) != pins["report_ref"]):
+                cursor = await connection.execute(
+                    "SELECT to_jsonb(a) FROM research_artifacts a WHERE immutable "
+                    "AND artifact_type='implementation_validation_report' AND artifact_id=%s "
+                    "AND requested_by=%s AND metadata->>'scope_id'=%s",
+                    [pins["report_ref"]["uri"].rsplit("/", 1)[-1], owner, self._scope_id])
+                saved_report = await cursor.fetchone()
+                report = saved_report[0] if saved_report else None
+            if report and _pin(report) == pins.get("report_ref"):
+                fixture = report["payload"].get("fixture") or {}
+                if fixture.get("runtime_contract") == row["recorded_contract"]:
+                    row["caller_check"] = fixture.get("caller_check")
+            if origin in self._editor_conversations:
+                row["editor_digest"] = payload["source_hash"]
 
     async def list(self, owner: str, query: ComponentLibraryQuery, *, history: str | None = None) -> ComponentLibraryPage:
         """Page stable immutable membership, including failed and superseded versions."""

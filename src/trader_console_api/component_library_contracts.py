@@ -75,12 +75,21 @@ class NumericalExampleResult(BaseModel):
     status: Literal["available", "unavailable"]
 
 
+class SignalCaller(BaseModel):
+    """Compare the accepted operation with the adopted or latest checked entry point."""
+
+    required: str
+    recorded: str | None
+    check: Literal["passed", "blocked"] | None
+
+
 class ComponentLibraryDetail(BaseModel):
     """Canonical meaning and latest evidence, without source code or model traces."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     item: ComponentLibraryItem
     definition: dict[str, Any]
+    signal_caller: SignalCaller | None = None
     independent_numerical_cases: bool = False
     numerical_examples: dict[str, list[NumericalExampleResult]] = Field(default_factory=dict)
     originating_conversation_id: str | None = Field(default=None, description=(

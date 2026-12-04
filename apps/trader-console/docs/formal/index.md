@@ -34,6 +34,13 @@ To revisit a rule you have already adopted, open **Library**, select the adopted
 
 ### Try a different signal calculation
 
+Open **Research review** to see how Trader calls the signal. A sector ranking receives
+completed session data and returns a score for each instrument. Daily EMA distance
+receives observations that the caller must already know, including yesterday’s EMA.
+Its calculation check cannot establish how a strategy obtains that history. If a saved
+version names the wrong interface, the review keeps your adoption and explains why
+managed execution needs a newly checked revision.
+
 After you authorize Engineering, the status under the tabs follows your request in either view.
 **Engineering queued** means the worker has yet to start. During the run, the latest agent activity
 appears here. **Engineering checks passed** means a checked implementation is available for review.
