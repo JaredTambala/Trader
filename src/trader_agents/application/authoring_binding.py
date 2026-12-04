@@ -285,6 +285,8 @@ class BoundAuthoringExecution:
         role = AgentRole(choice.task.role)
         context = tool_context(self.invocation, requested_by=self.conversations.requested_by,
                                role=role, delegation=delegation)
+        if isinstance(choice.task, MethodsAuthoringTask):
+            context = replace(context, book_links=choice.task.book_links)
         if self.reconciling:
             from trader_mcp.protocol.authoring import authoring_effect
             context = replace(context, capabilities=frozenset(name for name in context.capabilities

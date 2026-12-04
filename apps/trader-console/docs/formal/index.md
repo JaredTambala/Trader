@@ -79,6 +79,10 @@ to follow a derivation. To jump elsewhere, enter a page number and choose **Go**
 **Cited page** returns to the bookmark, which stays with
 the revision when you reopen it. The page number counts from the start of the PDF.
 
+Saving your own edit keeps the book under **Research context**. Review the changed
+calculation separately. To use a different reading, ask the advisor to find it and
+propose a new revision.
+
 **Open passage** means access is limited to the linked passage. **Edition** identifies
 the original used. A reading under **Research context** provides background. A citation under an
 individual rule records a claim about that rule. Compare it with the passage yourself. An

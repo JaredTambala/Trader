@@ -338,3 +338,46 @@ def test_console_reopens_independent_answers_for_a_relative_return_signal(author
                 anchor = next(case for case in evidence["cases"] if case["name"] == "review_input")
                 assert anchor["expected"] == {"raw": "0.03", "score": "0.03", "status": "available"}
     asyncio.run(exercise())
+
+
+def test_manual_save_preserves_the_prepared_bookmarked_draft(authoring_database):
+    """HTTP edits cannot forge readings and must save the same identity as Code workspace."""
+    from dataclasses import asdict
+
+    from trader_research.coding.signal_draft import definition_file, draft_definition
+    from trader_research.foundation import ArtifactReference, BookLink
+    from trader_research.methodology import ComponentDefinition
+    from tests.trader_research.methodology.test_numerical_review import proposal
+
+    async def exercise():
+        async with repository(authoring_database) as (repo, _):
+            link = asdict(BookLink("chat", "study", "a" * 64, "b" * 64, "Study", 17))
+            payload = definition_payload(operation="numerical_signal_v1", book_links=[link],
+                parameters={**proposal(), "selected": "change"}, numeric_policy="rational_half_even_12",
+                missing_policy="required_input_unavailable", input_contract={"kind": "named_observations",
+                    "clock": "completed_session_close", "history_sessions": 2, "horizon_sessions": 1},
+                output_contract={"kind": "scalar_score", "units": "dimensionless"})
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app_for(repo)), base_url="http://test") as client:
+                route = PREFIX + "/components"
+                assert (await client.post(route, json={"definition": payload})).status_code == 422
+                saved = await repo.execute(OWNER, lambda session: session.methods.define(payload))
+                base = ComponentDefinition.from_dict(saved.data["definition"])
+                pin = saved.artifacts["definition"]
+                await client.post(route + "/open", json={"definition_ref": pin})
+                source = definition_file(base).replace("score = -sign(raw)*ret", "score = sign(raw)*ret")
+                expected = draft_definition(base, ArtifactReference(**pin), source).to_dict()
+                assert expected["definition_id"] != base.definition_id
+                editable = {k: v for k, v in expected.items()
+                            if k not in {"scope_id", "requested_by", "predecessor", "schema_version", "definition_id"}}
+                command = {"operation_key": "save", "expected_revision": 0, "base_ref": pin,
+                           "definition": editable, "rationale": "Change the score direction"}
+                url = f"{route}/{base.definition_id}/revisions"
+                editable["book_links"] = []
+                assert (await client.post(url, json=command)).status_code == 422
+                del editable["book_links"]
+                response = await client.post(url, json=command)
+                assert response.status_code == 200, response.text
+                assert response.json()["working"]["definition"] == expected
+                assert expected["book_links"] == [link]
+
+    asyncio.run(exercise())

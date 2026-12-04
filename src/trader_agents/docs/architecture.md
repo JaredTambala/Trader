@@ -294,7 +294,7 @@ specialist or mutation tools. A newer working definition or an accepted meaning 
 
 When a public Methods question is answered, the worker follows the saved reply chain and supplies the original idea,
 question, answer event and revision to Methods. After a failed answer, a revision on the same selection can continue
-that chain. The original attempt stays terminal. A fresh proposal starts its own discussion. An exploratory book read leaves a bookmark on the public reply. On the next proposal the Supervisor can choose from the latest reading, the selected revision and new reads. Trader binds the selected indexes to editions and starting pages before Methods runs. An empty selection keeps an independent idea free of citations.
+that chain. The original attempt stays terminal. A fresh proposal starts its own discussion. An exploratory book read leaves a bookmark on the public reply. On the next proposal the Supervisor can choose from the latest reading, the selected revision and new reads. Trader binds the selected indexes to editions and starting pages before Methods runs. An empty selection keeps an independent idea free of citations. The host supplies the same selection to the Methods tool context. The tool rejects a proposed definition if its readings differ from that assignment.
 
 After a verified assertion read, the Supervisor selects fields by name. Trader resolves each selection against the observed component kind and exact passage, seals the value and attribution in the Methods request, and checks the proposed value before saving it. Disagreeing readings of a field travel together as an unresolved choice with their source and passage identities.
 
