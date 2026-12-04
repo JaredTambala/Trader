@@ -132,11 +132,14 @@ class ComponentAttemptPage(_Closed):
     next_after_revision: int | None
 
 
+ActivityStage = Literal["working", "model_failed", "tool_started", "tool_completed", "tool_failed", "returned"]
+
+
 class ConversationActivity(_Closed):
     """Latest observed activity from the currently admitted research session."""
 
     role: str = Field(min_length=1, max_length=100, pattern=r"^[a-z][a-z0-9_]*$")
-    stage: Literal["working", "model_failed", "tool_started", "tool_completed", "tool_failed", "returned"]
+    stage: ActivityStage
     tool_name: str | None = Field(default=None, min_length=1, max_length=150)
 
 

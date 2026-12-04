@@ -1,13 +1,13 @@
 """Read pending conversation identities without creating another execution queue."""
 
 from psycopg import Connection
-from psycopg.rows import dict_row
+from psycopg.rows import DictRow, TupleRow, dict_row
 
 
 class ConversationWorkRepository:
     """Bound discovery to one trusted human owner and configured Console scope."""
 
-    def __init__(self, connection: Connection, *, requested_by: str, scope_id: str) -> None:
+    def __init__(self, connection: Connection[DictRow] | Connection[TupleRow], *, requested_by: str, scope_id: str) -> None:
         """Borrow a host-owned connection; normal construction performs no DDL."""
         self.connection = connection
         self.requested_by = requested_by

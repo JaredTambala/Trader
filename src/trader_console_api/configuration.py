@@ -128,17 +128,18 @@ class ConsoleApiSettings(BaseModel):
             if not all(auth_values.values()):
                 raise ConsoleConfigurationError("All TRADER_CONSOLE_LOCAL_AUTH settings must be supplied together")
             local_authentication = LocalAuthenticationSettings.model_validate({**auth_values, "username": username})
+        book_library_dsn = values.get("TRADER_CONSOLE_BOOK_LIBRARY_DSN")
         return cls(
             local_authentication=local_authentication,
             database_url=SecretStr(database_url),
             scope=scope,
             research_code_identity=values.get("TRADER_CONSOLE_RESEARCH_CODE_IDENTITY", "").strip() or None,
             research_environment_identity=values.get("TRADER_CONSOLE_RESEARCH_ENVIRONMENT_IDENTITY", "").strip() or None,
-            book_library_dsn=values.get("TRADER_CONSOLE_BOOK_LIBRARY_DSN") or None,
-            component_corpus_path=values.get("TRADER_MCP_COMPONENT_CORPUS_PATH") or None,
-            source_review_path=values.get("TRADER_CONSOLE_SOURCE_REVIEW_PATH") or None,
+            book_library_dsn=SecretStr(book_library_dsn) if book_library_dsn else None,
+            component_corpus_path=_path(values, "TRADER_MCP_COMPONENT_CORPUS_PATH"),
+            source_review_path=_path(values, "TRADER_CONSOLE_SOURCE_REVIEW_PATH"),
             research_editor_ports=json.loads(values.get("TRADER_CONSOLE_RESEARCH_EDITOR_PORTS") or "{}"),
-            research_editor_source_root=values.get("TRADER_CONSOLE_RESEARCH_EDITOR_SOURCE_ROOT") or None,
+            research_editor_source_root=_path(values, "TRADER_CONSOLE_RESEARCH_EDITOR_SOURCE_ROOT"),
             research_editor_workspaces=json.loads(values.get("TRADER_CONSOLE_RESEARCH_EDITOR_WORKSPACES") or "{}"),
             research_draft_image=values.get("TRADER_CONSOLE_RESEARCH_DRAFT_IMAGE") or None,
             equity_calendar_path=values.get("TRADER_CONSOLE_EQUITY_CALENDAR_PATH", "").strip() or None,
@@ -157,6 +158,11 @@ class ConsoleApiSettings(BaseModel):
                 values, "TRADER_CONSOLE_STATEMENT_TIMEOUT_MS", 10_000
             ),
         )
+
+
+def _path(environment: Mapping[str, str], name: str) -> Path | None:
+    value = environment.get(name)
+    return Path(value) if value else None
 
 
 def _required(environment: Mapping[str, str], name: str) -> str:

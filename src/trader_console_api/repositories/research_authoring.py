@@ -130,7 +130,7 @@ class ResearchAuthoringRepository:
             context = ConversationContext.model_validate(selected)
             active = ConversationAttempt.model_validate(active_payload) if active_payload is not None else None
             activity = None
-            agents = ()
+            agents: tuple[ObservedAgentActivity, ...] = ()
             if active is not None and active.session_id is not None and active.status is AttemptStatus.RUNNING:
                 cursor = await connection.execute(
                     "SELECT state.public_state->'conversation_activity', state.public_state->'agent_activities' "

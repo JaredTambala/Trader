@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 from langchain_core.language_models import BaseChatModel
 import psycopg
-from psycopg.rows import dict_row
+from psycopg.rows import DictRow, dict_row
 from psycopg.types.json import Jsonb
 from trader_logging import resolve_config
 
@@ -49,7 +49,7 @@ from trader_research.methodology.component_reference import component_validator_
 
 from .configuration import ConsoleApiSettings
 from .diagnostics import emit
-from .research_authoring_contracts import ConversationActivity, ObservedAgentActivity
+from .research_authoring_contracts import ActivityStage, ConversationActivity, ObservedAgentActivity
 
 if TYPE_CHECKING:
     from trader_agents.application.conversation import ConversationAuthoringWorker
@@ -57,7 +57,7 @@ if TYPE_CHECKING:
 
 _AUTHORING_MCP_READ_TIMEOUT_SECONDS = 60
 
-_TOOL_ACTIVITY = {
+_TOOL_ACTIVITY: dict[AgentEventName, ActivityStage] = {
     AgentEventName.TOOL_EXECUTION_STARTED: "tool_started",
     AgentEventName.TOOL_EXECUTION_COMPLETED: "tool_completed",
     AgentEventName.TOOL_EXECUTION_FAILED: "tool_failed",
@@ -66,7 +66,7 @@ _TOOL_ACTIVITY = {
 
 @dataclass(frozen=True)
 class _ConversationActivitySink:
-    connection: psycopg.Connection
+    connection: psycopg.Connection[DictRow]
     scope_id: str
     owner: str
     catalogue: ToolCatalogue
@@ -157,15 +157,18 @@ class PostgresAuthoringHost:
         validate_component_conversation_context(decisions.artifacts, invocation.context,
             requested_by=self.requested_by, scope_id=self.settings.scope.scope_id)
         if invocation.working_id is not None:
+            revision = invocation.working_revision
+            if revision is None:
+                raise AuthoringToolDenied("The working identity has no admitted revision")
             working = decisions.read(invocation.working_id)
             if (working.definition_ref != invocation.context.selected_ref
                     or working.meaning_receipt_id != invocation.meaning_receipt_id
                     or working.authorization_receipt_id != invocation.authorization_receipt_id
-                    or any(receipt.revision > invocation.working_revision for receipt in working.receipts)):
+                    or any(receipt.revision > revision for receipt in working.receipts)):
                 raise AuthoringToolDenied("Human meaning, selection or authority changed after this attempt began")
             # Reservation progress increments the same projection counter. It
             # must not make an unchanged, correctly authorized attempt stale.
-            if working.revision < invocation.working_revision:
+            if working.revision < revision:
                 raise AuthoringToolDenied("The working revision moved behind its admitted version")
             if reconciled_revision is not None and working.revision != reconciled_revision:
                 raise AuthoringToolDenied("Reconciled source evidence changed before the tool call")
@@ -188,6 +191,8 @@ class PostgresAuthoringHost:
         async with _connection(self.settings) as connection, AsyncExitStack() as library_resources:
             @lru_cache(maxsize=1)
             def open_book_library():
+                if self.settings.book_library_dsn is None:
+                    raise AuthoringToolDenied("No book library is configured")
                 library = library_resources.enter_context(psycopg.connect(
                     self.settings.book_library_dsn.get_secret_value(), connect_timeout=5, row_factory=dict_row,
                     options=f"-c default_transaction_read_only=on -c statement_timeout={self.settings.statement_timeout_ms}",
@@ -208,8 +213,11 @@ class PostgresAuthoringHost:
                 from trader_research.coding.investigation_review import editor_revision
 
                 self._guard(context, invocation, conversations, decisions)
+                if context.authorization_receipt_id is None:
+                    raise AuthoringToolDenied("Engineering requires an exact authorization receipt.")
                 grant = decisions.get_authoring_authority(context.require_working(), context.authorization_receipt_id)
-                if grant.pins.definition_ref != context.definition_ref:
+                if (grant.pins is None or grant.pins.definition_ref is None or grant.pins.formal_report_ref is None
+                        or grant.pins.definition_ref != context.definition_ref):
                     raise AuthoringToolDenied("The editor revision differs from the Engineering grant.")
                 brief = decisions.evidence.get_brief(grant.pins.definition_ref, grant.pins.formal_report_ref)
                 sources = editor_revision(sources, brief)
@@ -250,7 +258,7 @@ class PostgresAuthoringHost:
 
 
 @asynccontextmanager
-async def _connection(settings: ConsoleApiSettings) -> AsyncIterator[psycopg.Connection]:
+async def _connection(settings: ConsoleApiSettings) -> AsyncIterator[psycopg.Connection[DictRow]]:
     connection = await asyncio.to_thread(psycopg.connect, settings.database_url.get_secret_value(),
                                          autocommit=True, connect_timeout=5, row_factory=dict_row)
     try:
@@ -260,7 +268,7 @@ async def _connection(settings: ConsoleApiSettings) -> AsyncIterator[psycopg.Con
         await asyncio.to_thread(connection.close)
 
 
-def _services(connection: psycopg.Connection, settings: ConsoleApiSettings, owner: str, *, actor: str
+def _services(connection: psycopg.Connection[DictRow], settings: ConsoleApiSettings, owner: str, *, actor: str
               ) -> tuple[PostgresResearchArtifactStore, ComponentDecisionService, ConversationService]:
     artifacts = PostgresResearchArtifactStore.from_connection(connection)
     scope = settings.scope.scope_id
