@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from ..component_library_contracts import (
     ComponentEvidenceKind, ComponentEvidencePage, ComponentLibraryDetail, ComponentLibraryPage, ComponentLibraryQuery,
+    ComponentSourceCheck, SourcePassage,
 )
 from ..contracts import ApiError, TraderPrincipal
 from ..services.component_library import (
@@ -74,6 +75,30 @@ async def component_history(definition_id: Identity, response: Response, princip
     """Page every immutable version in the selected definition's predecessor lineage."""
     try:
         result = await service.list(principal, query, history=definition_id)
+    except Exception as exc:
+        return _failure(exc)
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.get("/{definition_id}/sources", response_model=ComponentSourceCheck, responses=_ERRORS)
+async def component_sources(definition_id: Identity, response: Response, principal: Principal,
+                            service: Service) -> ComponentSourceCheck | JSONResponse:
+    """Read the recorded origins and citations for this exact revision."""
+    try:
+        result = await service.sources(principal, definition_id)
+    except Exception as exc:
+        return _failure(exc)
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.get("/{definition_id}/sources/{citation_id}", response_model=SourcePassage, responses=_ERRORS)
+async def component_passage(definition_id: Identity, citation_id: Annotated[str, Path(pattern=r"^[a-f0-9]{64}$")],
+                            response: Response, principal: Principal, service: Service) -> SourcePassage | JSONResponse:
+    """Recheck permission and open one exact passage without accepting browser file paths."""
+    try:
+        result = await service.passage(principal, definition_id, citation_id)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"

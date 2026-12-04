@@ -1,4 +1,4 @@
-"""Bounded, source-free Library views over canonical reusable component records."""
+"""Bounded Library views of component definitions, check results and documentary sources."""
 
 from datetime import datetime
 from typing import Any, Literal
@@ -111,3 +111,44 @@ class ComponentEvidencePage(BaseModel):
     metadata: dict[str, Any]
     cases: tuple[dict[str, Any], ...]
     page: PageInfo
+
+
+class SourceCitation(BaseModel):
+    """Inspection status of a cited edition. Availability makes no claim about interpretation."""
+
+    citation_id: str
+    title: str
+    edition: str | None
+    location: str
+    status: Literal["available", "unavailable", "unverified"]
+    reason: str | None
+    note_index: int | None = None
+
+
+class SourceRule(BaseModel):
+    """A material choice as recorded in the selected definition."""
+
+    field: str
+    value: Any
+    origin: Literal["operator_specified", "trader_proposed", "source_supported", "unknown"]
+    reference: str | None
+    citations: list[SourceCitation]
+
+
+class ComponentSourceCheck(BaseModel):
+    """Recorded choices and documentary context, independent of implementation checks."""
+
+    definition_id: str
+    rules: list[SourceRule]
+    notes: list[str]
+    context: list[SourceCitation]
+
+
+class SourcePassage(BaseModel):
+    """Plain passage text and, for a PDF, one page rendered to a PNG."""
+
+    definition_id: str
+    citation_id: str
+    format: Literal["pdf", "docx", "text"]
+    text: str
+    image_base64: str | None

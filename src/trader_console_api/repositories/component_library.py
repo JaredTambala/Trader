@@ -16,6 +16,7 @@ import re
 from typing import Any
 
 from psycopg import AsyncConnection
+from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -23,17 +24,21 @@ from trader_research.foundation import json_payload_hash
 from trader_research.methodology.signal_interfaces import signal_contract
 from trader_research.foundation.artifacts import research_artifact_uri
 from trader_research.governance.artifacts import DOMAIN_OWNER_BY_ARTIFACT_TYPE
+from trader_research.infrastructure.postgres import PostgresKnowledgeStore
+from trader_research.knowledge.component_evidence import configured_component_evidence
 from trader_research.methodology import ComponentDefinition
 from trader_research.methodology.numerical_conformance import VALIDATOR as NUMERICAL_CONFORMANCE
 from trader_research.methodology.numerical_review import OPERATION as NUMERICAL_OPERATION, numerical_review
 
 from ..component_library_contracts import (
     ComponentEvidenceKind, ComponentEvidencePage, ComponentLibraryDetail, ComponentLibraryItem,
-    ComponentLibraryPage, ComponentLibraryQuery, SignalCaller,
+    ComponentLibraryPage, ComponentLibraryQuery, ComponentSourceCheck, SignalCaller, SourcePassage,
 )
 from ..contracts import PageInfo
 from .database import ConsoleDatabase
+from .research_authoring_bridge import SynchronousConnectionBridge, run_transaction_service
 from .resources import _row_dicts
+from .source_assertions import asserted_passage
 
 
 class ComponentLibraryNotFound(RuntimeError):
@@ -304,11 +309,35 @@ class ComponentLibraryRepository:
     """Read immutable component evidence in one server-configured Console scope."""
 
     def __init__(self, database: ConsoleDatabase, scope_id: str, *, source_root: Path | None = None,
+                 corpus_path: Path | None = None,
                  editor_conversations: frozenset[str] = frozenset()) -> None:
         """Bind the bounded pool and trusted scope, never a request body identity."""
         self._database, self._scope_id = database, scope_id
         self._source_root = source_root
+        self._corpus_path = corpus_path
         self._editor_conversations = editor_conversations
+
+    async def assertions(self, definition: dict[str, Any], review: ComponentSourceCheck,
+                         citation_id: str | None) -> SourcePassage | None:
+        """Use the same corpus grant and field verifier as component authoring on a read transaction."""
+        if self._corpus_path is None:
+            return None
+        async with self._database.transaction(repeatable_read=True) as connection:
+            previous = connection.row_factory
+            connection.row_factory = dict_row
+            try:
+                def apply() -> SourcePassage | None:
+                    store = PostgresKnowledgeStore.from_connection(SynchronousConnectionBridge(connection))
+                    try:
+                        evidence = configured_component_evidence(self._corpus_path, store,
+                            requested_by=definition["requested_by"], scope_id=self._scope_id)
+                    except (OSError, ValueError, TypeError):
+                        return None
+                    return asserted_passage(evidence, definition, review, citation_id)
+
+                return await run_transaction_service(apply)
+            finally:
+                connection.row_factory = previous
 
     async def _query(self, owner: str, query: ComponentLibraryQuery, *,
                      history: str | None = None, identity: str | None = None) -> tuple[list[dict], str, str]:
