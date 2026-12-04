@@ -180,8 +180,11 @@ The core trading runtime also supports a separate `.env` for values expanded by 
 
 ## Disposable Postgres for development tests
 
+For concurrent worktrees, follow the [shared development server procedure](development_harness.md#run-parallel-work-on-one-local-postgresql-server).
+It uses the same extracted binaries with a restricted login for each application and test database.
+
 Development persistence tests can use an explicitly owned local cluster without borrowing an operator database or
-claiming frozen-release qualification. The shared `development_postgres_settings` fixture selects only the private
+claiming frozen-release qualification. In standalone mode the `development_postgres_settings` fixture selects only the private
 manifest named by `TRADER_DEVELOPMENT_PG_MANIFEST`. Missing selection skips; invalid selection fails. The existing
 `PG_TEST_*` release fixtures retain their separate guard.
 

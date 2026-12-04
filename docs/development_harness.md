@@ -162,13 +162,10 @@ uv run python tools/development_harness.py review mcp-capabilities continue --no
 `start` creates `.worktrees/<track-id>` from the configured base branch, gives it the declared branch name, and copies
 only the track's declared tracked templates into missing worktree files (for example, `env.template` to the ignored
 `local.env`). It refuses to overwrite existing local files or reuse an existing path. `prepare` repeats that safe
-non-overwriting preparation for an existing worktree. `provision-db` creates a disposable PostgreSQL database whose name is
-derived from the track ID, such as `trader_mcp_capabilities_test`; it requires the explicit `PG_ADMIN_*` settings and
-never resets a database unless `--reset` is supplied. This database boundary keeps SQL that explicitly references the
-`public` schema isolated while worktrees run concurrently. `test-env` prints the derived environment identity.
+non-overwriting preparation for an existing worktree. See [parallel database setup](#run-parallel-work-on-one-local-postgresql-server)
+for provisioning and checks that require database access.
 
-Checks marked `requires_database: true` receive the isolated `PG_TEST_DB` automatically after provisioning. They fail
-before execution when the database has not been provisioned. `check` runs only the selected profile in that worktree
+`check` runs only the selected profile in that worktree
 and records the commit-bound results under `.trader-development/state/`. `review` records your local decision as
 `continue`, `merge`, `pause`, or `redirect`; it does not merge or publish anything. `report` explains each track's
 product purpose, local phase, product decisions, acceptance scenarios, evidence obligations, and human review question.
@@ -194,7 +191,7 @@ obtain explicit authorization before any further tranche beyond the existing all
 4. For every new type or schema, record the boundary or failure mode it protects and select one canonical semantic owner.
 5. Decide whether a replaced path is a hard cutover; record any explicitly approved compatibility exception before implementation.
 6. Start a worktree for one item and keep the branch limited to the declared scope.
-7. If the item uses PostgreSQL, provision its disposable database from the operator-approved admin identity.
+7. If the item uses PostgreSQL, provision its development and test databases on the owned shared server.
 8. Implement the smallest user-visible slice, explaining the low-level change in the item's evidence.
 9. Run the focused checks, then add broader qualification only when the slice crosses a shared contract or external boundary.
 10. Read `report`, inspect the evidence, and record a human decision before merging or redirecting the track.
@@ -203,13 +200,51 @@ obtain explicit authorization before any further tranche beyond the existing all
 This loop allows several tracks to progress concurrently while preserving serialized decisions at shared contracts,
 human approvals, and merge points.
 
-For example, two PostgreSQL tracks can run concurrently with independent databases:
+## Run parallel work on one local PostgreSQL server
 
-<!-- verified: integration:repository tests/cross_package/documentation/test_development_harness.py -->
-```bash
-export PG_TEST_DB=trader_orchestration_test
-uv run python tools/development_harness.py provision-db mcp-capabilities
-uv run python tools/development_harness.py provision-db backtest-reality
-uv run python tools/development_harness.py check mcp-capabilities --profile postgres
-uv run python tools/development_harness.py check backtest-reality --profile postgres
-```
+Suppose the API and Console owners each create a table called `public.runs`. On a shared database, the two
+branches would read and change the same rows. On the shared development server each registered worktree
+gets **two databases**. One holds the application state you are inspecting. The other is disposable for
+automated tests. Each has a restricted login that can connect only to that database. The integration
+worktree gets its own pair. Start from migrations and approved fixtures there. Do not merge database files.
+
+1. The integration owner follows the [local binary preparation](environment.md#disposable-postgres-for-development-tests)
+   once in the controlling checkout. Add `--shared` to the development server's `provision` command and choose
+   a new run root under `artifacts/`. Use this checkout's script and the absolute path to its `runtime.json`
+   throughout the session. Provisioning creates a dedicated loopback server with a private administrator
+   credential. Never point the harness at an existing operator or release database.
+2. Start each registered worktree first. In the controlling checkout, run the harness command
+   `provision-db ITEM --server PATH` for each work item, substituting its identifier and the server manifest path.
+   Repeat the command to verify an existing allocation. `test-env ITEM` checks both connections and prints
+   only names. No existing database is adopted on the strength of its name.
+3. Use `run-dev ITEM -- COMMAND` to launch each local service or worker from the item's directory with
+   its application login. The Console database URL and synthetic scope, libpq defaults and Trader's `PG_*`
+   settings select the same database. Initialise the required schema and configure any additional local
+   authentication explicitly. The launcher does not install schemas or import personal service settings.
+4. Run `check ITEM --profile PROFILE`. Each check marked `requires_database: true` receives only the test
+   login. The `development_postgres_settings` fixture and cleanup verifier use `TRADER_WORKTREE_TEST_FILE`
+   to confirm the linked checkout, branch and actual server identity. Frozen-release `PG_TEST_*` fixtures
+   still need their separate guarded environment. A skipped release test supplies no development evidence.
+5. For a fresh test database, close its connections and repeat `provision-db ITEM --server PATH --reset`.
+   An active test connection blocks the reset. The worktree's application session and every peer database
+   stay intact. To test an upgrade, seed the disposable database at the agreed base and apply the candidate
+   migrations to those rows.
+6. After landing, preserve any needed application data and verification evidence, close both sets of
+   connections and use `retire-db ITEM --server PATH --discard-dev` **before** removing the worktree.
+   This deletes both databases and logins. After all items have retired, stop the shared server with the
+   original manifest. If provisioning or retirement was interrupted, inspect the private receipts and
+   server together. Never guess a database name or force a reset to repair a mismatch.
+
+The administrator owns each database and its identity marker. The harness checks the local process, cluster,
+marker, role and connection rights before changing databases. Application and test credentials live in
+private files in the linked worktree's Git directory. Neither command receives the administrator login.
+The checks set `PYTHONPATH` to the active checkout and separate `HOME`, `TMPDIR` and `TRADER_DEV_OUTPUT_DIR`
+by worktree and purpose. Commands must use those locations and must not load shared operator configuration.
+The server shares CPU, storage and connection capacity. Processes running as the same OS user can read
+each other's private files. This arrangement isolates cooperative development and test sessions.
+
+To verify the boundary independently, set `TRADER_SHARED_PG_BIN` to the extracted PostgreSQL binary
+directory under this checkout's `artifacts/` and run the
+[isolation test](../tests/cross_package/qualification/test_worktree_postgres.py). It starts a new
+server, creates the same table in four databases, checks all twelve denied cross-connections, rejects
+wrong receipts and proves one reset preserves the other three tables and a peer's open connection.
