@@ -280,6 +280,11 @@ path to its code owners; it does not introduce another orchestrator.
 
 ### From a question to an accepted brief
 
+Before Engineering writes a signal, the scoped MCP brief supplies the installed interface and
+a tested factory example. Engineering verifies the source digest and carries the interface in
+its model context. The approved equations control what to compute. The example shows how
+the caller passes inputs and receives results. Missing or damaged interface evidence stops the build.
+
 A verified Methods proposal can follow unsuccessful attempts. For a single pending proposal, the Supervisor sees
 the attempts in order and explains their different outcomes. Trader checks the definition, formal report and
 reference cases against the returned brief, attaches the verified citations and records every reviewed delegation.

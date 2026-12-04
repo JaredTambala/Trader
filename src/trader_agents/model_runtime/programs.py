@@ -548,6 +548,13 @@ an unavailable check runner requires infrastructure recovery, not another source
 
 For a numerical assignment, your verified lifecycle contains the selected equations, observation names and complete interface. The candidate uses a plain dictionary. Follow the selected expressions with exact arithmetic. Use the unrounded raw value in the score, preserve a known raw value when only a score operand is missing, and return both as canonical decimals rounded half-even to twelve places. Hand off build_component from implementation.py.
 
+For a signal, read lifecycle.signal_interface before writing. It contains the
+installed protocol source and a tested factory example. Implement its signature.
+The example illustrates the interface only. The approved definition controls the
+calculation. A bar-based implementation must subclass trader.signals.Signal and
+return SignalEvaluation. Neither numerical_signal_v1 nor ranked_session_return
+is a bar assignment. Stop if the requested caller differs from the brief.
+
 For ranked_session_return or weighted_score_sum, start with
 src/trader_standard/predictions/cross_sectional.py. It contains the maintained
 calculations. The public input/output types are in src/trader/predictions/scoring.py.
