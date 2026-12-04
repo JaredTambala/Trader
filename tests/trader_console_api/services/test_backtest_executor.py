@@ -18,6 +18,7 @@ import pytest
 
 from trader_console_api.backtest_executor import BacktestDefinitionExecutor, _assumption_mapping
 from trader_console_api.contracts import BacktestDefinition
+from trader_console_api.diagnostics import console_logging
 from trader_console_api.data_scope_contracts import BacktestDataScopeHandoff, DataScopeEvidenceStatus, DataScopeSourcePolicy
 from trader_console_api.worker import AmbiguousExecutionError
 from trader_standard.catalogue import maintained_catalogue
@@ -217,7 +218,7 @@ def test_named_adapter_publishes_membership_before_execution_and_actual_terminal
 
 @pytest.mark.parametrize("failure", ["membership", "metrics", "terminal", "interrupted"])
 def test_named_publication_uncertainty_remains_reconciliation_required(monkeypatch, failure):
-    """No uncertain publication or interrupted execution becomes a completed or safe-to-repeat command."""
+    """A committed result survives a logged membership failure. Earlier uncertainty needs reconciliation."""
     from unittest.mock import Mock
     from trader.backtest.invocation import BacktestExecutionInterrupted
     store = Mock()
@@ -236,7 +237,8 @@ def test_named_publication_uncertainty_remains_reconciliation_required(monkeypat
     async def progress(*args):
         pass
     if failure == "terminal":
-        outcome = asyncio.run(executor.execute(_definition(), run_id="uncertain", progress=progress, experiment=_experiment()))
+        with console_logging():
+            outcome = asyncio.run(executor.execute(_definition(), run_id="uncertain", progress=progress, experiment=_experiment()))
         assert outcome.status == "completed"
         assert any("terminal publication" in warning for warning in outcome.warnings)
     else:

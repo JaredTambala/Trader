@@ -21,11 +21,11 @@ from trader.config import Config
 from trader.event_store import build_event_store
 from trader.market_data.diagnostics import data_logging
 from trader.portfolio import Position
-from trader.strategies import StrategyHost as Strategy
+from trader.strategies import Strategy, StrategyHost
 from trader_standard.catalogue import Catalogue, maintained_catalogue
 
 from .execution_progress import thread_progress_sink
-from .diagnostics import current_logger
+from .diagnostics import correlate, current_logger, emit
 from .contracts import BacktestDefinition
 from .named_experiment_contracts import NamedExperiment
 from .equity_snapshot_replay import load_qualified_equity_snapshot
@@ -64,6 +64,7 @@ class BacktestDefinitionExecutor:
             data_snapshot = await asyncio.to_thread(
                 load_qualified_equity_snapshot, _database_dsn(self.config), definition.data_scope,
             )
+        strategy: Strategy | StrategyHost
         if registered_implementation is not None:
             from trader_research.experiments.implementations import instantiate_strategy
             strategy = await asyncio.to_thread(
@@ -100,7 +101,7 @@ class BacktestDefinitionExecutor:
                     timeframe=definition.timeframe,
                     max_runs=definition.resource_limits.max_cycles,
                 ),
-                strategy=cast(Strategy, strategy),
+                strategy=strategy,
                 risk_manager=risk_manager,
                 symbols=definition.symbols,
                 asset_class="stocks" if definition.asset_class == "stock" else definition.asset_class,
@@ -142,14 +143,13 @@ class BacktestDefinitionExecutor:
                 try:
                     await asyncio.to_thread(_publish_experiment_finish, self.config, experiment, run_id,
                                             status="partial" if result.failed_runs else "completed", result=result)
-                except Exception as exc:
+                except Exception:
                     # The canonical metrics snapshot is already committed. Keep the
                     # run completed while exposing the ancillary membership gap; a
                     # retry must never replay the 4,560-second producer.
-                    logger = current_logger()
-                    if logger is not None:
-                        logger.warning("Experiment terminal publication unavailable after durable result",
-                                       run_id=run_id, error_type=type(exc).__name__)
+                    with correlate({"run_id": run_id}):
+                        emit("console.experiment.publication_failed",
+                             "Experiment terminal publication unavailable after durable result", level="WARNING")
                     warnings = (*warnings, "Experiment terminal publication was unavailable after the durable result committed.")
             status: Literal["partial", "completed"] = (
                 "partial" if result.failed_runs else "completed"

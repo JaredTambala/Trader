@@ -18,7 +18,7 @@ from trader.portfolio import EquityAccountActions, Position
 from trader.portfolio.reservations import ReservationPolicy
 from trader.portfolio.financing import CashFinancingPolicy, ShortBorrowPolicy
 from trader.risk import RiskManager
-from trader.strategies import StrategyHost as Strategy
+from trader.strategies import Strategy, StrategyHost
 from .core import BacktestRunner
 from .execution import RecordedOpenPolicy
 from .execution.terminal import TerminalPositionPolicy
@@ -31,14 +31,14 @@ class ResolvedBacktest:
 
     Attributes:
         spec: Exact replay window and resource bound.
-        strategy: Resolved strategy instance; never a source reference or registry key.
+        strategy: Portable strategy or resolved host. The runner hosts a portable strategy.
         risk_manager: Resolved risk implementation or pipeline.
         run_id: Caller-reserved stable identity.
         config_snapshot: Caller-owned provenance retained with runtime events.
     """
 
     spec: BacktestSpec
-    strategy: Strategy
+    strategy: Strategy | StrategyHost
     risk_manager: RiskManager
     run_id: str
     symbols: tuple[str, ...]

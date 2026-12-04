@@ -17,6 +17,7 @@ import re
 from typing import Literal, Mapping, Sequence
 
 from trader.risk import RiskManager
+from trader.strategies import Strategy
 
 from .risk import (
     MaxOrdersPerRunRiskManager,
@@ -157,8 +158,8 @@ class Catalogue:
         symbols: Sequence[str],
         asset_class: str,
         timeframe: str,
-    ) -> object:
-        """Build a maintained strategy through an explicit profile allowlist."""
+    ) -> Strategy:
+        """Build a portable strategy through the maintained profile allowlist."""
         normalized = self.normalize_parameters("strategy", profile_id, parameters, version=version)
         profile = self.get("strategy", profile_id, version)
         if asset_class not in profile.supported_asset_classes:
