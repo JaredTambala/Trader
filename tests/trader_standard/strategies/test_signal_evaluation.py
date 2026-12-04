@@ -32,6 +32,23 @@ def maintained():
         signals.BollingerBwmaActionSignal(8)]
 
 
+def test_bar_caller_requires_the_nominal_core_base():
+    """An object with identical attributes cannot impersonate a bar Signal."""
+    from trader_standard.bar_signals import compute_signal_evaluations, max_window_for_signals
+
+    class Impostor:
+        name = "lookalike"
+        window = 1
+
+        def evaluate(self, bars):
+            return SignalEvaluation(1)
+
+    with pytest.raises(TypeError, match="Signal subclass"):
+        max_window_for_signals([Impostor()])
+    with pytest.raises(TypeError, match="Signal subclass"):
+        compute_signal_evaluations(signals=[Impostor()], bars=[])
+
+
 def case_bars(shape, count):
     """Rebuild declared inputs without deriving expected signal output."""
     values = [{"flat": 100., "zero": 0., "rising": 100. + i, "falling": 100. - i,
