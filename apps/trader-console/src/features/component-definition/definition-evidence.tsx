@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { loadSourceCheck, loadSourcePassage, type DefinitionDetail, type Schema } from "../research-authoring/client";
 import { JourneyDialog } from "../shell/journey-dialog";
 import { WorkbenchButton } from "../workbench/workbench";
 import styles from "./source-check.module.css";
+
+const BookReader = dynamic(() => import("./book-reader").then(m => m.BookReader), {
+  ssr: false, loading: () => <p role="status">Opening the reader…</p>,
+});
 
 type Citation = Schema["SourceCitation"];
 type Rule = Schema["SourceRule"];
@@ -37,54 +42,33 @@ function Passage({ id, citation, back }: { id: string; citation: Citation; back(
   const [page, setPage] = useState<Schema["SourcePassage"]>();
   const [error, setError] = useState("");
   const [zoom, setZoom] = useState(false);
-  const start = citation.document_start ?? undefined;
-  const [number, navigate] = useState(start);
   const heading = useRef<HTMLHeadingElement>(null);
-  function go(target: number) {
-    if (target === number) return;
-    setError("");
-    navigate(target);
-  }
-  const loading = !page || (number !== undefined && page.page_number !== number);
   useEffect(() => {
     heading.current?.focus();
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    loadSourcePassage(id, citation.citation_id, controller.signal, number).then(data => {
+    loadSourcePassage(id, citation.citation_id, controller.signal).then(data => {
       if (!controller.signal.aborted) setPage(data);
     }).catch(reason => {
       if (!controller.signal.aborted) { setPage(undefined); setError(reason.message); }
     });
     return () => controller.abort();
-  }, [id, citation, number]);
+  }, [id, citation]);
   return <section>
     <WorkbenchButton onClick={back}>Back to sources</WorkbenchButton>
     <h3 tabIndex={-1} ref={heading}>{citation.title}</h3>
-    <p>{start ? "Cited location · " : ""}{citation.location}</p>
+    <p>{citation.location}</p>
     <Edition edition={citation.edition} />
     {page?.format === "pdf" && <div className={styles.readerControls}>
-      {start && number && page.page_count && <>
-        <WorkbenchButton disabled={number === 1} onClick={() => go(number - 1)}>Previous</WorkbenchButton>
-        <form onSubmit={event => {
-          event.preventDefault();
-          go(Number(new FormData(event.currentTarget).get("page")));
-        }}>
-          <label>Page <input key={number} name="page" type="number" required min={1} max={page.page_count}
-            defaultValue={number} /></label> of {page.page_count}
-          <WorkbenchButton type="submit">Go</WorkbenchButton>
-        </form>
-        <WorkbenchButton disabled={number === page.page_count} onClick={() => go(number + 1)}>Next</WorkbenchButton>
-        <WorkbenchButton disabled={number === start} onClick={() => go(start)}>Cited page</WorkbenchButton>
-      </>}
       <WorkbenchButton aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to width" : "Enlarge page"}</WorkbenchButton>
     </div>}
-    {error ? <p role="alert">{error}</p> : loading || !page ? <p role="status">{number ? `Opening page ${number}…` : "Opening passage…"}</p>
+    {error ? <p role="alert">{error}</p> : !page ? <p role="status">Opening passage…</p>
       : page.format === "pdf" && page.image_base64 ? <>
         <div className={styles.paper} tabIndex={0} role="region" aria-label="PDF page">
           {/* The verified page stays local. A Next image proxy cannot serve this in-memory PNG. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img alt={number ? `PDF page ${number}` : citation.location} data-zoom={zoom} src={`data:image/png;base64,${page.image_base64}`} />
+          <img alt={citation.location} data-zoom={zoom} src={`data:image/png;base64,${page.image_base64}`} />
         </div>
         {page.text && <details><summary>Extracted text</summary><p>{page.text}</p></details>}
       </> : <blockquote>{page.text}</blockquote>}
@@ -123,7 +107,9 @@ function Sources({ id }: { id: string }) {
   if (!check) return <p role="status">Reading the saved definition…</p>;
   const cited = check.rules.some(rule => rule.origin === "source_supported" || rule.citations.length);
   return <div className={styles.sources}>
-    {selected && <Passage id={id} citation={selected} back={() => select(undefined)} />}
+    {selected && (selected.document_start
+      ? <BookReader id={id} citation={selected} start={selected.document_start} back={() => select(undefined)} />
+      : <Passage id={id} citation={selected} back={() => select(undefined)} />)}
     <div hidden={Boolean(selected)}>
       {!cited && !check.context.length && <p>No external document is linked to this revision.</p>}
       {(check.context.length > 0 || check.notes.length > 0) && <section>

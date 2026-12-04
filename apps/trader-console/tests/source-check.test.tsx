@@ -71,18 +71,8 @@ it("reports access refusal without implying the agent invented a rule", async ()
   expect(screen.queryByText("Trader proposal")).toBeNull();
 });
 
-it("opens at a citation, turns the page and returns to the same bookmark", async () => {
-  const page = (n: number) => reply({definition_id: id, citation_id: "page", format: "pdf",
-    page_number: n, page_count: 3, text: "", image_base64: "MTIz"});
-  vi.spyOn(client, "GET")
-    .mockResolvedValueOnce(reply({definition_id: id, rules, notes: [], context: [{...book, document_start: 2}]}))
-    .mockResolvedValueOnce(page(2)).mockResolvedValueOnce(page(3)).mockResolvedValueOnce(page(2));
-  open();
-  fireEvent.click(await screen.findByText("Open document"));
-  expect(await screen.findByAltText("PDF page 2")).toBeVisible();
-  fireEvent.click(screen.getByText("Next"));
-  expect(await screen.findByAltText("PDF page 3")).toBeVisible();
-  expect(screen.getByText("Next")).toBeDisabled();
-  fireEvent.click(screen.getByText("Cited page"));
-  expect(await screen.findByAltText("PDF page 2")).toBeVisible();
+it("rejects document bytes from a different edition before rendering", async () => {
+  const { loadSourceDocument } = await import("../src/features/research-authoring/client");
+  vi.spyOn(client, "GET").mockResolvedValueOnce({data: new ArrayBuffer(2), response: new Response()});
+  await expect(loadSourceDocument(id, book, new AbortController().signal)).rejects.toThrow(/cited edition/);
 });

@@ -20,3 +20,10 @@
 .readerControls { padding: 10px 0; border-block: 1px solid var(--border); }
 .readerControls input { width: 7ch; font: inherit; color: inherit; background: transparent; border: 1px solid var(--border); padding: 4px; }
 .readerControls > button:last-child { margin-inline-start: auto; }
+.bookTitle { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.bookTitle button { flex-shrink: 0; }
+.bookFrame { position: relative; height: clamp(240px, calc(100dvh - 300px), 630px); }
+.bookScroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; background: var(--chrome); }
+@media (max-width: 650px) {
+  .bookFrame { height: max(200px, calc(100dvh - 360px)); }
+}

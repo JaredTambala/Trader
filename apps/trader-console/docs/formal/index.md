@@ -74,8 +74,9 @@ inspect each rule. A researcher may have chosen a smoothing rate while Trader pr
 turn the result into a score. Neither choice requires a book.
 
 When a draft draws on a book in your library, choose **Open document**. The viewer starts
-at the cited PDF page. If a definition continues overleaf, choose **Next**. You can also enter
-a page number and choose **Go**. **Cited page** returns to the bookmark, which stays with
+at the cited PDF page once the book has loaded. Scroll straight through a page break
+to follow a derivation. To jump elsewhere, enter a page number and choose **Go**.
+**Cited page** returns to the bookmark, which stays with
 the revision when you reopen it. The page number counts from the start of the PDF.
 
 **Open passage** means access is limited to the linked passage. **Edition** identifies
