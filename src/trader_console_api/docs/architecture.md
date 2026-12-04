@@ -263,6 +263,10 @@ loop. The service passes the same exact fetched records to public inventory/qual
 digest, calendar-session coverage, optional explicit equity eligibility and canonical artifact construction. Console
 never inserts a synthetic passed report. The captured feed, adjustment, timestamp convention, security mapping,
 calendar identity and explicit unqualified action policy survive into the saved scope fingerprint.
+A daily capture without an eligibility policy can record an absent calendar. Reopening that scope
+compares the same optional calendar identity and verifies the complete parent capture before selecting
+the requested bars. A changed calendar or capture makes the evidence stale. Minute captures and
+explicit eligibility policies require a retained calendar.
 
 Computation finishes its read snapshot before publication. In a fresh short write transaction,
 `DataQualificationJobSession.fence` locks and checks the exact running worker/attempt and unexpired lease. One transaction

@@ -10,13 +10,18 @@ Non-goals: SQL isolation, persistence receipts, durable jobs or quality policy.
 
 import asyncio
 from dataclasses import replace
+from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
 
 import pytest
 
 from trader.market_data.equity.sessions import ExchangeCalendar, ExchangeSession, NEW_YORK
 from trader.market_data.equity.snapshots import bar_payload
-from trader_console_api.data_qualification_contracts import DataQualificationRequest
+from trader_console_api.data_qualification_contracts import DataQualificationRequest, DataQualificationResponse
+from trader_console_api.data_scope_contracts import SavedDataScope
 from trader_console_api.repositories.data_qualifications import DataQualificationSession
+from trader_console_api.services.data_qualifications import DataQualificationService
+from trader_research.data import build_replay_data_identity
 from tests.trader_console_api.services.test_equity_snapshot_replay import _inputs
 
 
@@ -57,6 +62,33 @@ def _selection():
         timeframe="1Min", start=snapshot.start, end=snapshot.end, provider=snapshot.source.provider,
         source=snapshot.source.provider, equity_snapshot_id=snapshot.snapshot_id, idempotency_key="source-read")
     return snapshot, calendar, request
+
+
+def test_daily_capture_without_calendar_reopens_only_while_content_matches():
+    """A daily scope with no calendar retains its original digest on each revalidation."""
+    definition, raw = _inputs()
+    snapshot = replace(raw, timeframe="1Day", bars=(replace(raw.bars[0], timeframe="1Day"),))
+    scope = definition.data_scope
+    policy = scope.source_policy.model_copy(update={"calendar_id": None, "equity_snapshot_id": snapshot.snapshot_id})
+    handoff = scope.model_copy(update={"source_policy": policy, "timeframe": "1Day", "interval": "1Day"})
+    saved = SavedDataScope(**handoff.model_dump(), scope_id="scope", name="Daily", research_role="human_research",
+        created_by="reader", created_at=snapshot.start, updated_at=snapshot.start, idempotency_key="test")
+    identity = build_replay_data_identity(snapshot.bars, provider=policy.provider, source_policy=policy.source,
+        asset_class="stocks", symbols=saved.symbols, timeframe="1Day", bar_type="trade_bar", inspected_at=snapshot.end)
+    receipt = DataQualificationResponse(qualification_id=uuid4(), owner=saved.created_by, scope_id=saved.scope_id,
+        status="qualified", saved_scope=saved, handoff=handoff, manifest={"replay_data_identity": identity.to_dict()},
+        quality={}, created_at=snapshot.end)
+    connection = _SourceConnection(snapshot)
+    session = DataQualificationSession(connection, saved.scope_id, None)
+    session.artifact_payload = AsyncMock(side_effect=[receipt.manifest, receipt.quality] * 2)
+    session.scopes.get = AsyncMock(return_value=saved)
+    session.scopes.update_evidence = AsyncMock(return_value=saved)
+    service = DataQualificationService(Mock())
+    assert asyncio.run(service._revalidate(session, receipt)).status == "qualified"
+    session.scopes.update_evidence.assert_not_awaited()
+    connection.rows[0][1]["volume"] += 1
+    assert asyncio.run(service._revalidate(session, receipt)).status == "stale"
+    session.scopes.update_evidence.assert_awaited_once()
 
 
 def test_verified_frozen_selection_uses_bounded_pages_without_ingestion_row_limit(monkeypatch):

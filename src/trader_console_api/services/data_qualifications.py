@@ -4,7 +4,7 @@ import asyncio
 from functools import partial
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, TypeVar
 from collections.abc import Awaitable, Callable
 from uuid import UUID
 
@@ -29,6 +29,15 @@ from ..repositories.data_qualification_jobs import (
     ClaimedDataQualification, DataQualificationJobRepository, DataQualificationJobSession,
 )
 from ..repositories.data_qualifications_schema import DataQualificationStorageUnavailable as DataQualificationStorageUnavailable
+
+
+_DataRequest = TypeVar("_DataRequest", DataInventoryRequest, DataQualityRequest)
+
+
+def _selection(kind: type[_DataRequest], request: DataQualificationRequest) -> _DataRequest:
+    return kind(symbols=request.symbols, asset_class="stocks", timeframe=request.timeframe,
+                start=request.start, end=request.end, source=request.source,
+                provider=request.provider, configured_provider=request.provider)
 
 
 class _VerifiedSnapshotStore:
@@ -107,12 +116,11 @@ class DataQualificationService:
             rows, snapshot, calendar = await session.inputs(request)
             await progress("qualifying")
             store = InMemoryResearchArtifactStore()
-            fields = dict(symbols=request.symbols, asset_class="stocks",
-                          timeframe=request.timeframe, start=request.start, end=request.end, source=request.source,
-                          provider=request.provider, configured_provider=request.provider)
+
             policy = EquityQualityPolicy(**request.equity_policy.model_dump()) if request.equity_policy else None
             result = await asyncio.to_thread(partial(create_data_research_snapshot,
-                event_store=None, inventory_request=DataInventoryRequest(**fields), quality_request=DataQualityRequest(**fields),
+                event_store=None, inventory_request=_selection(DataInventoryRequest, request),
+                quality_request=_selection(DataQualityRequest, request),
                 records=rows, requested_by=f"console:{session.scope_id}:{qualification_id}", actor=owner,
                 artifact_store=store, retained_snapshot=snapshot, snapshot_store=_VerifiedSnapshotStore(request.equity_snapshot_id),
                 equity_calendar=calendar, equity_policy=policy,
@@ -152,14 +160,14 @@ class DataQualificationService:
             saved = await session.save_scope(SavedDataScopeCreate(
                 name=request.name, asset_class=request.asset_class, symbols=request.symbols, timeframe=request.timeframe,
                 interval=request.timeframe, start=request.start, end=request.end,
-                source_policy=DataScopeSourcePolicy(
+                source_policy=DataScopeSourcePolicy.model_validate(dict(
                     provider=request.provider, source=request.source,
                     equity_snapshot_id=request.equity_snapshot_id if snapshot else None,
                     equity_source=snapshot.source.to_dict() if snapshot else None,
                     calendar_id=calendar.calendar_id if calendar else None,
                     corporate_actions_status="unqualified" if snapshot else None,
                     accept_extended_hours=request.accept_extended_hours,
-                ), research_role="human_research", manifest_artifact_id=manifest_id, quality_artifact_id=quality_id,
+                )), research_role="human_research", manifest_artifact_id=manifest_id, quality_artifact_id=quality_id,
                 evidence_status=status, evidence_reason=reason, created_by=owner,
                 idempotency_key=f"qualification:{qualification_id}", qualification_id=qualification_id,
             ))
@@ -226,15 +234,19 @@ class DataQualificationService:
             )
             try:
                 rows, snapshot, calendar = await session.inputs(request)
-                expected = receipt.manifest.get("replay_data_identity") or {}
+                expected = receipt.manifest.get("replay_data_identity")
+                inspected_at = expected.get("inspected_at") if isinstance(expected, dict) else None
+                if not isinstance(inspected_at, str):
+                    raise ValueError("Missing replay inspection time")
+                calendar_id = calendar.calendar_id if calendar else None
                 actual = (await asyncio.to_thread(partial(build_replay_data_identity, rows, provider=request.provider,
                     source_policy=request.source or "observed", asset_class="stocks",
                     symbols=request.symbols, timeframe=request.timeframe, bar_type="trade_bar",
-                    inspected_at=datetime.fromisoformat(expected["inspected_at"])))).to_dict()
+                    inspected_at=datetime.fromisoformat(inspected_at)))).to_dict()
                 if actual != expected:
                     reason = "Stored observations differ from the qualified content identity."
                 elif snapshot and (snapshot.source.to_dict() != saved.source_policy.equity_source
-                                   or calendar.calendar_id != saved.source_policy.calendar_id):
+                                   or calendar_id != saved.source_policy.calendar_id):
                     reason = "Frozen source content or retained exchange calendar changed."
             except ValueError:
                 reason = "The exact qualified source capture is missing or changed."

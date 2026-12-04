@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from collections.abc import Iterator
 from collections import deque
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import psycopg
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
@@ -144,9 +144,10 @@ class PostgresEquitySnapshotReplayReader:
         # Coverage needs completion clocks and counts, not hundreds of thousands of Bar objects.
         # Keep only the required prior timestamps; the core runner constructs actual replay bars.
         offset = fixed_bar_duration(snapshot.timeframe) if snapshot.source.timestamp_convention == "interval_start" else timedelta(0)
-        prior = {symbol: deque(maxlen=lookback_bars) for symbol in handoff.symbols}
+        prior = {symbol: deque[datetime](maxlen=lookback_bars) for symbol in handoff.symbols}
         counts = {symbol: 0 for symbol in handoff.symbols}
-        first, last = {}, {}
+        first: dict[str, datetime] = {}
+        last: dict[str, datetime] = {}
         for row in snapshot.bars:
             if row.symbol not in counts:
                 continue

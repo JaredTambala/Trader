@@ -141,7 +141,7 @@ class DataQualificationSession:
         if len(rows) > MAX_QUALIFICATION_ROWS:
             raise ValueError(f"Selection exceeds {MAX_QUALIFICATION_ROWS:,} bars; select a smaller cohort or UTC window")
 
-    async def _equity_inputs(self, request: DataQualificationRequest) -> tuple[tuple[BarRecord, ...], EquitySnapshot, ExchangeCalendar]:
+    async def _equity_inputs(self, request: DataQualificationRequest) -> tuple[tuple[BarRecord, ...], EquitySnapshot, ExchangeCalendar | None]:
         cursor = await self.connection.execute(
             "SELECT metadata,row_count FROM equity_snapshot_manifests WHERE snapshot_id=%s", [request.equity_snapshot_id],
         )
@@ -162,38 +162,7 @@ class DataQualificationSession:
         identities = tuple(pair for pair in source.security_ids if pair[0] in request.symbols)
         if {symbol for symbol, _ in identities} != set(request.symbols):
             raise ValueError("Selected symbols are outside the frozen cohort")
-        if self.calendar is None and (request.timeframe == "1Min" or request.equity_policy is not None):
-            raise DataQualificationStorageUnavailable("Configure a retained exchange calendar for frozen equity qualification")
-        if self.calendar is None:
-            rows = []
-            last_ordinal = -1
-            while True:
-                remaining = MAX_SOURCE_CAPTURE_ROWS + 1 - len(rows)
-                cursor = await self.connection.execute(
-                    "SELECT ordinal,payload FROM equity_snapshot_bars WHERE snapshot_id=%s AND ordinal>%s "
-                    "ORDER BY ordinal LIMIT %s", [request.equity_snapshot_id, last_ordinal, remaining])
-                batch = await cursor.fetchall()
-                if not batch:
-                    break
-                for ordinal, payload in batch:
-                    last_ordinal = int(ordinal)
-                    if payload.get("symbol") in request.symbols:
-                        payload = dict(payload)
-                        payload["ts"] = datetime.fromisoformat(payload["ts"])
-                        rows.append(BarRecord(**payload))
-                if len(batch) < remaining:
-                    break
-            selected = tuple(row for row in rows if request.start <= row.ts <= request.end)
-            self._bound(selected)
-            return selected, EquitySnapshot(source, metadata["timeframe"], datetime.fromisoformat(metadata["start"]), datetime.fromisoformat(metadata["end"]), tuple(rows)), None
-        start_date = request.start.astimezone(NEW_YORK).date()
-        end_date = request.end.astimezone(NEW_YORK).date()
-        if start_date < self.calendar.start_date or end_date > self.calendar.end_date:
-            raise ValueError("Selected window is outside the retained exchange calendar coverage")
-        calendar = replace(self.calendar, start_date=start_date, end_date=end_date,
-                           sessions=tuple(s for s in self.calendar.sessions if start_date <= s.session_date <= end_date))
-        if request.equity_policy and len(calendar.sessions) * len(request.symbols) > 32:
-            raise ValueError("Explicit equity eligibility supports at most 32 symbol/session assessments per command; select a smaller window")
+        calendar = self._selected_calendar(request)
         rows: list[BarRecord] = []
         last_ordinal = -1
         while True:
@@ -211,9 +180,26 @@ class DataQualificationSession:
             if len(rows) > MAX_SOURCE_CAPTURE_ROWS:
                 raise ValueError(f"Source capture exceeds {MAX_SOURCE_CAPTURE_ROWS:,} rows; retain a smaller source capture first")
         bars, snapshot = await asyncio.to_thread(_verified_capture, metadata, source, rows, count, request)
+        if calendar is None:
+            self._bound(bars)
         from ..equity_snapshot_replay import remember_verified_snapshot
         remember_verified_snapshot(snapshot)
         return bars, snapshot, calendar
+
+    def _selected_calendar(self, request: DataQualificationRequest) -> ExchangeCalendar | None:
+        if self.calendar is None:
+            if request.timeframe == "1Min" or request.equity_policy is not None:
+                raise DataQualificationStorageUnavailable("Configure a retained exchange calendar for frozen equity qualification")
+            return None
+        start_date = request.start.astimezone(NEW_YORK).date()
+        end_date = request.end.astimezone(NEW_YORK).date()
+        if start_date < self.calendar.start_date or end_date > self.calendar.end_date:
+            raise ValueError("Selected window is outside the retained exchange calendar coverage")
+        calendar = replace(self.calendar, start_date=start_date, end_date=end_date,
+                           sessions=tuple(s for s in self.calendar.sessions if start_date <= s.session_date <= end_date))
+        if request.equity_policy and len(calendar.sessions) * len(request.symbols) > 32:
+            raise ValueError("Explicit equity eligibility supports at most 32 symbol/session assessments per command; select a smaller window")
+        return calendar
 
     async def persist_artifacts(self, store: InMemoryResearchArtifactStore) -> None:
         """Insert canonical Data records and projections in the receipt's transaction."""
@@ -292,10 +278,12 @@ class DataQualificationRepository:
                 total = (await cursor.fetchone())[0]
                 cursor = await connection.execute("SELECT snapshot_id,metadata,row_count FROM equity_snapshot_manifests ORDER BY snapshot_id LIMIT %s OFFSET %s", [limit, offset])
                 rows = await cursor.fetchall()
-        items = tuple(FrozenEquitySnapshot(snapshot_id=identity, row_count=count, timeframe=data["timeframe"],
-                                          start=data["start"], end=data["end"], symbols=tuple(pair[0] for pair in data["source"]["security_ids"]),
-                                          source=EquitySnapshotSource.from_dict(data["source"]).to_dict())
-                      for identity, data, count in rows)
+        items = tuple(FrozenEquitySnapshot.model_validate({
+            "snapshot_id": identity, "row_count": count, "timeframe": data["timeframe"],
+            "start": data["start"], "end": data["end"],
+            "symbols": tuple(pair[0] for pair in data["source"]["security_ids"]),
+            "source": EquitySnapshotSource.from_dict(data["source"]).to_dict(),
+        }) for identity, data, count in rows)
         return FrozenEquitySnapshotsResponse(items=items, total=total, limit=limit, offset=offset,
                                              calendar_id=self.calendar.calendar_id if self.calendar else None,
                                              calendar_status="available" if self.calendar else "unavailable")
