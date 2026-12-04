@@ -40,7 +40,7 @@ def validate_component_attempt(implementation: ImplementationVersion, artifact_s
     if definition.kind != implementation.implementation_kind:
         raise ValueError("component meaning differs from its implementation kind")
     if definition.kind == "signal":
-        from trader_research.methodology.signal_interfaces import signal_contract
+        from trader_research.foundation.signal_interfaces import signal_contract
 
         if signal_contract(definition.to_dict()) != implementation.entrypoint["runtime_contract"]:
             raise ValueError("implementation caller differs from the accepted signal definition")

@@ -124,7 +124,7 @@ def _parse(expression: str, names: set[str]) -> ast.expr:
 def _value(node: ast.expr, values: Mapping[str, Fraction | None]) -> Fraction | None:
     if isinstance(node, ast.Name):
         return values[node.id]
-    if isinstance(node, ast.Constant):
+    if isinstance(node, ast.Constant) and type(node.value) is int:
         return Fraction(node.value)
     if isinstance(node, ast.UnaryOp):
         value = _value(node.operand, values)
@@ -132,6 +132,8 @@ def _value(node: ast.expr, values: Mapping[str, Fraction | None]) -> Fraction | 
     if isinstance(node, ast.Call):
         value = _value(node.args[0], values)
         return None if value is None else Fraction((value > 0) - (value < 0))
+    if not isinstance(node, ast.BinOp):
+        raise ValueError("Unsupported numerical expression.")
     left, right = _value(node.left, values), _value(node.right, values)
     if left is None or right is None:
         return None
@@ -186,6 +188,8 @@ def numerical_blockers(definition: ComponentDefinition, review: NumericalReview)
 
 def meaning_cases(definition: ComponentDefinition, review: NumericalReview) -> dict:
     """Pin the selected worked results for meaning acceptance only."""
+    if review.selected is None:
+        raise ValueError("Select a calculation before requesting worked results.")
     return {"schema_version": "1", "validator": VALIDATOR, "validator_sha256": review_validator_digest(),
             "definition_id": definition.definition_id, "definition_digest": json_payload_hash(definition.to_dict()),
             "provenance": "illustrative_meaning_review", "selected": review.selected,

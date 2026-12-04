@@ -40,7 +40,7 @@ RUNTIME_CONTRACT_BY_KIND = {
 
 def _runtime_contract(kind: str, requirements: Mapping[str, Any]) -> str:
     if kind == "signal":
-        from trader_research.methodology.signal_interfaces import checked_signal_contract
+        from trader_research.foundation.signal_interfaces import checked_signal_contract
 
         return checked_signal_contract(requirements["component"]["validator"])
     return RUNTIME_CONTRACT_BY_KIND[kind]

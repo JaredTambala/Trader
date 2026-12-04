@@ -249,7 +249,7 @@ def component_formal_blockers(definition: ComponentDefinition) -> tuple[str, ...
     source and independent case evidence are resolved by the application service.
     """
     blockers = [f"unresolved: {p}" for p in definition.unresolved_fields]
-    if FORMAL_OPERATIONS.get(definition.operation) != definition.kind:
+    if definition.operation is None or FORMAL_OPERATIONS.get(definition.operation) != definition.kind:
         blockers.append("operation is missing, unsupported or incompatible with the component kind")
     if definition.numeric_policy != NUMERIC_POLICY or definition.missing_policy != MISSING_POLICY:
         blockers.append("numeric or missingness policy has no admitted formal validator")

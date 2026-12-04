@@ -414,6 +414,17 @@ foundation artifact port. Application-owned target producers consume batches thr
 core and `trader_standard` do not import research. This is bounded supplied-input retention, not model deployment or
 training governance. No core schema or MCP/agent registration changes are introduced.
 
+Signal callers also have a shared contract. Foundation maps the declared operation and input and output kinds to
+the installed signal protocol. Methodology gives Engineering the protocol source and prepares independent cases.
+Experiments checks the same caller and case identities before running the candidate. The numerical contract retains
+its public name under `methodology.signal_interfaces`. Agents obtain the numerical review and validator identities
+through the public `trader_research.methodology` facade.
+
+A formal report pins the installed validator source. A change to that source, including the shared caller contract,
+can make a retained report ineligible for new work. The earlier report and decisions remain historical evidence.
+Revalidate the definition and review the new report before authorizing a new attempt. Never replace a digest on an
+earlier report.
+
 The shared executable-window value belongs to Foundation, so Experiments forecast replay does not import Data services.
 
 

@@ -9,6 +9,7 @@ import operator
 from pathlib import Path
 
 from trader_research.foundation import json_payload_hash
+from trader_research.foundation.signal_interfaces import reference_provenance
 
 from . import numerical_conformance as conformance
 from .component_reference import _rounded, component_validator_digest
@@ -19,16 +20,6 @@ from .numerical_review import NumericalReview, _parse, review_validator_digest
 _CUTOFF = "2025-01-03T21:00:00+00:00"
 _AFTER_CLOSE = "2025-01-03T21:00:01+00:00"
 _ARITHMETIC = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
-
-
-def reference_provenance() -> dict[str, str]:
-    """Describe how the expected outputs were established and how a candidate is judged."""
-    return {
-        "method": "independent_rational_formula_reference_v1",
-        "inputs": "Synthetic challenges chosen by the checker, plus one complete proposal input when available.",
-        "comparison": "An independent rational calculation supplies the expected values. Raw value, score and availability must match exactly after rounding half-even to 12 decimal places.",
-        "invariants": "Required missing operands propagate, zero division is unavailable, and non-finite or late observations are rejected.",
-    }
 
 
 def validator_digest() -> str:
@@ -46,7 +37,7 @@ def _calculate(node: ast.expr, operands: Mapping[str, Fraction | None]) -> Fract
     """Interpret an already validated expression without calling the proposal's worked-example evaluator."""
     if isinstance(node, ast.Name):
         return operands[node.id]
-    if isinstance(node, ast.Constant):
+    if isinstance(node, ast.Constant) and type(node.value) is int:
         return Fraction(node.value)
     if isinstance(node, ast.UnaryOp):
         operand = _calculate(node.operand, operands)
@@ -71,7 +62,7 @@ def _output(value: Fraction | None) -> str | None:
     return result
 
 
-def _samples(names: list[str], review: NumericalReview) -> Iterator[tuple[str, str, dict[str, str | None]]]:
+def _samples(names: list[str], review: NumericalReview) -> Iterator[tuple[str, str, Mapping[str, str | None]]]:
     # Distinct magnitudes and both orderings expose substitutions between named inputs.
     positive = {name: str((i + 1) ** 2 + 1) for i, name in enumerate(names)}
     yield "distinct", "Different positive magnitudes for each named observation.", positive
@@ -104,7 +95,7 @@ def build_cases(definition: ComponentDefinition, review: NumericalReview) -> dic
     raw = _parse(variant.raw, set(names))
     score = _parse(variant.score, {*names, "raw"})
     clocks = dict.fromkeys(names, _CUTOFF)
-    cases = []
+    cases: list[dict] = []
     for name, purpose, observations in _samples(names, review):
         operands = {key: None if value is None else Fraction(value) for key, value in observations.items()}
         measured = _calculate(raw, operands)

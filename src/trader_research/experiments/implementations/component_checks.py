@@ -11,8 +11,9 @@ from typing import Any
 
 from trader_research.foundation import json_payload_hash
 
-from trader_research.methodology import numerical_conformance as conformance
-from trader_research.methodology.numerical_reference import reference_provenance
+from trader_research.foundation.signal_interfaces import (
+    NUMERICAL_INPUT, NUMERICAL_OUTPUT, NUMERICAL_VALIDATOR, checked_signal_contract, reference_provenance,
+)
 from .isolation.named_signal import named_inputs, named_output
 from .domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from .isolation.codec import component_input, component_output
@@ -40,7 +41,7 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
               "definition_digest", "provenance", "required_case_names", "cases", "rejections"}
     if kind not in PURE_COMPONENT_KINDS or not isinstance(manifest, Mapping) or set(manifest) != fields:
         raise ValueError("component reference manifest differs from the current closed contract")
-    numerical = kind == "signal" and manifest["validator"] == conformance.VALIDATOR
+    numerical = kind == "signal" and manifest["validator"] == NUMERICAL_VALIDATOR
     known_provenance = manifest["provenance"] == "synthetic_engineering_fixture" or (
         numerical and manifest["provenance"] == reference_provenance()
     )
@@ -67,7 +68,7 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
         if not isinstance(name, str) or not name.strip() or len(name) > 128:
             raise ValueError("component reference case requires a bounded name")
         names.append(name)
-        if case["input_contract"] != (conformance.INPUT if numerical else INPUT_CONTRACTS[kind]):
+        if case["input_contract"] != (NUMERICAL_INPUT if numerical else INPUT_CONTRACTS[kind]):
             raise ValueError("reference input contract differs from the component kind")
         if rejection:
             if case["expected_error"] != "invalid_input":
@@ -79,7 +80,7 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
             else:
                 raise ValueError("reference rejection input is valid under the declared core contract")
         else:
-            if case["output_contract"] != (conformance.OUTPUT if numerical else OUTPUT_CONTRACTS[kind]):
+            if case["output_contract"] != (NUMERICAL_OUTPUT if numerical else OUTPUT_CONTRACTS[kind]):
                 raise ValueError("reference output contract differs from the component kind")
             validate_input(case["input"])
             expected = named_output(case["expected"]) if numerical else component_output(kind, case["expected"]).to_dict()
@@ -111,19 +112,19 @@ def check_component_cases(
         raise ValueError("component conformance requires linux_bwrap execution")
     kind = implementation.implementation_kind
     validate_component_cases(manifest, kind)
-    from trader_research.methodology.signal_interfaces import checked_signal_contract
 
     contract = implementation.entrypoint["runtime_contract"]
     if kind == "signal" and contract != checked_signal_contract(manifest["validator"]):
         raise ValueError("Independent cases require a different signal caller")
-    results, blockers = [], []
+    results: list[dict] = []
+    blockers: list[str] = []
     for case in manifest["cases"]:
         result = _result(case, expected_digest=json_payload_hash(case["expected"]))
         try:
             for _ in range(2):
                 instance = instantiate_component(implementation, parameters=parameters, deadline=deadline)
                 try:
-                    if manifest["validator"] == conformance.VALIDATOR:
+                    if manifest["validator"] == NUMERICAL_VALIDATOR:
                         actual = instance.evaluate(case["input"])
                     else:
                         inputs = component_input(kind, case["input"])

@@ -5,14 +5,14 @@ from functools import lru_cache
 from pathlib import Path
 import json
 
-from trader_research.foundation import json_payload_hash
+from trader_research.foundation import json_payload_hash, signal_interfaces
 from .components import ComponentDefinition
 from .numerical_review import NumericalReview, review_validator_digest
 
 
-VALIDATOR = "named_observation_conformance_v1"
-INPUT = "completed_close_named_observations_v1"
-OUTPUT = "raw_and_scalar_score_v1"
+VALIDATOR = signal_interfaces.NUMERICAL_VALIDATOR
+INPUT = signal_interfaces.NUMERICAL_INPUT
+OUTPUT = signal_interfaces.NUMERICAL_OUTPUT
 _CUTOFF = "2025-01-03T21:00:00+00:00"
 
 
@@ -35,6 +35,7 @@ def matching_suite(definition: ComponentDefinition, review: NumericalReview) -> 
 def validator_digest(suite: dict) -> str:
     """Pin the reviewed fixture data, transformation and numerical definition checker."""
     return json_payload_hash({"suite": suite, "builder": Path(__file__).read_text(),
+                              "caller": Path(signal_interfaces.__file__).read_text(),
                               "meaning_validator": review_validator_digest()})
 
 

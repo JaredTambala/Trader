@@ -236,10 +236,25 @@ class ComponentWorkingState(_Value):
 class ComponentMeaning(Protocol):
     """Read-only structural port implemented by the canonical Methodology definition."""
 
-    definition_id: str
-    kind: str
-    configuration_digest: str
-    predecessor: ArtifactReference | None
+    @property
+    def definition_id(self) -> str:
+        """Identity of the retained definition."""
+        ...
+
+    @property
+    def kind(self) -> str:
+        """Component kind evaluated by the caller."""
+        ...
+
+    @property
+    def configuration_digest(self) -> str:
+        """Identity of the frozen parameter values."""
+        ...
+
+    @property
+    def predecessor(self) -> ArtifactReference | None:
+        """Prior definition in the revision chain, when present."""
+        ...
 
     def to_dict(self) -> dict:
         """Return the canonical meaning, without creating another semantic model."""

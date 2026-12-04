@@ -3,24 +3,15 @@
 from collections.abc import Mapping
 from hashlib import sha256
 from inspect import getsource
-from typing import Protocol, runtime_checkable
 
 from trader.predictions import SessionSignal
-
-from .component_reference import REFERENCE_VALIDATOR
-from .numerical_conformance import VALIDATOR as NUMERICAL_VALIDATOR
-
-SESSION = "trader.predictions.SessionSignal"
-NUMERICAL = "trader_research.methodology.signal_interfaces.NamedObservationSignal"
-
-
-@runtime_checkable
-class NamedObservationSignal(Protocol):
-    """Research calculation over supplied values after availability checks."""
-
-    def evaluate(self, observations: dict[str, str | None]) -> dict[str, str | None]:
-        """Return raw, score and status using canonical decimal strings or None."""
-        ...
+from trader_research.foundation.signal_interfaces import (
+    NUMERICAL as NUMERICAL,
+    SESSION,
+    NamedObservationSignal as NamedObservationSignal,
+    checked_signal_contract,
+    signal_contract as signal_contract,
+)
 
 
 _SESSION_EXAMPLE = '''from trader.predictions import ScoreSnapshot, SessionCloseInput
@@ -52,27 +43,6 @@ class Direction:
 def build_component(parameters):
     return Direction()
 '''
-
-
-def signal_contract(definition: Mapping) -> str | None:
-    """Identify the supported caller from meaning, independently of stored labels."""
-    if definition.get("kind") != "signal":
-        return None
-    key = (definition.get("operation"), (definition.get("input_contract") or {}).get("kind"),
-           (definition.get("output_contract") or {}).get("kind"))
-    return {
-        ("ranked_session_return", "session_total_return_index", "signed_score_snapshot"): SESSION,
-        ("numerical_signal_v1", "named_observations", "scalar_score"): NUMERICAL,
-    }.get(key)
-
-
-def checked_signal_contract(validator: str) -> str:
-    """Identify the caller qualified by a retained independent case manifest."""
-    if validator == NUMERICAL_VALIDATOR:
-        return NUMERICAL
-    if validator == REFERENCE_VALIDATOR:
-        return SESSION
-    raise ValueError("No signal caller is qualified by this validator")
 
 
 def engineering_interface(definition: Mapping, validator: str) -> dict[str, str]:

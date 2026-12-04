@@ -490,12 +490,14 @@ def research_artifact_uri(artifact_type: str, artifact_id: str) -> str:
     return f"{RESEARCH_ARTIFACT_URI_SCHEME}://{RESEARCH_ARTIFACT_URI_BACKEND}/{artifact_type}/{artifact_id}"
 
 
-def parse_research_artifact_uri(uri: str) -> tuple[str, str]:
+def parse_research_artifact_uri(uri: str | None) -> tuple[str, str]:
     """Parse and validate a canonical Postgres research-artifact URI.
 
     Scheme, backend, and exactly two non-empty path components are required.
     Unsupported or malformed values raise ``ResearchArtifactStoreError``.
     """
+    if uri is None:
+        raise ResearchArtifactStoreError("research artifact URI is required")
     parsed = urlparse(str(uri))
     if parsed.scheme != RESEARCH_ARTIFACT_URI_SCHEME or parsed.netloc != RESEARCH_ARTIFACT_URI_BACKEND:
         raise ResearchArtifactStoreError(f"unsupported research artifact URI: {uri}")

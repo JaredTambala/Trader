@@ -231,7 +231,7 @@ def instantiate_component(implementation: ImplementationVersion, *, parameters: 
         ValueError: The kind/profile or static source policy is unsupported.
     """
     from .isolation.adapters import ManagedAllocationPolicy, ManagedCompositeSignal, ManagedNumericalSignal, ManagedSessionSignal
-    from trader_research.methodology.signal_interfaces import NUMERICAL
+    from trader_research.foundation.signal_interfaces import NUMERICAL
     from .isolation.process import ManagedProcess
 
     implementation = ImplementationVersion.from_dict(implementation.to_dict())

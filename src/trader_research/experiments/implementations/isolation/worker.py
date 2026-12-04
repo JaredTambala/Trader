@@ -15,7 +15,7 @@ from ..bundles import PythonSourceBundle
 from ..domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from ..runtime import _call_supported, _factory, _load_implementation_source
 from .named_signal import named_inputs, named_output
-from trader_research.methodology.signal_interfaces import NUMERICAL, NamedObservationSignal
+from trader_research.foundation.signal_interfaces import NUMERICAL, NamedObservationSignal
 from .codec import component_input, component_output, json_default, risk_context
 from .window_transport import WindowDecoder
 

@@ -14,7 +14,8 @@ from typing_extensions import TypedDict
 from .components import ComponentDefinition
 
 
-class ComponentFieldOrigin(TypedDict, closed=True):
+# Pydantic enforces PEP 728 at runtime. The pinned mypy does not yet model closed keys.
+class ComponentFieldOrigin(TypedDict, closed=True):  # type: ignore[call-arg]
     """One field's attribution; no label grants human meaning acceptance.
 
     Attributes:

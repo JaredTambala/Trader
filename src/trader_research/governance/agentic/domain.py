@@ -341,7 +341,7 @@ class ResearchSession:
         implementation = payload.get("implementation_specification")
         session = cls(
             session_id=str(payload.get("session_id") or ""),
-            purpose=payload.get("purpose"),
+            purpose=payload.get("purpose", ""),
             objective=str(payload.get("objective") or ""),
             success_definition=str(payload.get("success_definition") or ""),
             operator_id=str(payload.get("operator_id") or ""),

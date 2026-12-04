@@ -16,12 +16,12 @@ from typing import Any
 
 from trader.predictions.scoring import ScoreSnapshot, SessionCloseInput
 from trader.portfolio.allocation import AllocationInput, AllocationResult
-from trader_research.foundation import json_payload_hash
+from trader_research.foundation import json_payload_hash, signal_interfaces
 
 from .components import ComponentDefinition
 
 
-REFERENCE_VALIDATOR = "rational_component_reference_v1"
+REFERENCE_VALIDATOR = signal_interfaces.REFERENCE_VALIDATOR
 _SCALE = 10**12
 
 
@@ -70,6 +70,7 @@ def component_validator_digest() -> str:
     from trader.portfolio import allocation
 
     paths = {"oracle": Path(__file__), "definition": Path(__file__).with_name("components.py"),
+             "caller": Path(signal_interfaces.__file__),
              "scores": Path(scoring.__file__), "allocation": Path(allocation.__file__)}
     return json_payload_hash({name: path.read_text() for name, path in paths.items()})
 
@@ -135,9 +136,9 @@ def _composite_cases(definition: ComponentDefinition, children: list[dict[str, A
     universe = tuple(definition.input_contract["universe"])
     horizon = definition.input_contract["horizon_sessions"]
     weights = [Fraction(value) for value in definition.parameters["weights"]]
-    expected = _score(universe, horizon, [sum(
+    expected = _score(universe, horizon, [sum((
         weight * Fraction(child["scores"][key]) for weight, child in zip(weights, children, strict=True)
-    ) for key in universe])
+    ), Fraction()) for key in universe])
     expected["constituent_digests"] = [json_payload_hash(child) for child in children]
     for field in ("raw_values", "ranked_values"):
         expected[field] = {f"{i}:{stage}": values for i, child in enumerate(children)
@@ -185,7 +186,7 @@ def _allocation_expected(scores: dict[str, Any], definition: ComponentDefinition
                                     "reason": "not_positive" if values[key] <= 0 else (
                                         "outside_selection" if key not in selected else (
                                             "capped" if pre > cap else "selected"))})
-    cash = 1 - sum(allocated.values())
+    cash = Fraction(1) - sum(allocated.values())
     if full and cash:
         result.update(status="infeasible", weights={}, decisions=[], reasons=["full_investment_infeasible"])
     else:
@@ -245,6 +246,8 @@ def build_component_reference_cases(
             raise ValueError("no independent reference oracle for this operation")
         children = []
         for pin in current.children:
+            if not pin.uri:
+                raise ValueError("reference dependency requires an exact child URI")
             child_id = pin.uri.rsplit("/", 1)[-1]
             child = resolved.get(child_id)
             if child is None or json_payload_hash(child.to_dict()) != pin.metadata["payload_sha256"]:
