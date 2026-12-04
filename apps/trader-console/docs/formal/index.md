@@ -66,4 +66,17 @@ If Engineering is authorized and its work awaits adoption, you see **Engineering
 
 Switch between **Code workspace** and **Research review** to see the same draft as code or worked examples. An editor save updates the draft only. Select **Saved version** from the version menu to inspect the adopted rule or choose **Propose a change** in the conversation to ask about another source. Your saved draft remains available. To reload the editor or open it in a separate tab, use **Editor options** (⋯) beside the version menu.
 
+### Check where a rule came from
+
+Choose **Source check** beside the definition name in **Research review**. The heading identifies
+the saved revision, even while you preview a different calculation. Read the interpretation and
+inspect each rule. A researcher may have chosen a smoothing rate while Trader proposed how to
+turn the result into a score. Neither choice requires a book.
+
+Choose **Open passage** to read a linked PDF page or Word paragraph. **Edition** identifies
+the copy used. A reading under **Research context** provides background. A citation under an
+individual rule records a claim about that rule. Compare it with the passage yourself. An
+unavailable original or unverified citation leaves a gap. Choose **Back to sources** to inspect
+another document or close the window to return to the same revision and examples.
+
 The [frontend API reference](api.md) covers the browser request functions and the wire operations used by feature clients. The [Console API reference](../trader_console_api/api.md) gives the server contract, including operations outside this browser integration surface.

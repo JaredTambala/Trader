@@ -73,7 +73,7 @@ export function SignalDefinition({ context }: { context: DefinitionWorkspaceCont
   const composite = detail.item.kind === "composite";
   const weights = strings(parameters.weights);
   return <section className={styles.definition}>
-    <header><h2>{detail.item.name}</h2><span>{composite ? "Composite signal" : "Signal"}</span></header>
+    <header><h2>{detail.item.name}</h2><span>{composite ? "Composite signal" : "Signal"}</span><DefinitionEvidence key={detail.item.definition_id} item={detail.item} /></header>
     <p className={styles.purpose}>{detail.item.purpose}</p>
     <div className={styles.tabs} role="group" aria-label="Signal view"><WorkbenchButton aria-pressed={tab === "meaning"} onClick={() => setTab("meaning")}>Meaning</WorkbenchButton><WorkbenchButton aria-pressed={tab === "examples"} onClick={() => setTab("examples")}>Examples</WorkbenchButton></div>
     {tab === "meaning" ? <>
@@ -95,7 +95,6 @@ export function SignalDefinition({ context }: { context: DefinitionWorkspaceCont
       </dl></details>
       {strings(definition.unresolved_fields).length > 0 && <p role="status">Unresolved: {strings(definition.unresolved_fields).join(", ")}</p>}
     </> : <ReferenceBehavior key={detail.item.definition_id} detail={detail} render={value => <SignalScores value={value} names={children.length ? children.map(child => childNames[child.uri!] ?? "Constituent") : [detail.item.name]} />} />}
-    {tab === "meaning" && <DefinitionEvidence definition={definition} />}
   </section>;
 }
 

@@ -44,7 +44,7 @@ export function AllocationDefinition({ context }: { context: DefinitionWorkspace
   const sizing = text(parameters.sizing);
   const supported = definition.operation === "capped_positive";
   return <section className={styles.definition}>
-    <header><h2>{detail.item.name}</h2><span>Allocation method</span></header>
+    <header><h2>{detail.item.name}</h2><span>Allocation method</span><DefinitionEvidence key={detail.item.definition_id} item={detail.item} /></header>
     <p className={styles.purpose}>{detail.item.purpose}</p>
     <div className={styles.tabs} role="group" aria-label="Allocation view"><WorkbenchButton aria-pressed={tab === "meaning"} onClick={() => setTab("meaning")}>Rules</WorkbenchButton><WorkbenchButton aria-pressed={tab === "examples"} onClick={() => setTab("examples")}>Target examples</WorkbenchButton></div>
     {tab === "meaning" && !supported ? <p role="status">Allocation operation is not yet defined. Review its proposal in the conversation.</p> : tab === "meaning" ? <>
@@ -66,7 +66,6 @@ export function AllocationDefinition({ context }: { context: DefinitionWorkspace
       </dl></details>
       {strings(definition.unresolved_fields).length > 0 && <p role="status">Unresolved: {strings(definition.unresolved_fields).join(", ")}</p>}
     </> : <ReferenceBehavior key={detail.item.definition_id} detail={detail} render={value => <AllocationTargets value={value} />} />}
-    {tab === "meaning" && <DefinitionEvidence definition={definition} />}
   </section>;
 }
 

@@ -24,6 +24,26 @@ function result<T>(response: { data?: T; error?: unknown; response: Response }):
 export async function loadDefinition(definitionId: string, signal?: AbortSignal): Promise<DefinitionDetail> {
   return result(await client.GET("/api/library/components/{definition_id}", { params: { path: { definition_id: definitionId } }, signal }));
 }
+/** Read the recorded origins for a saved revision without changing its meaning or approvals. */
+export async function loadSourceCheck(definitionId: string, signal: AbortSignal) {
+  const check = result(await client.GET("/api/library/components/{definition_id}/sources", {
+    params: { path: { definition_id: definitionId } }, signal,
+  }));
+  if (check.definition_id !== definitionId) throw new Error("These sources belong to a different revision.");
+  return check;
+}
+
+/** Ask the scoped API for one verified page or passage, never a client-selected file. */
+export async function loadSourcePassage(definitionId: string, citationId: string, signal: AbortSignal) {
+  const page = result(await client.GET("/api/library/components/{definition_id}/sources/{citation_id}", {
+    params: { path: { definition_id: definitionId, citation_id: citationId } }, signal,
+  }));
+  if (page.definition_id !== definitionId || page.citation_id !== citationId)
+    throw new Error("This passage does not match the selected citation.");
+  if (page.format === "pdf" && !page.image_base64) throw new Error("The original PDF page is unavailable.");
+  return page;
+}
+
 export async function localDraft(conversationId: string, body: Schema["SignalDraftRequest"], signal?: AbortSignal) {
   return result(await client.POST("/api/research/conversations/{conversation_id}/signal-draft", {
     params: { path: { conversation_id: conversationId } }, body, signal,
