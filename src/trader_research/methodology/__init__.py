@@ -6,9 +6,17 @@ does not author code, execute trading experiments, or place code on a live path.
 """
 
 from .contracts import MethodContract, MethodRegistryEntry, MethodValidationReport, ParameterSpec
-from .components import ComponentDefinition, component_formal_blockers
+from .components import MATERIAL_FIELDS, ComponentDefinition, component_formal_blockers
 from .component_schema import component_definition_schema
 from .component_services import ComponentServices
+from .numerical_conformance import VALIDATOR as NAMED_CASE_VALIDATOR
+from .numerical_reference import case_validator_digests
+from .numerical_review import (
+    OPERATION as NUMERICAL_SIGNAL_OPERATION,
+    NumericalReview,
+    ReviewValue,
+    review_validator_digest,
+)
 from .packaging import MethodPackageManifest, method_package_path, package_method_artifact
 from .registry import get_method, list_methods, maintained_method_contracts
 from .services import (
@@ -36,6 +44,13 @@ from .services import (
 
 
 __all__ = [
+    "MATERIAL_FIELDS",
+    "NAMED_CASE_VALIDATOR",
+    "NUMERICAL_SIGNAL_OPERATION",
+    "NumericalReview",
+    "ReviewValue",
+    "case_validator_digests",
+    "review_validator_digest",
     "ComponentDefinition",
     "ComponentServices",
     "component_formal_blockers",
