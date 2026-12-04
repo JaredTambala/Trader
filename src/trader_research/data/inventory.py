@@ -216,8 +216,9 @@ def _build_manifest(
         )
         warnings.extend(_symbol_warnings(symbol, row_count, coverage.first_ts, coverage.last_ts, query))
 
+    dataset_id = _dataset_id(query)
     manifest = {
-        "dataset_id": _dataset_id(query),
+        "dataset_id": dataset_id,
         "asset_class": query.asset_class,
         "symbols": list(query.symbols),
         "timeframe": query.timeframe,
@@ -240,7 +241,7 @@ def _build_manifest(
             bar_type=bar_type,
         ).to_dict(),
     }
-    emit("research.data.inventory.coverage", "Dataset inventory assessed", dataset_id=manifest["dataset_id"],
+    emit("research.data.inventory.coverage", "Dataset inventory assessed", dataset_id=dataset_id,
          rows_accepted=total_rows, complete=not warnings, warning_count=len(warnings),
          missing_symbols=sum(row["row_count"] == 0 for row in symbol_rows),
          window_start=query.start.isoformat(), window_end=query.end.isoformat(),

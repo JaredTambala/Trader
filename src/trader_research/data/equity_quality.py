@@ -10,6 +10,15 @@ from trader_research.foundation import DATA_DOMAIN_OWNER, ResearchArtifactStore,
 
 from trader.market_data.diagnostics import emit, observed
 
+def assessment_sessions(report: object) -> list[dict]:
+    """Read session findings from the producer's equity quality report."""
+    assessment = report.get("assessment") if isinstance(report, Mapping) else None
+    sessions = assessment.get("sessions") if isinstance(assessment, Mapping) else None
+    if not isinstance(sessions, list) or any(not isinstance(row, dict) for row in sessions):
+        raise ValueError("Equity eligibility evidence requires session findings.")
+    return sessions
+
+
 DATA_QUALITY_REPORT = "data_quality_report"
 
 
@@ -23,12 +32,12 @@ def create_equity_observation_quality(*, rows: Sequence[BarRecord], source: Equi
     payload = {"artifact_type": DATA_QUALITY_REPORT, "schema_version": "1",
                "report_kind": "equity_observation_eligibility", "report_id": report_id,
                "assessment": assessment, "status": "captured"}
+    sessions = assessment_sessions(payload)
     record = artifact_store.save_artifact(
         artifact_type=DATA_QUALITY_REPORT, artifact_id=report_id, domain_owner=DATA_DOMAIN_OWNER,
         producer_tool="data_create_equity_observation_quality", payload=payload, status="captured",
         metadata={"input_id": assessment["input_id"], "calendar_id": calendar.calendar_id},
     )
-    sessions = assessment["sessions"]
     emit("research.data.equity_quality.retained", "Equity eligibility findings retained",
          report_id=report_id, session_count=len(sessions),
          eligible_count=sum(row["decision"]["new_trade_data_eligible"] for row in sessions),

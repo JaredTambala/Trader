@@ -13,10 +13,9 @@ from trader.market_data.diagnostics import emit
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from typing import Any
+from typing import Any, Protocol
 
 from trader.event_store import EventStore
-from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
 from trader.market_data.equity.snapshots import EquitySnapshot
 from trader.market_data.queries.domain import BarRecord
 from trader.market_data.equity.sessions import ExchangeCalendar
@@ -59,6 +58,14 @@ def validate_replay_data_identity(*args: Any, **kwargs: Any) -> ReplayDataIdenti
     return _validate_replay_data_identity(*args, **kwargs)
 
 
+class SnapshotRetention(Protocol):
+    """Retention required when qualifying a frozen equity snapshot."""
+
+    def save(self, snapshot: EquitySnapshot) -> str:
+        """Retain or verify the exact snapshot and return its identity."""
+        ...
+
+
 @observed("research.data.snapshot")
 def create_data_research_snapshot(
     *,
@@ -69,7 +76,7 @@ def create_data_research_snapshot(
     actor: str,
     artifact_store: ResearchArtifactStore | None,
     retained_snapshot: EquitySnapshot | None = None,
-    snapshot_store: PostgresEquitySnapshotStore | None = None,
+    snapshot_store: SnapshotRetention | None = None,
     records: Sequence[BarRecord] | None = None,
     equity_calendar: ExchangeCalendar | None = None,
     equity_policy: EquityQualityPolicy | None = None,
@@ -158,7 +165,7 @@ def create_data_research_snapshot(
             if equity_policy is not None:
                 if equity_calendar is None:
                     raise ValueError("Equity eligibility requires an explicit exchange calendar")
-                from .equity_quality import create_equity_observation_quality
+                from .equity_quality import assessment_sessions, create_equity_observation_quality
                 selected_rows = tuple(row for row in retained_snapshot.bars if row.symbol in inventory_request.symbols
                                       and inventory_request.start <= row.ts <= inventory_request.end)
                 selected_source = replace(retained_snapshot.source, security_ids=tuple(
@@ -169,7 +176,7 @@ def create_data_research_snapshot(
                 )
                 report["equity_observation_quality"] = eligibility["report"]
                 report["equity_observation_quality_ref"] = eligibility["artifact_reference"]
-                sessions = eligibility["report"]["assessment"]["sessions"]
+                sessions = assessment_sessions(eligibility["report"])
                 excluded = sum(not row["research_sample_eligible"] or not row["decision"]["new_trade_data_eligible"]
                                for row in sessions)
                 if excluded:

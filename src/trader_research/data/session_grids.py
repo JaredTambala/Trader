@@ -23,13 +23,16 @@ def create_session_observation_grid(*, snapshot_id: str, snapshot_store: Postgre
     snapshot = snapshot_store.load(snapshot_id)
     grid = build_session_observation_grid(snapshot, calendar, interval_minutes=interval_minutes)
     grid_payload = grid.to_dict()
+    complete = sum(row.complete for row in grid.observations)
+    missing = len(grid.observations) - complete
+    partial = sum(row.partial_interval for row in grid.observations)
     payload = {
         "artifact_type": SESSION_OBSERVATION_GRID, "schema_version": "1",
         "grid_id": grid.grid_id, "grid": grid_payload,
         "grid_sha256": json_payload_hash(grid_payload),
-        "complete_intervals": sum(row.complete for row in grid.observations),
-        "missing_intervals": sum(not row.complete for row in grid.observations),
-        "partial_intervals": sum(row.partial_interval for row in grid.observations),
+        "complete_intervals": complete,
+        "missing_intervals": missing,
+        "partial_intervals": partial,
         "status": "captured",
     }
     record = artifact_store.save_artifact(
@@ -38,8 +41,7 @@ def create_session_observation_grid(*, snapshot_id: str, snapshot_store: Postgre
         metadata={"source_snapshot_id": snapshot_id, "calendar_id": calendar.calendar_id},
     )
     emit("research.data.session_grid.retained", "Session observations retained", snapshot_id=snapshot_id,
-         rows_accepted=payload["complete_intervals"], rows_excluded=payload["missing_intervals"],
-         partial_intervals=payload["partial_intervals"])
+         rows_accepted=complete, rows_excluded=missing, partial_intervals=partial)
     return {"grid": payload, "artifact_reference": record.reference().to_dict()}
 
 

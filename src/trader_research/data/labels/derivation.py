@@ -36,10 +36,10 @@ def build_executable_label_series(*, snapshot: EquitySnapshot, calendar: Exchang
     symbols = dict(account_actions.security_symbols)
     if any(r.security_id not in symbols for r in requests):
         raise ValueError("Label security is outside the retained source")
-    bars = {symbol: [] for symbol in symbols.values()}
-    for row in snapshot.bars:
-        bars[row.symbol].append(completed_bar(
-            Bar(row.ts, row.open, row.high, row.low, row.close, row.volume, row.vwap, row.trade_count),
+    bars: dict[str, list[Bar]] = {symbol: [] for symbol in symbols.values()}
+    for bar in snapshot.bars:
+        bars[bar.symbol].append(completed_bar(
+            Bar(bar.ts, bar.open, bar.high, bar.low, bar.close, bar.volume, bar.vwap, bar.trade_count),
             snapshot.timeframe, convention=snapshot.source.timestamp_convention))
     index = RecordedOpenIndex(bars)
     observations = []
@@ -60,12 +60,15 @@ def build_executable_label_series(*, snapshot: EquitySnapshot, calendar: Exchang
         for name, reference in (("entry", entry), ("exit", exit_ref)):
             if reference.reason:
                 reasons.append(f"{name}:{reference.reason}")
-        row = {**request.to_dict(), "symbol": symbol, "planned_entry_at": entry_at.isoformat(),
+        row: dict[str, object] = {**request.to_dict(), "symbol": symbol, "planned_entry_at": entry_at.isoformat(),
                "entry_at": None, "entry_price": None, "exit_price": None,
                "actual_exit_at": None, "horizon_seconds": None, "available_at": None,
                "gross_return": None, "terminal_shares": None, "cash_distributions": None,
                "applied_action_ids": [], "eligible": not reasons, "exclusions": reasons}
         if not reasons:
+            if (entry.price is None or exit_ref.price is None
+                    or entry.eligibility_available_at is None or exit_ref.eligibility_available_at is None):
+                raise ValueError("An eligible recorded open requires a price and availability time")
             state = PortfolioState({symbol: Position(symbol, 1.0, entry.price)}, 0.0)
             for action in relevant:
                 state = apply_equity_account_action(state, symbol=symbol, action=action)

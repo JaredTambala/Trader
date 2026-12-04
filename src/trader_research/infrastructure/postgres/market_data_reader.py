@@ -1,5 +1,7 @@
 """Read stored market data for human-authored research without schema writes."""
 
+from collections.abc import Mapping
+
 import psycopg
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
@@ -41,7 +43,7 @@ class _StoredBarReader(EventStore):
     def connection(self) -> psycopg.Connection:
         return self._connection
 
-    def record_event(self, event_type: str, payload: dict) -> None:
+    def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:
         raise RuntimeError("Research market-data readers cannot write events.")
 
 
