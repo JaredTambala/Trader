@@ -3,7 +3,9 @@
 This fixture supplies the first Console journey: configured synthetic context and real API/database-schema status.
 It contains **no trading rows**. Fixture identity is `console-demo`; its schema comes from the checked-out producer
 code and its API contract from `contracts/trader-console/openapi.json`. Record the Git revision when demonstrating it.
-No broker, LLM, research service or trading runtime is started.
+No broker, LLM, research service or trading runtime is started. Bootstrap prepares empty
+implementation admission storage. The execution test separately seeds stock bars, validates
+the maintained strategy and risk manager through the API, and hands their receipts to the worker.
 
 ## Start
 

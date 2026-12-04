@@ -72,7 +72,7 @@ def test_browser_reviews_real_worker_execution(tmp_path: Path) -> None:
                 scope_response.raise_for_status()
                 scope = scope_response.json()
                 definition_response = client.post(
-                    "/api/backtests/definitions", json=_definition_payload(scope)
+                    "/api/backtests/definitions", json=_definition_payload(client, scope)
                 )
                 definition_response.raise_for_status()
                 definition = definition_response.json()

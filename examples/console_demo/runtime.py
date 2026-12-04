@@ -23,6 +23,7 @@ from trader_console_api.repositories.backtest_definitions_schema import (
 from trader_console_api.repositories.backtest_executions_schema import (
     install_backtest_execution_schema,
 )
+from trader_console_api.repositories.implementation_admissions_schema import install_implementation_admission_schema
 from trader_console_api.repositories.saved_data_scopes_schema import (
     install_saved_data_scope_schema,
 )
@@ -96,6 +97,7 @@ def bootstrap(port: int = 55432) -> None:
         install_hypothesis_briefs_schema(connection)
         install_protocol_review_schema(connection)
         install_candidate_authoring_schema(connection)
+        install_implementation_admission_schema(connection)
         install_protocol_proposals_schema(connection)
         install_candidate_executions_schema(connection)
 

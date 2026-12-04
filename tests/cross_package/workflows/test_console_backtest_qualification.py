@@ -37,6 +37,7 @@ from trader_console_api.repositories.saved_data_scopes_schema import install_sav
 from trader_console_api.worker import deterministic_execution_run_id
 from tests.cross_package.qualification.support.postgres_verification import assert_verification_database, load_test_settings
 from tests.cross_package.workflows.console_stack import REPO_ROOT, free_port, server
+from tests.cross_package.workflows.console_stack import admit_profiles as _admit_profiles
 from tests.cross_package.workflows.test_console_execution_to_review import BASE_TS
 from trader_console_api.repositories.implementation_admissions_schema import install_implementation_admission_schema
 
@@ -71,30 +72,6 @@ def _ingredients(dsn, symbol):
     finally:
         events.close()
         artifacts.close()
-
-
-def _admit_profiles(client, choices):
-    """Actually register and validate exact server-maintained identities over HTTP."""
-    discovered = client.get("/api/backtests/maintained-implementations")
-    assert discovered.status_code == 200, discovered.text
-    profiles = {(item["implementation_kind"], item["profile_id"]): item for item in discovered.json()["items"]}
-    lineages = {}
-    for kind, profile_id in choices:
-        profile = profiles[(kind, profile_id)]
-        response = client.post(f"/api/backtests/maintained-implementations/{kind}/{profile_id}/admissions", json={
-            "idempotency_key": f"qualification:{kind}:{profile_id}",
-            "catalogue_version": profile["catalogue_version"],
-            "expected_implementation_version_id": profile["implementation_version_id"],
-            "expected_source_hash": profile["source_hash"],
-        })
-        assert response.status_code in {200, 201}, response.text
-        receipt = response.json()
-        assert receipt["status"] == "admitted", receipt
-        assert receipt["profile"]["validation_report"]["status"] == "passed"
-        reopened = client.get(f"/api/backtests/implementation-admissions/{receipt['admission_id']}")
-        assert reopened.status_code == 200 and reopened.json()["profile"] == receipt["profile"]
-        lineages[(kind, profile_id)] = receipt["profile"]["lineage"]
-    return lineages
 
 
 def _canonical_definition(scope, lineages):

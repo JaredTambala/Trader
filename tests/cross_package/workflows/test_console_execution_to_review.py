@@ -44,7 +44,7 @@ from tests.cross_package.workflows.console_stack import (
     free_port,
     server,
 )
-from tests.trader_console_api.support import implementation_lineage
+from tests.cross_package.workflows.console_stack import admit_profiles
 from trader_research.foundation import research_artifact_uri
 
 
@@ -57,8 +57,8 @@ pytestmark = [
 ]
 
 
-BASE_TS = datetime(2026, 6, 21, 0, 0, tzinfo=UTC)
-SYMBOL = "QUALIFIED/USD"
+BASE_TS = datetime(2026, 6, 22, 14, 0, tzinfo=UTC)
+SYMBOL = "QTEST"
 SCOPE_ID = "00000000-0000-0000-0000-000000000041"
 
 
@@ -72,7 +72,7 @@ def _insert_fixture_bars(port: int) -> None:
             ts = BASE_TS - timedelta(minutes=21 - index) if index < 21 else BASE_TS + timedelta(minutes=index - 21)
             connection.execute(
                 """
-                INSERT INTO crypto_bar_events
+                INSERT INTO stock_bar_events
                     (symbol, timeframe, ts, ingested_at, open, high, low, close, volume, source)
                 VALUES (%s, '1Min', %s, %s, %s, %s, %s, %s, %s, 'fixture')
                 """,
@@ -84,7 +84,7 @@ def _config_file(tmp_path: Path, port: int) -> Path:
     """Write the explicit core configuration consumed by the worker process."""
     path = tmp_path / "console-backtest.yaml"
     path.write_text(
-        f"""runtime:\n  mode: once\nlogging:\n  persist:\n    signals: true\n    indicators: true\n    orders: true\n    fills: true\n    positions: true\nstrategy:\n  id: console-qualification\n  timeframe: 1Min\nbroker:\n  type: internal\n  time_in_force: day\nmarket_data:\n  source: fixture\n  asset_class: crypto\n  symbols: [{SYMBOL}]\ndatabase:\n  event_store: postgres\n  pg:\n    host: 127.0.0.1\n    port: {port}\n    db: trader_console_demo\n    user: console_demo\n    password: console_demo_local\nmetrics:\n  enable_snapshots: false\n  interval_seconds: 0\n""",
+        f"""runtime:\n  mode: once\nlogging:\n  persist:\n    signals: true\n    indicators: true\n    orders: true\n    fills: true\n    positions: true\nstrategy:\n  id: console-qualification\n  timeframe: 1Min\nbroker:\n  type: internal\n  time_in_force: day\nmarket_data:\n  source: fixture\n  asset_class: stock\n  symbols: [{SYMBOL}]\ndatabase:\n  event_store: postgres\n  pg:\n    host: 127.0.0.1\n    port: {port}\n    db: trader_console_demo\n    user: console_demo\n    password: console_demo_local\nmetrics:\n  enable_snapshots: false\n  interval_seconds: 0\n""",
         encoding="utf-8",
     )
     return path
@@ -94,7 +94,7 @@ def _scope_payload() -> dict[str, Any]:
     """Return one exact saved-scope request for the deterministic fixture."""
     return {
         "name": "Execution qualification scope",
-        "asset_class": "crypto",
+        "asset_class": "stock",
         "symbols": [SYMBOL],
         "universe": None,
         "timeframe": "1Min",
@@ -111,10 +111,9 @@ def _scope_payload() -> dict[str, Any]:
     }
 
 
-def _definition_payload(scope: dict[str, Any]) -> dict[str, Any]:
+def _definition_payload(client: httpx.Client, scope: dict[str, Any]) -> dict[str, Any]:
     """Carry the saved scope and admitted implementation lineage into authoring."""
-    strategy = implementation_lineage("bollinger_band")
-    risk = implementation_lineage("noop", kind="risk", suffix="risk")
+    lineages = admit_profiles(client, (("strategy", "bollinger_band"), ("risk_manager", "max_orders_per_run")))
     handoff = {
         key: scope[key]
         for key in (
@@ -128,12 +127,12 @@ def _definition_payload(scope: dict[str, Any]) -> dict[str, Any]:
         "strategy_profile_id": "bollinger_band",
         "strategy_catalogue_version": "standard-1",
         "strategy_parameters": {"period": 20, "stddev_multiplier": 2.0, "target_qty_when_long": 1.0},
-        "strategy_implementation_lineage": strategy.model_dump(mode="json"),
-        "risk_profile_id": "noop",
+        "strategy_implementation_lineage": lineages[("strategy", "bollinger_band")],
+        "risk_profile_id": "max_orders_per_run",
         "risk_catalogue_version": "standard-1",
-        "risk_parameters": {},
-        "risk_implementation_lineage": risk.model_dump(mode="json"),
-        "asset_class": "crypto",
+        "risk_parameters": {"limit": 10},
+        "risk_implementation_lineage": lineages[("risk_manager", "max_orders_per_run")],
+        "asset_class": "stock",
         "symbols": [SYMBOL],
         "timeframe": "1Min",
         "start": scope["start"],
@@ -254,7 +253,7 @@ def test_real_execution_survives_replay_and_reaches_review_decision(tmp_path: Pa
                 assert reopened.json()["fingerprint"] == scope["fingerprint"]
 
                 definition_response = client.post(
-                    "/api/backtests/definitions", json=_definition_payload(scope)
+                    "/api/backtests/definitions", json=_definition_payload(client, scope)
                 )
                 assert definition_response.status_code == 201, definition_response.text
                 definition = definition_response.json()

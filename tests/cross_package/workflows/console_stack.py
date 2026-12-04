@@ -157,3 +157,27 @@ def api_command(database_port: int, api_port: int) -> list[str]:
         "--api-port",
         str(api_port),
     ]
+
+
+def admit_profiles(client, choices):
+    """Actually register and validate exact server-maintained identities over HTTP."""
+    discovered = client.get("/api/backtests/maintained-implementations")
+    assert discovered.status_code == 200, discovered.text
+    profiles = {(item["implementation_kind"], item["profile_id"]): item for item in discovered.json()["items"]}
+    lineages = {}
+    for kind, profile_id in choices:
+        profile = profiles[(kind, profile_id)]
+        response = client.post(f"/api/backtests/maintained-implementations/{kind}/{profile_id}/admissions", json={
+            "idempotency_key": f"qualification:{kind}:{profile_id}",
+            "catalogue_version": profile["catalogue_version"],
+            "expected_implementation_version_id": profile["implementation_version_id"],
+            "expected_source_hash": profile["source_hash"],
+        })
+        assert response.status_code in {200, 201}, response.text
+        receipt = response.json()
+        assert receipt["status"] == "admitted", receipt
+        assert receipt["profile"]["validation_report"]["status"] == "passed"
+        reopened = client.get(f"/api/backtests/implementation-admissions/{receipt['admission_id']}")
+        assert reopened.status_code == 200 and reopened.json()["profile"] == receipt["profile"]
+        lineages[(kind, profile_id)] = receipt["profile"]["lineage"]
+    return lineages
