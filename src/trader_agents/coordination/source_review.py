@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 import json
-from pydantic import create_model, Field
+from pydantic import create_model, Field, JsonValue
 from typing import Literal
 
 from trader_agents.contracts.authoring import AuthoringDelegationChoice, SourceSelectionChoice, SourceSelectionTask, EngineeringAuthoringTask, _inline_role_schema
@@ -11,9 +11,12 @@ from trader_agents.mcp.policy import PolicyViolation
 from trader_research.foundation import json_payload_hash
 
 
-def observed_source_fields(observations: Sequence[ToolObservation]) -> dict:
+_ObservedFields = dict[tuple[str, str], dict[str, tuple[JsonValue, str, str]]]
+
+
+def observed_source_fields(observations: Sequence[ToolObservation]) -> _ObservedFields:
     """Group intact field assertions by component kind and path in read order."""
-    fields = {}
+    fields: _ObservedFields = {}
     for observation in observations:
         if not observation.ok or observation.tool_name != "research_get_component_evidence":
             continue
@@ -63,8 +66,12 @@ def bind_source_selection(arguments: dict, observations: Sequence[ToolObservatio
 def source_selection_schema(observations: Sequence[ToolObservation]) -> type:
     """Expose only the field names actually observed for each component kind."""
     names = tuple(sorted({path for _, path in observed_source_fields(observations)}))
+    # This provider schema is built from the current reads, so its allowed
+    # literals only exist at runtime.
+    observed_path = Literal.__getitem__(names)
+    paths = tuple.__class_getitem__((observed_path, Ellipsis))
     methods = create_model("ObservedSourceTask", __base__=SourceSelectionTask,
-                           source_fields=(tuple[Literal[names], ...], Field(default=(), max_length=16)))
+                           source_fields=(paths, Field(default=(), max_length=16)))
     return create_model("ObservedSourceSelection", __base__=SourceSelectionChoice,
                         task=(methods | EngineeringAuthoringTask, Field(discriminator="role", json_schema_extra=_inline_role_schema)))
 

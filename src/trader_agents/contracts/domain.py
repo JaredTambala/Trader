@@ -10,8 +10,9 @@ from __future__ import annotations
 from copy import deepcopy
 from enum import Enum
 import json
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Generic, Literal, Self
 
+from typing_extensions import TypeVar
 from pydantic import BaseModel, ConfigDict, Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
@@ -202,12 +203,15 @@ class ComponentAuthoringTask(AgendaTaskProposal):
     task_purpose = "component_authoring"
 
 
-class CoordinatorAgenda(StrictPublicModel):
+_AgendaTask = TypeVar("_AgendaTask", bound=AgendaTaskProposal, default=AgendaTaskProposal)
+
+
+class CoordinatorAgenda(StrictPublicModel, Generic[_AgendaTask]):
     """Model-produced visible agenda for the approved session boundary."""
 
     objective_summary: str = Field(min_length=1, max_length=1_200)
     material_ambiguities: list[str] = Field(default_factory=list, max_length=12)
-    tasks: list[AgendaTaskProposal] = Field(default_factory=list, max_length=16)
+    tasks: list[_AgendaTask] = Field(default_factory=list, max_length=16)
 
     @classmethod
     def __get_pydantic_json_schema__(
@@ -234,7 +238,7 @@ class CoordinatorAgenda(StrictPublicModel):
         return {**base, "oneOf": alternatives}
 
     @model_validator(mode="after")
-    def validate_task_graph(self) -> "CoordinatorAgenda":
+    def validate_task_graph(self) -> Self:
         """Reject duplicate, unknown, self-referential, or cyclic tasks."""
         task_ids = [task.task_id for task in self.tasks]
         if len(set(task_ids)) != len(task_ids):
@@ -266,10 +270,8 @@ class CoordinatorAgenda(StrictPublicModel):
         return self
 
 
-class StrategyResearchAgenda(CoordinatorAgenda):
+class StrategyResearchAgenda(CoordinatorAgenda[StrategyResearchTask]):
     """Strategy-purpose model choice with the unchanged canonical agenda fields."""
-
-    tasks: list[StrategyResearchTask] = Field(default_factory=list, max_length=16)
 
 
 class SpecialistDelegation(StrictPublicModel):

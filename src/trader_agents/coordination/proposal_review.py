@@ -72,7 +72,7 @@ class ProposalReview:
     def decision(self, assessment: ProposalAssessment) -> AuthoringDecision:
         """Build the exact public decision from the judgment and verified evidence."""
         asking = assessment.outcome == "ask_for_meaning"
-        return self.bind(AuthoringDecision(action="ask_operator" if asking else "stop_fail_closed",
+        return self.bind(AuthoringDecision(action=CoordinatorAction.ASK_OPERATOR if asking else CoordinatorAction.STOP_FAIL_CLOSED,
             summary=assessment.summary, operator_question=self.question if asking else None,
             criteria_applied=["Verified Methods attempts and exact proposal evidence"],
             blockers=[] if asking else [PublicIssue(code="proposal_review_blocked", message=assessment.summary)]))

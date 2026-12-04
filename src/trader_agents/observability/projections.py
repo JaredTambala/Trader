@@ -20,6 +20,7 @@ from trader_agents.contracts.domain import (
     BudgetUsage,
     CanonicalEvidenceRef,
     CoordinatorAgenda,
+    StrategyResearchAgenda,
     CoordinatorDecision,
     PublicIssue,
     SpecialistConclusion,
@@ -51,7 +52,7 @@ _SAFE_OBSERVATION_SCALARS = frozenset(
 
 
 def project_coordinator_agenda(
-    agenda: CoordinatorAgenda,
+    agenda: CoordinatorAgenda | StrategyResearchAgenda,
     *,
     detail: ProjectionDetail = ProjectionDetail.INFO,
 ) -> dict[str, Any]:

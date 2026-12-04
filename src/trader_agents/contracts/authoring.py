@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
-from typing import Literal
+from typing import Generic, Literal
 
+from typing_extensions import TypeVar
 from pydantic import Field, model_validator
 
 from trader_research.foundation import json_payload_hash
@@ -80,6 +81,13 @@ class AuthoringInvocation(StrictPublicModel):
     def invocation_id(self) -> str:
         """Pin every actual turn/context fact carried by this bounded attempt."""
         return "authoring_invocation_" + json_payload_hash(self.model_dump(mode="json"))
+
+    @property
+    def selected_revision(self) -> int:
+        """Require a pinned working revision before comparing decisions or attempts."""
+        if self.working_id is None or self.working_revision is None:
+            raise ValueError("Select a working record and its exact revision.")
+        return self.working_revision
 
     @model_validator(mode="after")
     def validate_context(self) -> "AuthoringInvocation":
@@ -162,10 +170,13 @@ def _inline_role_schema(schema: dict) -> None:
     schema["type"] = "object"
 
 
-class AuthoringDelegationChoice(StrictPublicModel):
+_MethodsTask = TypeVar("_MethodsTask", bound=MethodsDiscussionTask, default=MethodsAuthoringTask)
+
+
+class AuthoringDelegationChoice(StrictPublicModel, Generic[_MethodsTask]):
     """Select one closed task shape using its specialist role."""
 
-    task: MethodsAuthoringTask | EngineeringAuthoringTask = Field(discriminator="role", json_schema_extra=_inline_role_schema)
+    task: _MethodsTask | EngineeringAuthoringTask = Field(discriminator="role", json_schema_extra=_inline_role_schema)
 
     def agenda_task(self) -> ComponentAuthoringTask:
         """Bind the shared agenda fields and Trader-owned scope and join defaults."""
@@ -177,10 +188,8 @@ class AuthoringDelegationChoice(StrictPublicModel):
         return ComponentAuthoringTask.model_validate(fields)
 
 
-class UnsourcedDelegationChoice(AuthoringDelegationChoice):
+class UnsourcedDelegationChoice(AuthoringDelegationChoice[MethodsDiscussionTask]):
     """Delegate before any external component field is available to cite."""
-
-    task: MethodsDiscussionTask | EngineeringAuthoringTask = Field(discriminator="role", json_schema_extra=_inline_role_schema)
 
 
 class SourceSelectionTask(MethodsDiscussionTask):
@@ -191,10 +200,8 @@ class SourceSelectionTask(MethodsDiscussionTask):
                     "Trader binds their exact values and citations. Leave disputed fields unresolved.")
 
 
-class SourceSelectionChoice(AuthoringDelegationChoice):
+class SourceSelectionChoice(AuthoringDelegationChoice[SourceSelectionTask]):
     """Model-facing choice when read passages contain verifiable field assertions."""
-
-    task: SourceSelectionTask | EngineeringAuthoringTask = Field(discriminator="role", json_schema_extra=_inline_role_schema)
 
 
 class SnapshotExplanation(StrictPublicModel):

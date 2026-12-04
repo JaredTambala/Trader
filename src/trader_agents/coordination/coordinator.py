@@ -39,6 +39,7 @@ from trader_agents.contracts.domain import (
     CanonicalEvidenceRef,
     CoordinatorAction,
     CoordinatorAgenda,
+    StrategyResearchAgenda,
     CoordinatorDecision,
     CompositeDataScope,
     OperatorCancellation,
@@ -775,8 +776,8 @@ class ResearchCoordinator:
         def add_reserved(name, node, *, models=0, tools=0, duration):
             reserved = ReservedNode(name, session.budget, node, model_calls=models, tool_calls=tools,
                 token_ceiling=profile.context_window_tokens * models, duration_ms=duration)
-            graph.add_node("reserve_" + name, reserved.reserve)
-            graph.add_node(name, reserved.execute)
+            graph.add_node("reserve_" + name, reserved.reserve, input_schema=AgentCheckpointState)
+            graph.add_node(name, reserved.execute, input_schema=AgentCheckpointState)
             graph.add_edge("reserve_" + name, name)
 
         tool_time = round(self.mcp_binding.read_timeout_seconds * 1000)
@@ -951,6 +952,8 @@ class ResearchCoordinator:
         """Run or resume the exact specialist named by one delegation."""
         if delegation.task.role == AgentRole.DATA_RESEARCH.value:
             program = self.programs.for_role(AgentRole.DATA_RESEARCH)
+            if self.data_agent is None:
+                raise SchedulingError("No data specialist is bound to this session.")
             return await self.data_agent.run(
                 session=session,
                 delegation=delegation,
@@ -964,6 +967,8 @@ class ResearchCoordinator:
             )
         if delegation.task.role == AgentRole.STRATEGY_ENGINEERING.value:
             program = self.programs.for_role(AgentRole.STRATEGY_ENGINEERING)
+            if self.strategy_agent is None:
+                raise SchedulingError("No strategy specialist is bound to this session.")
             return await self.strategy_agent.run(
                 session=session,
                 delegation=delegation,
@@ -987,7 +992,7 @@ class ResearchCoordinator:
         self,
         *,
         session: ResearchSession,
-        state: AgentCheckpointState,
+        state: Mapping[str, Any],
         program_id: str,
         ledger: BudgetLedger,
         references: Sequence[CanonicalEvidenceRef],
@@ -1195,7 +1200,7 @@ def _coordinator_policy_context(
 
 
 def _validate_first_slice_agenda(
-    agenda: CoordinatorAgenda,
+    agenda: CoordinatorAgenda | StrategyResearchAgenda,
     *,
     data_scope: CompositeDataScope,
 ) -> None:

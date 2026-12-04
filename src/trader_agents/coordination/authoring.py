@@ -11,11 +11,11 @@ from collections.abc import Mapping, Sequence
 import json
 from operator import itemgetter
 import re
-from typing import Any, Protocol, TypedDict, TYPE_CHECKING
+from typing import Any, Literal, Protocol, TypedDict, TYPE_CHECKING
 
 from deepagents.middleware.subagents import CompiledSubAgent
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
-from langchain_core.runnables import RunnableLambda
+from langchain_core.runnables import RunnableConfig, RunnableLambda
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
@@ -69,7 +69,10 @@ class AuthoringExecution(Protocol):
     """Trusted host binding for an admitted public turn and its actual specialists."""
 
     invocation: AuthoringInvocation
-    initial_evidence: Sequence[CanonicalEvidenceRef]
+    @property
+    def initial_evidence(self) -> Sequence[CanonicalEvidenceRef]:
+        """Return exact evidence pins admitted before this turn."""
+        ...
     reconciling: bool
 
     async def guard(self, *, publishing: bool = False) -> None:
@@ -445,7 +448,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             event_emitter=coordinator.event_emitter)
         agent = create_supervisor_agent(model=coordinator.model, tools=static_tools, tasks=tasks,
             final_schema=AuthoringDecision, middleware=middleware, checkpointer=checkpointer, name="research_supervisor")
-        config = {"configurable": {"thread_id": session.session_id + ":supervisor:" + invocation.invocation_id},
+        config: RunnableConfig = {"configurable": {"thread_id": session.session_id + ":supervisor:" + invocation.invocation_id},
                   "recursion_limit": native_agent_step_limit(session.budget)}
         initial = initial_agent_state(pins, state, usage=BudgetUsage.model_validate(state["budget_usage"]))
         saved = await agent.aget_state(config) if checkpointer is not None else None
@@ -484,8 +487,13 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
         receipt = await coordinator._record_decision(session=session, state=state, decision=decision,
             program_id=program.program_id, ledger=ledger, metadata={"authoring_invocation_id": invocation.invocation_id,
                 "conversation_id": invocation.conversation_id, "turn_id": invocation.turn_id})
-        status = {CoordinatorAction.REPLY: "completed", CoordinatorAction.CONCLUDE: "completed", CoordinatorAction.ASK_OPERATOR: "awaiting_operator",
-                  CoordinatorAction.STOP_FAIL_CLOSED: "blocked"}[decision.action]
+        statuses: dict[CoordinatorAction, Literal["completed", "awaiting_operator", "blocked"]] = {
+            CoordinatorAction.REPLY: "completed",
+            CoordinatorAction.CONCLUDE: "completed",
+            CoordinatorAction.ASK_OPERATOR: "awaiting_operator",
+            CoordinatorAction.STOP_FAIL_CLOSED: "blocked",
+        }
+        status = statuses[decision.action]
         returns = [SpecialistReturn.model_validate(item) for item in state["specialist_returns"]]
         result = AgenticSliceResult(session_id=session.session_id, branch_id=state["branch_id"], status=status,
             summary=decision.summary, decision=decision, decision_receipt_ref=receipt, budget_used=ledger.usage,
@@ -499,8 +507,8 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
     for name, node in (("ensure", ensure), ("commit", commit)):
         reserved = ReservedNode(name, session.budget, node, model_calls=0, tool_calls=1,
             token_ceiling=0, duration_ms=2 * tool_time)
-        graph.add_node("reserve_" + name, reserved.reserve)
-        graph.add_node(name, reserved.execute)
+        graph.add_node("reserve_" + name, reserved.reserve, input_schema=AgentCheckpointState)
+        graph.add_node(name, reserved.execute, input_schema=AgentCheckpointState)
         graph.add_edge("reserve_" + name, name)
     graph.add_node("research", research)
     graph.add_edge(START, "reserve_ensure")
@@ -525,10 +533,11 @@ def _available_reads(
     if invocation.intent.value in {"propose", "answer", "revise"}:
         reads.update({"research_search_component_evidence", "research_get_component_evidence"})
     admitted = {(ref.artifact_type, ref.uri, ref.payload_sha256) for ref in references}
-    admitted.update((ref.artifact_type, ref.uri, ref.metadata["payload_sha256"])
-                    for ref in invocation.context.evidence_refs)
-    if invocation.context.selected_ref is not None:
-        ref = invocation.context.selected_ref
+    selected = invocation.context.selected_ref
+    scoped = (*invocation.context.evidence_refs, selected) if selected else invocation.context.evidence_refs
+    for ref in scoped:
+        if not ref.uri:
+            raise ValueError("A scoped evidence read requires an exact URI.")
         admitted.add((ref.artifact_type, ref.uri, ref.metadata["payload_sha256"]))
     definitions = {(uri, digest) for kind, uri, digest in admitted if kind == "component_definition"}
     reports = {(uri, digest) for kind, uri, digest in admitted if kind == "component_formal_report"}

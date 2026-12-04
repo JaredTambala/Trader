@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Coroutine, Sequence
 
 from deepagents import CompiledSubAgent
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
@@ -18,7 +18,7 @@ from trader_agents.model_runtime.supervisor_harness import SupervisorTasks
 
 def strategy_task_dispatcher(
     active: Sequence[SpecialistDelegation], run: Callable[[SpecialistDelegation], Awaitable[SpecialistReturn]],
-) -> Callable[[SpecialistDelegation], Awaitable[SpecialistReturn]]:
+) -> Callable[[SpecialistDelegation], Coroutine[None, None, SpecialistReturn]]:
     """Bind this ready set to the SDK. Each child receives only its host-issued assignment."""
     grants = {grant.delegation_id: grant for grant in active}
 
