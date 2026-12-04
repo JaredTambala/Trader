@@ -96,7 +96,7 @@ files = [
     "src/trader/risk/context.py",
     "src/trader/risk/manager.py",
     "src/trader/risk/pipeline.py",
-    "src/trader/strategies/base.py",
+    "src/trader/strategies",
     "src/trader/broker/contracts.py",
     "src/trader/broker/core.py",
     "src/trader/broker/helpers.py",
