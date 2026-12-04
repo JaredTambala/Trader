@@ -396,8 +396,11 @@ The actual CLI and persistence/reuse contracts are verified by
 Custom Python workers emit host-owned `worker.launching`, `worker.budgets`, `worker.ready` and `worker.exited`
 events through the same application sink as research execution. Budgets show the actual pinned request, lifetime,
 memory, CPU and output limits. `worker.ready` follows an accepted initialization reply; `worker.exited` follows
-namespace reaping, including explicit close. Close normally kills the isolated namespace: its exit code alone does
-not imply a strategy crash; use the host `reason_code`.
+namespace reaping, including explicit close. Managed workers require a readable Linux process
+filesystem and permission to use [pidfd_send_signal](https://man7.org/linux/man-pages/man2/pidfd_send_signal.2.html).
+On native 64-bit x86 and ARM, Trader can make the same Linux call when Python omits the wrapper.
+A nonzero monitor exit code can also follow an ordinary close. Use the host `reason_code` to
+distinguish an explicit close, a cancellation and a failure.
 
 At DEBUG, `worker.call_started` and `worker.call_completed` expose the operation and one-based request index.
 Fast per-bar calls do not flood INFO. For a call lasting at least five seconds, INFO `worker.awaiting_reply` occurs at

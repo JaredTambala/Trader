@@ -10,6 +10,7 @@ Non-goals: Scientific progress detection, aggregate process-tree quotas, or live
 from concurrent.futures import ThreadPoolExecutor
 import io
 import json
+import signal
 import sys
 import time
 
@@ -17,6 +18,7 @@ import pytest
 
 from trader_logging import RuntimeLogger, LogConfig, bind_context
 from trader_research.experiments import research_logging
+from trader_research.experiments.implementations.isolation import process
 from trader_research.experiments.implementations.isolation.process import ManagedProcess
 from trader_research.experiments.implementations.isolation.supervision import ManagedExecutionError
 from tests.trader_research.experiments.test_managed_supervision_linux import _implementation, _decide
@@ -124,11 +126,13 @@ def test_cancel_from_another_thread_preserves_call_context(monkeypatch):
     sink = RuntimeLogger('test', LogConfig('DEBUG', 'json'), stream)
     with research_logging(sink), bind_context(operation_id='campaign'):
         worker = ManagedProcess(_implementation(SOURCE.replace('self.calls += 1', 'while True: pass')).to_dict(), ARGUMENTS)
-    original_kill = worker._process.kill
-    def kill():
-        kill_requested.append(True)
-        return original_kill()
-    monkeypatch.setattr(worker._process, 'kill', kill)
+    original_signal = process._signal_init
+
+    def send_signal(fd, sig):
+        original_signal(fd, sig)
+        kill_requested.append(sig)
+
+    monkeypatch.setattr(process, '_signal_init', send_signal)
     def decide():
         with bind_context(run_id='run-b', cycle_id='cycle-b'):
             return _decide(worker)
@@ -144,6 +148,7 @@ def test_cancel_from_another_thread_preserves_call_context(monkeypatch):
                 future.result(timeout=3)
     finally:
         worker.close()
+    assert kill_requested == [signal.SIGKILL]
     terminal = next(r for r in logs(stream) if r['event'] == 'worker.cancelled')
     assert terminal['correlation'] == {'operation_id': 'campaign', 'attempt_id': worker.attempt_id,
                                        'run_id': 'run-b', 'cycle_id': 'cycle-b'}

@@ -517,6 +517,13 @@ and a new session constrain authority. `/tmp` is private writable scratch; it is
 installations are trusted dependencies and must not contain credentials or research datasets. AST checks remain
 admission checks and are deliberately bypassed by adversarial OS qualification tests.
 
+Before sending the implementation, the host reads Bubblewrap's worker ID through a private
+launch pipe. It verifies that the process belongs to the monitor and is PID 1 in its namespace,
+then retains a Linux process descriptor. If the identity or permission check fails, the launch
+stops. Cancellation, timeout and close signal that descriptor once. Linux terminates the
+namespace, including children that started their own sessions. Bubblewrap stays alive to reap
+the worker, and Trader waits for Bubblewrap before reporting that the worker exited.
+
 The worker preserves state within one run and is closed explicitly after admission and canonical backtest execution,
 including failure/cached-result paths. Direct library consumers call `close_runtime_instance` in `finally`. Finalization
 is a secondary cleanup guard. `resource_bounds` pins normalized managed budgets into implementation identity:

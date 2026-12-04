@@ -10,8 +10,11 @@ Console cancellation commands or scientific E1 qualification.
 """
 
 from concurrent.futures import ThreadPoolExecutor
+import ctypes
 from datetime import timedelta
 import json
+import multiprocessing
+import os
 from pathlib import Path
 import sys
 import time
@@ -24,7 +27,9 @@ from trader_research.experiments.implementations import (
     ImplementationVersion, register_strategy_implementation, instantiate_strategy,
     close_runtime_instance, cancel_runtime_instance,
 )
-from trader_research.experiments.implementations.isolation.process import ManagedProcess
+from trader_research.experiments.implementations.isolation.process import (
+    IsolationUnavailable, ManagedProcess, _Namespace,
+)
 from trader_research.experiments.implementations.isolation.supervision import ManagedExecutionError
 from trader_research.experiments.implementations.isolation.window_transport import WindowEncoder
 from trader_research.foundation import InMemoryResearchArtifactStore
@@ -133,6 +138,51 @@ def test_cancel_reaps_descendants_even_after_new_session():
         assert not any(Path(f"/proc/{p}").exists() for p in descendants)
     finally:
         worker.close()
+
+
+def test_launch_rejects_an_unrelated_process_before_requesting_code(tmp_path) -> None:
+    """A plausible launch message cannot turn the host into a cancellation target."""
+    launcher = tmp_path / "monitor"
+    launcher.write_text(
+        "#!" + sys.executable + "\nimport json, os, sys\n"
+        "os.write(int(sys.argv[2]), json.dumps({'child-pid': os.getppid()}).encode())\n"
+        "sys.stdin.buffer.read()\n"
+    )
+    launcher.chmod(0o700)
+    with pytest.raises(IsolationUnavailable, match="monitored namespace init"):
+        _Namespace().launch([str(launcher)], 5)
+
+
+def _check_supervised_cleanup() -> None:
+    # Confine adoption of orphaned processes to this test's fresh interpreter.
+    pr_set_child_subreaper = 36
+    assert ctypes.CDLL(None).prctl(pr_set_child_subreaper, 1, 0, 0, 0) == 0
+    try:
+        test_cancel_reaps_descendants_even_after_new_session()
+        with ManagedWorker(_implementation()) as worker:
+            descendants = _descendants(worker._process.pid)
+            assert descendants
+        assert not any(Path(f"/proc/{pid}").exists() for pid in descendants)
+    finally:
+        for pid in _descendants(os.getpid()):
+            try:
+                os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError:
+                pass
+
+
+def test_cancel_and_close_leave_no_worker_for_a_supervising_parent_to_reap() -> None:
+    """Cancel and close collect the namespace even when the host adopts orphaned children."""
+    check = multiprocessing.get_context("spawn").Process(target=_check_supervised_cleanup)
+    check.start()
+    try:
+        check.join(timeout=60)
+        assert check.exitcode == 0
+    finally:
+        if check.is_alive():
+            check.kill()
+            check.join(timeout=5)
+        check.close()
 
 
 def test_total_wall_budget_expires_idle_worker():

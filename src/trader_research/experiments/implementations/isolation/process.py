@@ -5,12 +5,14 @@ mounted read-only. Workspace data, home, credentials and the host network are
 absent. This profile is Linux-only and never retries without isolation.
 """
 
+import ctypes
 import json
 import os
 from pathlib import Path
 import re
 import selectors
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -31,9 +33,97 @@ class IsolationUnavailable(RuntimeError):
     """The required OS profile could not start; trusted execution is not a fallback."""
 
 
-def _cleanup(process: subprocess.Popen, snapshot: tempfile.TemporaryDirectory) -> None:
-    if process.poll() is None:
-        process.kill()
+def _signal_init(fd: int, sig: int) -> None:
+    """Signal the pinned process even on Python builds without the Linux wrapper."""
+    if hasattr(signal, "pidfd_send_signal"):
+        signal.pidfd_send_signal(fd, sig)
+        return
+    # uv's portable Python can be built against headers predating this API.
+    # Linux assigns __NR_pidfd_send_signal = 424 on both native 64-bit ABIs.
+    if sys.maxsize <= 2**32 or os.uname().machine not in {"x86_64", "aarch64"}:
+        raise IsolationUnavailable("Managed workers require pidfd_send_signal")
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.syscall(424, fd, int(sig), None, 0) == -1:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
+
+
+class _Namespace:
+    """Pin Bubblewrap's namespace init before sending any researcher code."""
+
+    def __init__(self) -> None:
+        self._fd: int | None = None
+        self._lock = threading.Lock()
+
+    def launch(self, command: list[str], timeout: float) -> subprocess.Popen:
+        """Return a supervised monitor or tear down the incomplete launch."""
+        reader, writer = os.pipe()
+        with os.fdopen(reader, "rb") as info:
+            with os.fdopen(writer, "wb"):
+                monitor = subprocess.Popen(
+                    [command[0], "--info-fd", str(writer), *command[1:]],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    env={}, close_fds=True, pass_fds=(writer,),
+                )
+            try:
+                self._bind(monitor, info.fileno(), timeout)
+            except BaseException:
+                # No researcher payload has been sent. EOF lets a started worker exit.
+                try:
+                    monitor.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    monitor.kill()
+                    monitor.communicate(timeout=5)
+                raise
+        return monitor
+
+    def _bind(self, monitor: subprocess.Popen, info: int, timeout: float) -> None:
+        """Read only the trusted launch pipe and check ownership before retaining a pidfd."""
+        deadline = time.monotonic() + timeout
+        payload = bytearray()
+        with selectors.DefaultSelector() as selector:
+            selector.register(info, selectors.EVENT_READ)
+            while not payload.rstrip().endswith(b"}"):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not selector.select(remaining):
+                    raise IsolationUnavailable("Bubblewrap worker identity timed out")
+                chunk = os.read(info, 4096)
+                if not chunk or len(payload) + len(chunk) > 4096:
+                    raise IsolationUnavailable("Bubblewrap did not identify its worker")
+                payload.extend(chunk)
+        identity = json.loads(payload)
+        pid = identity.get("child-pid") if isinstance(identity, dict) else None
+        if type(pid) is not int or pid <= 1:
+            raise IsolationUnavailable("Invalid Bubblewrap worker identity")
+        fd = os.open(f"/proc/{pid}", os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            status = Path(f"/proc/self/fd/{fd}/status").read_text()
+            parent = re.search(r"^PPid:\s+(\d+)$", status, re.MULTILINE)
+            namespace = re.search(r"^NSpid:[ \t]+(.+)$", status, re.MULTILINE)
+            if (not parent or int(parent[1]) != monitor.pid or monitor.poll() is not None
+                    or not namespace or namespace[1].split()[-1] != "1"):
+                raise IsolationUnavailable("Worker is not the monitored namespace init")
+            _signal_init(fd, 0)
+        except BaseException:
+            os.close(fd)
+            raise
+        self._fd = fd
+
+    def stop(self) -> None:
+        """Terminate init once and let the live monitor collect it."""
+        with self._lock:
+            if self._fd is None:
+                return
+            try:
+                _signal_init(self._fd, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            os.close(self._fd)
+            self._fd = None
+
+
+def _cleanup(process: subprocess.Popen, snapshot: tempfile.TemporaryDirectory, namespace: _Namespace) -> None:
+    namespace.stop()
     process.wait(timeout=5)
     for stream in (process.stdin, process.stdout, process.stderr):
         if stream is not None:
@@ -128,15 +218,15 @@ class ManagedProcess:
                     "resource.setrlimit(resource.RLIMIT_CORE, (0, 0)); "
                     "import sys; sys.path.insert(0, " + repr(worker_source) + "); "
                     "from trader_research.experiments.implementations.isolation.worker import main; main()"]
+        self._namespace = _Namespace()
         try:
-            self._process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                              stderr=subprocess.PIPE, env={}, close_fds=True)
-        except OSError as exc:
+            self._process = self._namespace.launch(command, self._remaining_budget(10))
+        except (OSError, ValueError, IsolationUnavailable) as exc:
             snapshot.cleanup()
-            raise IsolationUnavailable("Cannot launch linux_bwrap; no trusted-local fallback") from exc
+            raise IsolationUnavailable(f"Cannot supervise linux_bwrap worker: {exc}") from exc
         assert self._process.stdin is not None and self._process.stdout is not None and self._process.stderr is not None
         self._input, self._output, self._stderr = self._process.stdin, self._process.stdout, self._process.stderr
-        self._finalizer = weakref.finalize(self, _cleanup, self._process, snapshot)
+        self._finalizer = weakref.finalize(self, _cleanup, self._process, snapshot, self._namespace)
         reference = weakref.ref(self)
         def expire() -> None:
             instance = reference()
@@ -279,11 +369,7 @@ class ManagedProcess:
         report_request = not self._closed and not self._cancelled.is_set()
         self._cancel_code = code
         self._cancelled.set()
-        if self._process.poll() is None:
-            try:
-                self._process.kill()
-            except ProcessLookupError:
-                pass
+        self._namespace.stop()
         # Diagnostic delivery must never delay sending the termination signal.
         if report_request:
             self._runtime_diagnostics.emit("worker.cancel_requested", "Host requested worker termination",
