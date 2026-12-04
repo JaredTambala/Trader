@@ -9,12 +9,13 @@ from trader.risk import RiskManager
 from trader.risk.history.serialization import requirement_payload
 from trader.strategies import StrategyOutput, Strategy
 from trader.predictions import CompositeSignal, ScoreSnapshot, SessionSignal
+from trader.signals import Signal
 from trader.portfolio import AllocationPolicy, AllocationResult
 from ..bundles import PythonSourceBundle
 from ..domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from ..runtime import _call_supported, _factory, _load_implementation_source
 from .named_signal import named_inputs, named_output
-from trader_research.methodology.numerical_conformance import VALIDATOR as NAMED_VALIDATOR
+from trader_research.methodology.signal_interfaces import NUMERICAL, NamedObservationSignal
 from .codec import component_input, component_output, json_default, risk_context
 from .window_transport import WindowDecoder
 
@@ -41,10 +42,16 @@ def _initialize(request):
         kwargs["seeds"] = dict(PythonSourceBundle.from_dict(bundle).seeds)
     instance = _call_supported(factory, kwargs)
     if implementation.implementation_kind in PURE_COMPONENT_KINDS:
-        interface = {"signal": SessionSignal, "composite": CompositeSignal, "allocation": AllocationPolicy}[
+        contract = implementation.entrypoint["runtime_contract"]
+        signal = NamedObservationSignal if contract == NUMERICAL else SessionSignal
+        interface = {"signal": signal, "composite": CompositeSignal, "allocation": AllocationPolicy}[
             implementation.implementation_kind]
-        if not isinstance(instance, interface):
-            raise ValueError("Managed component factory does not implement its declared pure interface")
+        if not isinstance(instance, interface) or isinstance(instance, Signal):
+            raise ValueError(f"Managed component factory must implement {contract}")
+        # Runtime protocols check names only. Require the real caller's positional
+        # argument here, then check the returned value on every invocation.
+        method = instance.allocate if implementation.implementation_kind == "allocation" else instance.evaluate
+        inspect.signature(method).bind(object())
         return instance, {"implementation_version_id": implementation.implementation_version_id,
                           "implementation_kind": implementation.implementation_kind}
     if implementation.implementation_kind == "strategy":
@@ -75,11 +82,10 @@ def main() -> None:
             request = json.loads(raw)
             with contextlib.redirect_stdout(sys.stderr):
                 if request["operation"] == "initialize" and instance is None:
-                    binding = request["implementation"]["runtime_requirements"].get("component", {})
-                    if request["implementation"]["implementation_kind"] == "signal" and binding.get("validator") == NAMED_VALIDATOR:
-                        named_observations = dict(request["arguments"]["parameters"]["observations"])
                     instance, value = _initialize(request)
                     component_kind = value.get("implementation_kind")
+                    if request["implementation"]["entrypoint"]["runtime_contract"] == NUMERICAL:
+                        named_observations = dict(request["arguments"]["parameters"]["observations"])
                 elif request["operation"] == "component" and component_kind == "signal" and named_observations is not None:
                     observations = named_inputs(request["input"], named_observations)
                     value = named_output(instance.evaluate(observations))

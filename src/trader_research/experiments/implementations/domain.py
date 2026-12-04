@@ -30,13 +30,20 @@ PREDICTION_INFERENCE_SCOPES = frozenset({"per_symbol", "cross_sectional", "portf
 PREDICTION_OUTPUT_SHAPES = frozenset({"scalar", "structured"})
 RUNTIME_CONTRACT_BY_KIND = {
     "indicator": "trader.indicators.Indicator",
-    "signal": "trader.predictions.SessionSignal",
     "composite": "trader.predictions.CompositeSignal",
     "allocation": "trader.portfolio.AllocationPolicy",
     "strategy": "trader.strategies.Strategy",
     "risk_manager": "trader.risk.RiskManager",
     "optimization_objective": "trader_research.experiments.optimization.OptimizationObjective",
 }
+
+
+def _runtime_contract(kind: str, requirements: Mapping[str, Any]) -> str:
+    if kind == "signal":
+        from trader_research.methodology.signal_interfaces import checked_signal_contract
+
+        return checked_signal_contract(requirements["component"]["validator"])
+    return RUNTIME_CONTRACT_BY_KIND[kind]
 
 
 @dataclass(frozen=True)
@@ -118,8 +125,6 @@ class ImplementationVersion:
         entrypoint = _mapping(payload.get("entrypoint"), "entrypoint")
         if not str(entrypoint.get("factory_name") or "").strip():
             raise ValueError("implementation entrypoint.factory_name is required")
-        if entrypoint.get("runtime_contract") != RUNTIME_CONTRACT_BY_KIND[kind]:
-            raise ValueError("implementation runtime contract differs from the current kind contract")
         implementation_id = _required(payload, "implementation_version_id")
         dependencies = _strings(payload.get("dependencies"))
         capabilities = _strings(payload.get("capabilities"))
@@ -127,6 +132,9 @@ class ImplementationVersion:
             kind,
             _mapping(payload.get("runtime_requirements") or {}, "runtime_requirements"),
         )
+        required = _runtime_contract(kind, runtime_requirements)
+        if entrypoint.get("runtime_contract") != required:
+            raise ValueError(f"Implementation runtime contract must be {required}. Review a new revision before execution.")
         resource_bounds = _mapping(payload.get("resource_bounds") or {}, "resource_bounds")
         provenance_refs = _mappings(payload.get("provenance_refs"))
         metadata = _mapping(payload.get("metadata") or {}, "metadata")
@@ -210,10 +218,11 @@ def build_implementation_version(
     if len(normalized_source.encode("utf-8")) > 512_000:
         raise ValueError("source_code exceeds the 512000-byte registration limit")
     normalized_schema = _normalize_parameter_schema(parameter_schema or {})
+    requirements = _normalize_runtime_requirements(kind, runtime_requirements or {})
     entrypoint = {
         "factory_name": normalized_factory,
         "class_name": str(class_name or "").strip() or None,
-        "runtime_contract": RUNTIME_CONTRACT_BY_KIND[kind],
+        "runtime_contract": _runtime_contract(kind, requirements),
     }
     identity = _implementation_identity(
         implementation_kind=kind,
@@ -225,7 +234,7 @@ def build_implementation_version(
         dependencies=_strings(dependencies),
         authoring_origin=str(authoring_origin or "supplied").strip(),
         capabilities=_strings(capabilities),
-        runtime_requirements=_normalize_runtime_requirements(kind, runtime_requirements or {}),
+        runtime_requirements=requirements,
         resource_bounds=dict(resource_bounds or {}),
         provenance_refs=_mappings(provenance_refs),
         metadata=dict(metadata or {}),

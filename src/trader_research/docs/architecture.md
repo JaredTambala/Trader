@@ -564,6 +564,16 @@ it does not evaluate source or manufacture a passing report. No new transport or
 
 ### Managed component admission
 
+For a signal, the definition selects the caller by operation and input and output kinds.
+The manifest's validator must select the same caller. Registration records that contract
+in the immutable entry point. Loading refuses an inconsistent entry point before executing
+source. A historical EMA bearing the session label remains readable in Library.
+
+The managed proxy sends each case to a fresh worker. The worker checks the factory result
+and call signature, then checks the complete output from the named-observation or session
+call. The fixture records whether calls and invalid-input rejections succeeded, separately
+from agreement with the expected values. Both count toward a passing report.
+
 Signal, composite and allocation authoring extends the same implementation registry, revision service and Linux
 worker. It does not construct a strategy context, orders or a second execution host. `ComponentDecisionService`
 supplies the required evidence port: its outer `CanonicalComponentEvidence` adapter resolves Methodology meaning

@@ -113,6 +113,15 @@ def resolve_component_check(evidence: CanonicalComponentEvidence, state: Compone
                 or fixture.get("validator_sha256") != manifest["validator_sha256"]):
             raise ValueError("technical fixture does not bind the independent case set and validator")
         if valid:
+            if implementation.implementation_kind == "signal":
+                from trader_research.methodology.signal_interfaces import NUMERICAL
+
+                contract = implementation.entrypoint["runtime_contract"]
+                # Original sector reports contain complete typed outputs but predate
+                # the separate verdict. Numerical reports must always carry one.
+                if contract == NUMERICAL or "caller_check" in fixture or "runtime_contract" in fixture:
+                    if fixture.get("runtime_contract") != contract or fixture.get("caller_check") != "passed":
+                        raise ValueError("passed signal report requires a matching caller check")
             _complete_results(report, fixture, manifest)
         return reservation
     except (KeyError, TypeError, ValueError, AttributeError) as exc:

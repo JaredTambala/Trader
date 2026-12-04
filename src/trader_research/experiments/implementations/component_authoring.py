@@ -39,6 +39,11 @@ def validate_component_attempt(implementation: ImplementationVersion, artifact_s
     definition, manifest = resolve_component_brief(binding, brief_resolver=authority.evidence.get_brief)
     if definition.kind != implementation.implementation_kind:
         raise ValueError("component meaning differs from its implementation kind")
+    if definition.kind == "signal":
+        from trader_research.methodology.signal_interfaces import signal_contract
+
+        if signal_contract(definition.to_dict()) != implementation.entrypoint["runtime_contract"]:
+            raise ValueError("implementation caller differs from the accepted signal definition")
     reservation = authority.get_attempt(binding["working_id"], binding["reservation_id"])
     expected_pins = {"definition_ref": binding["definition"], "formal_report_ref": binding["formal_report"],
                      "case_set_ref": binding["reference_cases"]}

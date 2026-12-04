@@ -364,11 +364,20 @@ See the [editable revision tutorial](tutorial.md#check-an-editable-revision-agai
 ### Pure signal, composite and allocation revisions
 
 The same `submit_python_revision` service, also exported by `trader_research.experiments`, accepts
-`implementation_kind="signal"`, `"composite"` or `"allocation"`. Their factories return respectively
-`SessionSignal.evaluate(SessionCloseInput)`, `CompositeSignal.evaluate(tuple[ScoreSnapshot, ...])` or
-`AllocationPolicy.allocate(AllocationInput)`. The results are complete `ScoreSnapshot` or `AllocationResult`
-values. The scalar bar-based `trader.signals.Signal` remains a separate live-platform capability; it is not an
-admission contract for these research components.
+`implementation_kind="signal"`, `"composite"` or `"allocation"`. For a signal, read
+`signal_interface` in the checked brief. It includes the installed protocol source, its digest and an
+executable factory example. The approved operation and both input and output kinds select the caller.
+
+- For Daily EMA distance, `NamedObservationSignal.evaluate` receives named values after the worker checks
+  their availability at the cutoff. It returns a raw value, score and status. The caller supplies the prior
+  EMA. Seeding that history and carrying it forward into a strategy requires a separate adapter.
+- For sector momentum and reversal, `SessionSignal.evaluate(SessionCloseInput)` returns a complete
+  `ScoreSnapshot`. A composite combines an ordered tuple of these snapshots. An allocation policy
+  consumes `AllocationInput` and returns `AllocationResult`.
+
+Read `fixture.runtime_contract` and `fixture.caller_check` alongside the case results. A callable that
+returns the right shape can still compute the wrong value. A scalar bar strategy has a separate caller
+that requires a `trader.signals.Signal` subclass.
 
 In addition to the named source bundle and factory, pass `definition_ref`, `formal_report_ref`, `working_id`,
 `expected_revision`, `operation_key`, `authorization_receipt_id`, `timeout_seconds`, and the trusted

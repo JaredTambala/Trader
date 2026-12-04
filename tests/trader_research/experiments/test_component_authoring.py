@@ -36,13 +36,29 @@ from tests.trader_research.experiments.support.component_authoring import (
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="managed pure components require Linux isolation")
 
 
+def test_session_caller_rejects_an_unrelated_evaluate_method():
+    """A matching method name cannot admit a scalar result for a session score request."""
+    context = _setup("momentum")
+    source = "class Wrong:\n    def evaluate(self, inputs): return 1\ndef build_component(parameters): return Wrong()"
+    result = submit_python_revision(**_arguments(context, source=source))
+    assert not result.ok
+    fixture = result.data["implementation_validation_report"]["fixture"]
+    assert fixture["runtime_contract"] == "trader.predictions.SessionSignal"
+    assert fixture["caller_check"] == "blocked"
+    assert "typed core result" in str(fixture["case_results"][0]["blockers"])
+
+
 @pytest.mark.parametrize("profile", ["momentum", "reversal", "composite", "equal", "proportional"])
 def test_all_pure_kinds_match_the_independent_frozen_whole_outputs(profile):
     """Real isolated producers pass every frozen value and required invalid-input case."""
     context = _setup(profile)
-    result = submit_python_revision(**_arguments(context))
+    interface = context["brief"].data.get("signal_interface")
+    result = submit_python_revision(**_arguments(context, source=interface["example"] if interface else None))
     assert result.ok, result
     report = result.data["implementation_validation_report"]
+    if interface:
+        assert report["fixture"]["runtime_contract"] == interface["contract"]
+        assert report["fixture"]["caller_check"] == "passed"
     manifest = context["brief"].data["reference_cases"]
     assert [row["name"] for row in report["fixture"]["case_results"]] == manifest["required_case_names"]
     implementation, _ = load_passed_implementation(context["artifacts"], report["validation_id"],

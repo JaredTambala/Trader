@@ -224,14 +224,14 @@ def instantiate_component(implementation: ImplementationVersion, *, parameters: 
         deadline: Optional host monotonic deadline covering the entire authorized attempt.
 
     Returns:
-        A SessionSignal, CompositeSignal or AllocationPolicy proxy. The caller must
+        A numerical, session, composite or allocation proxy. The caller must
         close it in finally and owns authorization plus exact admission resolution.
 
     Raises:
         ValueError: The kind/profile or static source policy is unsupported.
     """
     from .isolation.adapters import ManagedAllocationPolicy, ManagedCompositeSignal, ManagedNumericalSignal, ManagedSessionSignal
-    from trader_research.methodology.numerical_conformance import VALIDATOR as NAMED_VALIDATOR
+    from trader_research.methodology.signal_interfaces import NUMERICAL
     from .isolation.process import ManagedProcess
 
     implementation = ImplementationVersion.from_dict(implementation.to_dict())
@@ -243,7 +243,7 @@ def instantiate_component(implementation: ImplementationVersion, *, parameters: 
     if blockers:
         raise ValueError("Managed component source blocked: " + "; ".join(blockers))
     worker = ManagedProcess(implementation.to_dict(), {"parameters": dict(parameters)}, deadline=deadline)
-    signal = (ManagedNumericalSignal if implementation.runtime_requirements["component"]["validator"] == NAMED_VALIDATOR
+    signal = (ManagedNumericalSignal if implementation.entrypoint["runtime_contract"] == NUMERICAL
               else ManagedSessionSignal)
     proxy = {"signal": signal, "composite": ManagedCompositeSignal,
              "allocation": ManagedAllocationPolicy}[implementation.implementation_kind]

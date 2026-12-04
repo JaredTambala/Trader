@@ -28,6 +28,7 @@ from . import numerical_review as numerical
 from . import numerical_conformance as conformance
 from . import numerical_reference as reference_oracle
 from .component_schema import component_operation_meaning
+from .signal_interfaces import engineering_interface
 from .components import ComponentDefinition, _pin, _text, component_formal_blockers
 
 
@@ -170,8 +171,10 @@ class ComponentServices:
             if (cases.get("definition_digest") != json_payload_hash(definition.to_dict())
                     or cases.get("validator_sha256") != report["validator_sha256"]):
                 raise ValueError("independent cases belong to different meaning")
+            interface = (engineering_interface(definition.to_dict(), expected[0])
+                         if definition.kind == "signal" and expected[0] != numerical.VALIDATOR else None)
             return success_result(command=operation, data={
-                "definition": definition.to_dict(), "formal_report": report,
+                "definition": definition.to_dict(), "formal_report": report, "signal_interface": interface,
                 "operation_meaning": component_operation_meaning(definition.operation),
                 "reference_cases": cases, "authoring_allowed": False,
             }, artifacts={"definition": _pin(definition_ref).to_dict(),
