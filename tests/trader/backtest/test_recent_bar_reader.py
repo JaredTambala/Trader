@@ -61,15 +61,15 @@ def test_reader_returns_bounded_latest_first_as_of_window() -> None:
     """Exclude future bars and preserve warmup order in a bounded read."""
     bars = _bars()
     reader = InMemoryRecentBarReader(
-        bars_by_symbol={"BTC/USD": bars},
-        asset_class="crypto",
+        bars_by_symbol={"AAPL": bars},
+        asset_class="stocks",
         timeframe="1Min",
     )
 
     window = reader.read(
         request=RecentBarRequest(
-            symbol=" btc/usd ",
-            asset_class="crypto",
+            symbol=" aapl ",
+            asset_class="stocks",
             timeframe="1Min",
             as_of_ts=bars[10].ts,
             limit=4,
@@ -82,20 +82,24 @@ def test_reader_returns_bounded_latest_first_as_of_window() -> None:
     assert reader.stats.bars_returned == 4
 
 
-def test_reader_rejects_scope_mismatch() -> None:
-    """Prevent a replay reader from silently serving a different data scope."""
+@pytest.mark.parametrize(("asset_class", "timeframe", "reason"), [
+    ("crypto", "1Min", "equities only"),
+    ("stocks", "5Min", "timeframe mismatch"),
+])
+def test_reader_rejects_scope_mismatch(asset_class: str, timeframe: str, reason: str) -> None:
+    """Reject an unsupported asset class or a request outside the reader's timeframe."""
     reader = InMemoryRecentBarReader(
-        bars_by_symbol={"BTC/USD": _bars()},
-        asset_class="crypto",
+        bars_by_symbol={"AAPL": _bars()},
+        asset_class="stocks",
         timeframe="1Min",
     )
 
-    with pytest.raises(ValueError, match="asset class mismatch"):
+    with pytest.raises(ValueError, match=reason):
         reader.read(
             RecentBarRequest(
-                symbol="BTC/USD",
-                asset_class="stocks",
-                timeframe="1Min",
+                symbol="AAPL",
+                asset_class=asset_class,
+                timeframe=timeframe,
                 as_of_ts=_bars()[0].ts,
                 limit=1,
             )
@@ -106,21 +110,21 @@ def test_bollinger_strategy_uses_reader_without_event_store_connection() -> None
     """Use the injected reader for strategy history when SQL access is absent."""
     bars = _bars()
     reader = InMemoryRecentBarReader(
-        bars_by_symbol={"BTC/USD": bars},
-        asset_class="crypto",
+        bars_by_symbol={"AAPL": bars},
+        asset_class="stocks",
         timeframe="1Min",
     )
     strategy = build_bollinger_band_strategy(
-        symbols=("BTC/USD",),
-        asset_class="crypto",
+        symbols=("AAPL",),
+        asset_class="stocks",
         timeframe="1Min",
         period=20,
     )
 
     orders = StrategyHost(
         strategy,
-        symbols=("BTC/USD",),
-        asset_class="crypto",
+        symbols=("AAPL",),
+        asset_class="stocks",
         timeframe="1Min",
     ).generate_orders_with_recent_bar_reader(
         run_id="run",
@@ -141,9 +145,9 @@ def test_reader_matches_database_window_order_and_cutoff(tmp_path: Path) -> None
     store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
     for bar in bars:
         store.record_event(
-            "crypto_bar_events",
+            "stock_bar_events",
             {
-                "symbol": "BTC/USD",
+                "symbol": "AAPL",
                 "timeframe": "1Min",
                 "ts": bar.ts,
                 "ingested_at": bar.ts,
@@ -158,23 +162,23 @@ def test_reader_matches_database_window_order_and_cutoff(tmp_path: Path) -> None
             },
         )
     reader = InMemoryRecentBarReader(
-        bars_by_symbol={"BTC/USD": bars},
-        asset_class="crypto",
+        bars_by_symbol={"AAPL": bars},
+        asset_class="stocks",
         timeframe="1Min",
     )
 
     database_window = fetch_recent_bars(
         store,
-        asset_class="crypto",
-        symbol="BTC/USD",
+        asset_class="stocks",
+        symbol="AAPL",
         timeframe="1Min",
         limit=5,
         as_of_ts=bars[12].ts,
     )
     replay_window = reader.read(
         RecentBarRequest(
-            symbol="BTC/USD",
-            asset_class="crypto",
+            symbol="AAPL",
+            asset_class="stocks",
             timeframe="1Min",
             as_of_ts=bars[12].ts,
             limit=5,
@@ -192,7 +196,7 @@ def _replay_config() -> Config:
         {
             "runtime": {"mode": "backtest"},
             "strategy": {"id": "bollinger_band", "type": "library", "timeframe": "1Min"},
-            "market_data": {"source": "noop", "asset_class": "crypto", "symbols": ["BTC/USD"]},
+            "market_data": {"source": "noop", "asset_class": "stocks", "symbols": ["AAPL"]},
             "broker": {"type": "internal", "internal": {"rng_seed": 241}},
             "database": {"event_store": "postgres", "buffering": {"enabled": False}},
             "logging": {
@@ -212,9 +216,9 @@ def _seed_bars(store: DuckDBEventStore, bars: list[Bar]) -> None:
     """Seed the same immutable fixture into an isolated event store."""
     for bar in bars:
         store.record_event(
-            "crypto_bar_events",
+            "stock_bar_events",
             {
-                "symbol": "BTC/USD",
+                "symbol": "AAPL",
                 "timeframe": "1Min",
                 "ts": bar.ts,
                 "ingested_at": bar.ts,
@@ -244,14 +248,14 @@ def test_replay_reader_preserves_backtest_result_against_database_strategy_path(
     database_result = BacktestRunner(
         config,
         spec,
-        symbols=("BTC/USD",),
-        asset_class="crypto",
+        symbols=("AAPL",),
+        asset_class="stocks",
         event_store=database_store,
         strategy=StrategyHost(
             build_bollinger_band_strategy(
-                symbols=("BTC/USD",), asset_class="crypto", timeframe="1Min", period=20
+                symbols=("AAPL",), asset_class="stocks", timeframe="1Min", period=20
             ),
-            symbols=("BTC/USD",), asset_class="crypto", timeframe="1Min",
+            symbols=("AAPL",), asset_class="stocks", timeframe="1Min",
         ),
         risk_manager=NoOpRiskManager(),
         initial_cash=1000.0,
@@ -261,11 +265,11 @@ def test_replay_reader_preserves_backtest_result_against_database_strategy_path(
     replay_result = BacktestRunner(
         config,
         spec,
-        symbols=("BTC/USD",),
-        asset_class="crypto",
+        symbols=("AAPL",),
+        asset_class="stocks",
         event_store=replay_store,
         strategy=build_bollinger_band_strategy(
-            symbols=("BTC/USD",), asset_class="crypto", timeframe="1Min", period=20
+            symbols=("AAPL",), asset_class="stocks", timeframe="1Min", period=20
         ),
         risk_manager=NoOpRiskManager(),
         initial_cash=1000.0,

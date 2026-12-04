@@ -284,14 +284,14 @@ def test_build_backtest_runtime_config_forces_backtest_dependencies(
     config = _build_backtest_runtime_config(
         source,
         symbols=("MSFT", "AAPL"),
-        asset_class="crypto",
+        asset_class="stocks",
         timeframe="5Min",
     )
 
     assert config.mode == "backtest"
     assert config.market_data_source == "noop"
     assert config.market_data_symbols == ("MSFT", "AAPL")
-    assert config.market_data_asset_class == "crypto"
+    assert config.market_data_asset_class == "stocks"
     assert config.strategy_timeframe == "5Min"
     assert config.broker_type == "internal"
     assert source.mode == "once"
