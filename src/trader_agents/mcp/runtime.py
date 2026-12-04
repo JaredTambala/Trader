@@ -665,6 +665,7 @@ def _component_model_schema(tool_name: str, input_schema: Mapping[str, Any], con
     if tool_name == "research_define_component" and context.role is AgentRole.QUANTITATIVE_METHODS:
         definition = schema["properties"]["definition"]
         definition["properties"].pop("evidence_notes")
+        definition["properties"].pop("book_links", None)
         definition["properties"]["field_origins"]["description"] = (
             "Attribute material fields except host_attributed_fields. Omit the host-attributed keys; "
             "Trader supplies their verified source attribution. For remaining fields use only "

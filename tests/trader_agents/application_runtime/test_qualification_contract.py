@@ -77,7 +77,7 @@ def test_agentic_identity_manifest_pins_model_program_tools_fixture_and_image() 
         }
     ]
     assert {item["program_id"] for item in programs} == {
-        "research-coordinator-v43",
+        "research-coordinator-v44",
         "data-research-v15",
         "strategy-engineering-v32",
         "quantitative-methods-v20",

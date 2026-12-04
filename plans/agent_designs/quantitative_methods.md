@@ -392,7 +392,7 @@ ignore outcomes.
 The model context contains the role/program identity, normalized `MethodsRequest`, bounded relevant definition and
 source-claim projections, formal-validation findings, attributed questions/answers and remaining budget. It omits the
 complete user conversation, other specialists' private state, executable candidate code, environment credentials,
-database rows and unrestricted resource handles. Within one admitted entry, source-supported fields carry their observed bindings. Original and proposed fields keep their public provenance. Compatible ingredients are pinned separately. The Supervisor's evidence notes preserve conflicts and gaps.
+database rows and unrestricted resource handles. Within one admitted entry, source-supported fields carry their observed bindings. Original and proposed fields keep their public provenance. Compatible ingredients are pinned separately. The Supervisor's evidence notes preserve conflicts and gaps. Keep the selected book links with the draft as context. A reading alone cannot certify a field.
 `CanonicalEvidenceRef` is necessary but not sufficient authority: reads must also match owner, scope, allowed artifact
 kind and the exact digest admitted to the delegation.
 

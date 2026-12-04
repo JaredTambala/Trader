@@ -10,7 +10,7 @@ instruction is part of the program digest alongside the broader strategy instruc
 substitute untrusted task text for role authority. The exact current request and accepted meaning remain task context,
 not a permanent momentum-specific prompt or an optional similarity-ranked passage.
 
-On a source-backed Console proposal, select the fields the passages support. Trader carries their values and citations to Methods, and preserves disputed fields as open questions. A missing observation stays open or takes a clearly attributed proposal for the human to review.
+Select a starting location from actual book reads for each external reading used in a proposal. Leave the selection empty for an independent idea. On a source-backed Console proposal, select the fields the passages support. Trader carries their values and citations to Methods, and preserves disputed fields as open questions. A missing observation stays open or takes a clearly attributed proposal for the human to review.
 
 Design status: architecture record and first-slice patterns accepted.
 

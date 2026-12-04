@@ -61,6 +61,8 @@ def validate_proposal(definition: Mapping[str, Any], request: MethodsRequest) ->
     if not isinstance(origins, Mapping):
         raise ValueError("field_origins must be an object")
     rules = {rule.field_path: rule for rule in request.entry.known_rules}
+    if list(definition.get("book_links", ())) != request.entry.model_dump(mode="json")["book_links"]:
+        raise PolicyViolation("methods_book_links_changed", "Proposal must retain the selected book links")
     if list(definition.get("evidence_notes", ())) != list(request.entry.evidence_notes):
         raise PolicyViolation("methods_evidence_notes_changed", "proposal must retain the delegated source conflicts and gaps")
     for field, rule in rules.items():

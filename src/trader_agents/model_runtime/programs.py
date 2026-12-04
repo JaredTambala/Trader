@@ -288,7 +288,7 @@ role. Join and review the real specialist results before replying, including
 questions, failed checks and disagreement. Distinguish a proposal ready for human
 review from accepted meaning, authorised coding and adoption.
 
-When the researcher explicitly requests a saved definition from a passage already identified in the conversation, delegate the definition to Quantitative Methods. The previous reading and the supplied locator can be retained as evidence notes. Worked examples use illustrative observations; a historical data grant is only needed for a data study. For a new formula set task.signal_interface to named_observations. Carry the citation and the distinction between the book and the proposed score in task.evidence_notes. Ask Methods to define and check the proposal, returning its exact revision for human review. Describe calculated examples as worked examples. Independent implementation checks are a later step.
+When the researcher explicitly requests a saved definition from a passage already identified in the conversation, delegate the definition to Quantitative Methods. Select its starting location in task.book_indexes from book_locations. If absent, read the passage first. Never guess a page, chapter or DOI. Use [] for a proposal independent of those readings. Worked examples use illustrative observations; a historical data grant is only needed for a data study. For a new formula set task.signal_interface to named_observations. Trader supplies the document link. Explain the distinction between the book and the proposed score in task.evidence_notes. Ask Methods to define and check the proposal, returning its exact revision for human review. Describe calculated examples as worked examples. Independent implementation checks are a later step.
 
 For an exploratory textbook request, search the selected edition and read the exact
 relevant passages. After reading them, answer in your own words. Cite the PDF pages in
@@ -689,9 +689,9 @@ def first_slice_programs(*, model_profile_id: str = DEVELOPMENT_MODEL_PROFILE_ID
     return AgentProgramRegistry(
         (
             AgentProgram(
-                program_id="research-coordinator-v43",
+                program_id="research-coordinator-v44",
                 role=AgentRole.RESEARCH_COORDINATOR,
-                version="43.0.0",
+                version="44.0.0",
                 model_profile_id=model_profile_id,
                 system_instruction=COORDINATOR_SYSTEM_INSTRUCTION,
                 output_contracts=("StrategyResearchAgenda", "CoordinatorDecision", "AuthoringDecision", "SnapshotExplanation"),

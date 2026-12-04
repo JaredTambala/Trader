@@ -8,7 +8,7 @@ from typing import Literal
 from trader_agents.contracts.authoring import AuthoringDelegationChoice, SourceSelectionChoice, SourceSelectionTask, EngineeringAuthoringTask, _inline_role_schema
 from trader_agents.contracts.domain import ToolObservation
 from trader_agents.mcp.policy import PolicyViolation
-from trader_research.foundation import json_payload_hash
+from trader_research.foundation import BookLink, json_payload_hash
 
 
 _ObservedFields = dict[tuple[str, str], dict[str, tuple[JsonValue, str, str]]]
@@ -30,11 +30,34 @@ def observed_source_fields(observations: Sequence[ToolObservation]) -> _Observed
     return fields
 
 
-def bind_source_selection(arguments: dict, observations: Sequence[ToolObservation]) -> AuthoringDelegationChoice:
+def observed_books(observations: Sequence[ToolObservation], conversation_id: str) -> tuple[BookLink, ...]:
+    """Keep starting locations from actual book reads, never search snippets or model prose."""
+    links: dict[BookLink, None] = {}
+    for observation in observations:
+        if not observation.ok or observation.tool_name != "research_get_component_evidence":
+            continue
+        for chunk in observation.summary.get("chunks", ()):
+            if chunk.get("exploratory_book") is not True or chunk.get("hash_verified") is not True:
+                continue
+            link = BookLink(conversation_id, chunk["source_id"], chunk["file_sha256"],
+                            chunk["generation_sha256"], chunk["source_title"], chunk["locator"]["page"])
+            links[link] = None
+    return tuple(links)[-16:]
+
+
+def bind_source_selection(arguments: dict, observations: Sequence[ToolObservation],
+                          books: tuple[BookLink, ...] = ()) -> AuthoringDelegationChoice:
     """Pin selected values and preserve observed disagreement for specialist and human review."""
-    selection = SourceSelectionChoice.model_validate(arguments)
+    args = dict(arguments["task"])
+    indexes = args.pop("book_indexes", None)
+    selection = SourceSelectionChoice.model_validate({**arguments, "task": args})
     if not isinstance(selection.task, SourceSelectionTask):
         return AuthoringDelegationChoice.model_validate(arguments)
+    if indexes is None and not books:
+        indexes = ()
+    if (not isinstance(indexes, (list, tuple)) or len(indexes) > 16
+            or any(type(i) is not int or not 0 <= i < len(books) for i in indexes)):
+        raise PolicyViolation("authoring_source_unobserved", "Select only observed book indexes, or [] for an original idea.")
     task = selection.task
     fields = observed_source_fields(observations)
     chosen = set(task.source_fields)
@@ -60,18 +83,24 @@ def bind_source_selection(arguments: dict, observations: Sequence[ToolObservatio
     if chosen:
         raise PolicyViolation("authoring_source_unobserved", "No complete source read supports " + ", ".join(sorted(chosen)) + ".")
     payload = task.model_dump(exclude={"source_fields"})
+    payload["book_links"] = tuple(dict.fromkeys(books[i] for i in indexes))
     payload.update(source_rules=rules, unresolved_fields=list(dict.fromkeys(unresolved)), evidence_notes=list(dict.fromkeys(notes)))
     return AuthoringDelegationChoice.model_validate({"task": payload})
 
-def source_selection_schema(observations: Sequence[ToolObservation]) -> type:
+def source_selection_schema(observations: Sequence[ToolObservation], books: tuple[BookLink, ...] = ()) -> type:
     """Expose only the field names actually observed for each component kind."""
     names = tuple(sorted({path for _, path in observed_source_fields(observations)}))
     # This provider schema is built from the current reads, so its allowed
     # literals only exist at runtime.
-    observed_path = Literal.__getitem__(names)
-    paths = tuple.__class_getitem__((observed_path, Ellipsis))
-    methods = create_model("ObservedSourceTask", __base__=SourceSelectionTask,
-                           source_fields=(paths, Field(default=(), max_length=16)))
+    fields: dict = {}
+    if names:
+        paths = tuple.__class_getitem__((Literal.__getitem__(names), Ellipsis))
+        fields["source_fields"] = (paths, Field(default=(), max_length=16))
+    if books:
+        indexes = tuple.__class_getitem__((Literal.__getitem__(tuple(range(len(books)))), Ellipsis))
+        fields["book_indexes"] = (indexes, Field(max_length=16, description=
+            "Choose the starting location for each reading used from book_locations. Use [] for an original idea."))
+    methods = create_model("ObservedSourceTask", __base__=SourceSelectionTask, **fields)
     return create_model("ObservedSourceSelection", __base__=SourceSelectionChoice,
                         task=(methods | EngineeringAuthoringTask, Field(discriminator="role", json_schema_extra=_inline_role_schema)))
 
