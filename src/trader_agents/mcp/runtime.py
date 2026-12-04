@@ -471,7 +471,10 @@ def _native_tool_request(
         }.get(tool_name, "runtime_owned_argument")
         raise PolicyViolation(code, "Trader supplies the MCP tool's custody and attribution fields.")
     _validate_shallow_arguments(arguments, {})
-    proposal = ToolRequest(call_id=call.get("id"), tool_name=tool_name, arguments=arguments,
+    call_id = call.get("id")
+    if not call_id:
+        raise ValueError("A native request requires a tool call identity.")
+    proposal = ToolRequest(call_id=call_id, tool_name=tool_name, arguments=arguments,
                            mutation_reason=mutation_reason)
     return _bind_native_operation(proposal, context)
 

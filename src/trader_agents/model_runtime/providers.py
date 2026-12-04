@@ -21,7 +21,7 @@ from langchain_openai import ChatOpenAI
 from langchain_openrouter import ChatOpenRouter
 from ollama import ResponseError as OllamaResponseError
 from openrouter import OpenRouter
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, SecretStr, ValidationError
 
 from .profiles import ModelProfile
 from .request_budget import validate_wire_allowance
@@ -169,7 +169,7 @@ async def open_chat_model(
             yield ChatOpenAI(
                 model=profile.model,
                 base_url=profile.base_url,
-                api_key=credential,
+                api_key=SecretStr(credential),
                 timeout=profile.timeout_seconds,
                 temperature=profile.temperature,
                 reasoning_effort=profile.reasoning_effort,
@@ -215,7 +215,7 @@ def _openrouter_model(
     return model_type(
         model=profile.model,
         base_url=profile.base_url,
-        api_key=credential,
+        api_key=SecretStr(credential),
         timeout=timeout_ms,
         temperature=profile.temperature,
         max_tokens=profile.max_output_tokens,

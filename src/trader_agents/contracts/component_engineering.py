@@ -41,4 +41,7 @@ class ComponentEngineeringRequest(StrictPublicModel):
     @property
     def contract_id(self) -> str:
         """Use the canonical definition identity for existing workspace custody."""
-        return self.pins.definition_ref.uri.rsplit("/", 1)[-1]
+        uri = self.pins.definition_ref.uri
+        if not uri:
+            raise ValueError("A component workspace requires the definition URI.")
+        return uri.rsplit("/", 1)[-1]

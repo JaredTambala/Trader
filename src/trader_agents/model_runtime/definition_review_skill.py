@@ -81,7 +81,7 @@ class DefinitionReviewSkill:
             return self.review_prompt(invocation, pin)
         if not self.enabled(invocation):
             return ""
-        loaded = self._sdk.before_agent({}, Runtime(), {})
+        loaded = self._sdk.before_agent({"messages": []}, Runtime(), {})
         metadata = loaded["skills_metadata"] if loaded else []
         if len(metadata) != 1:
             raise PolicyViolation("definition_review_unavailable", "The definition-review skill could not be indexed.")

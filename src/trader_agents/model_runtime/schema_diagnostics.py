@@ -61,9 +61,10 @@ class DelegationSchemaViolation(PolicyViolation):
 
         schema = AuthoringDelegationChoice.model_json_schema()
         task = description.get("task") if isinstance(description, dict) else None
-        role = task.get("role") if isinstance(task, dict) else None
+        task = task if isinstance(task, dict) else {}
+        role = task.get("role")
         permitted = task_work_kinds("component_authoring")
-        kinds = permitted.get(role) if isinstance(role, str) else None
+        kinds = next((values for name, values in permitted.items() if name == role), None)
         details = []
         for issue in issues:
             location = issue["loc"]

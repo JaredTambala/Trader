@@ -11,6 +11,8 @@ from collections.abc import Mapping, Sequence
 import json
 from typing import Any, TypedDict
 
+from langchain_core.runnables import RunnableConfig
+
 from trader_research.foundation import json_payload_hash
 
 from .budget import initial_budget_checkpoint, validate_budget_checkpoint
@@ -356,7 +358,7 @@ def agent_checkpoint_digest(state: Mapping[str, Any]) -> str:
     return json_payload_hash(dict(state))
 
 
-def coordinator_thread_config(session_id: str) -> dict[str, Any]:
+def coordinator_thread_config(session_id: str) -> RunnableConfig:
     """Build isolated LangGraph configuration for one coordinator thread."""
     identity = _required_text(session_id, "session_id")
     return {
@@ -370,7 +372,7 @@ def specialist_thread_config(
     *,
     session_id: str,
     delegation_id: str,
-) -> dict[str, Any]:
+) -> RunnableConfig:
     """Build isolated LangGraph configuration for one specialist invocation."""
     session = _required_text(session_id, "session_id")
     delegation = _required_text(delegation_id, "delegation_id")

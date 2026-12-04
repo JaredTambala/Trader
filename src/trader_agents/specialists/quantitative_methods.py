@@ -7,12 +7,9 @@ from dataclasses import dataclass, field
 import json
 from typing import Any
 
-from trader_agents.contracts.methods import NumericalProposal
-
-from .numerical_proposal import bind_numerical_proposal
-
 from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from pydantic import BaseModel
 
 from trader_agents.checkpointing import checkpoint_safe_observation, specialist_thread_config
 from trader_agents.checkpointing.session_writer import check_session_writer
@@ -20,7 +17,7 @@ from trader_agents.contracts.domain import (
     AgentPhase, AgentRole, BudgetUsage, CanonicalEvidenceRef, PublicIssue, SpecialistConclusion,
     SpecialistReturn, SpecialistStatus, ToolObservation, build_specialist_return,
 )
-from trader_agents.contracts.methods import METHODS_ARTIFACT_TYPES, MethodsFinal, MethodsQuestion, MethodsRequest
+from trader_agents.contracts.methods import METHODS_ARTIFACT_TYPES, MethodsFinal, MethodsQuestion, MethodsRequest, NumericalProposal
 from trader_agents.mcp.catalogue import ToolCatalogue
 from trader_agents.mcp.client import McpSessionBinding
 from trader_agents.mcp.policy import BudgetLedger, PolicyContext, PolicyViolation, ToolRequest
@@ -38,6 +35,7 @@ from trader_agents.observability.tracing import NoOpTraceSink, TraceCorrelation,
 from trader_research.governance import AgentBudget, ResearchSession
 
 from .methods_policy import MethodsToolPolicy, request_references, tool_reference
+from .numerical_proposal import bind_numerical_proposal
 
 
 MethodsRequestGuard = Callable[[MethodsRequest], Awaitable[None]]
@@ -317,7 +315,7 @@ class _MethodsInvocation:
         entry = self.request.entry
         tools = await self._discover(ledger)
         authority = self.request.authority
-        unavailable = set()
+        unavailable: set[str] = set()
         if not authority.definition_work_authorized:
             unavailable.update((_DEFINITION, _FORMAL))
         if authority.working_id is None:
@@ -419,7 +417,8 @@ class _MethodsInvocation:
                 and (not actual.ok or not isinstance(actual.summary.get("definition"), Mapping))):
             raise PolicyViolation("methods_required_context_unavailable",
                                   "Methods could not restore the exact retained definition.")
-        assert execution.message is not None
+        if execution.message is None or not isinstance(execution.message.content, str):
+            raise ValueError("The tool response must contain a JSON observation.")
         projected_issues = json.loads(execution.message.content)
         sanitized = checkpoint_safe_observation(actual).model_copy(update={
             "warnings": [PublicIssue.model_validate(value) for value in projected_issues["warnings"]],
@@ -457,7 +456,7 @@ class _MethodsInvocation:
         return ToolOutcome(retained, updated, ok=actual.ok,
                            share_interaction=command.tool_name not in {_DEFINITION, _FORMAL})
 
-    def validate_final(self, final: MethodsFinal, state: Mapping[str, Any]) -> None:
+    def validate_final(self, final: BaseModel, state: Mapping[str, Any]) -> None:
         if not isinstance(final, MethodsFinal):
             raise ValueError("native Methods requires its exact final response contract")
         self._return(self._conclusion(final, state), state, BudgetUsage())

@@ -662,6 +662,8 @@ class _EngineeringInvocation:
             usage = BudgetUsage.model_validate(result["budget_usage"])
         else:
             usage = BudgetUsage.model_validate(output["budget_usage"])
+        if self.pins.role is not AgentRole.STRATEGY_ENGINEERING:
+            raise ValueError("The specialist return does not match the assigned role.")
         return build_specialist_return(delegation=self.delegation, role=self.pins.role.value,
             program_id=self.pins.program_id, model_profile_id=self.pins.model_profile_id, tool_catalog_id=self.pins.tool_catalog_id,
             conclusion=conclusion, budget_used=usage, available_evidence_refs=_observed_refs(role_state))
@@ -724,7 +726,7 @@ class _EngineeringInvocation:
         builder.add_conditional_edges("close", lambda state: "reserve_close" if state["renew"] else END)
         graph = builder.compile(checkpointer=checkpointer)
         config = {**config, "configurable": {"thread_id": config["configurable"]["thread_id"]+":close"}}
-        initial = {"invocation_id": self.pins.invocation_id, "role_state": output["role_state"],
+        initial: _EngineeringClosure = {"invocation_id": self.pins.invocation_id, "role_state": output["role_state"],
                    "conclusion": conclusion.model_dump(mode="json"), "budget_usage": output["budget_usage"]}
         if checkpointer is None:
             return await graph.ainvoke(initial, config)

@@ -22,7 +22,7 @@ _PRIVATE_FIELDS = frozenset({
 })
 _CHECKPOINT_EXCLUDED_FIELDS = frozenset({"content", "excerpt", "public_rationale", "raw_tool_payload"})
 _CHECKPOINT_EXCLUDED_FIELD_PARTS = ("api_key", "credential", "password", "scratchpad", "secret")
-NATIVE_CHECKPOINT_VERSION = 3
+NATIVE_CHECKPOINT_VERSION: Literal[3] = 3
 SchemaRepairReason = Literal["tool_schema", "final_schema"]
 
 

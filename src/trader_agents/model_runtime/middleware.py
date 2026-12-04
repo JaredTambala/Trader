@@ -10,7 +10,7 @@ from decimal import Decimal
 import json
 import re
 from time import perf_counter
-from typing import Any, Protocol, get_args
+from typing import Any, Protocol, cast, get_args
 from uuid import uuid4
 
 from jsonschema import Draft202012Validator
@@ -170,11 +170,20 @@ class AgentLifecycle:
 
 
 class _ProviderUsage(Protocol):
-    input_tokens: int
-    output_tokens: int
-    finish_reason: str
-    cost_usd: Decimal | None
-    reasoning_tokens: int | None
+    @property
+    def input_tokens(self) -> int: ...
+
+    @property
+    def output_tokens(self) -> int: ...
+
+    @property
+    def finish_reason(self) -> str: ...
+
+    @property
+    def cost_usd(self) -> Decimal | None: ...
+
+    @property
+    def reasoning_tokens(self) -> int | None: ...
 
 
 class _ProviderAttempt(Protocol):
@@ -359,12 +368,15 @@ class ResearchAgentMiddleware(AgentMiddleware[ResearchAgentState]):
 
     async def awrap_model_call(self, request: ModelRequest, handler: Callable[..., Awaitable[ModelResponse]]) -> ExtendedModelResponse:
         """Consume a current grant and return only a newly projected model response."""
-        state = request.state
         try:
-            self._validate_identity(state)
+            self._validate_identity(request.state)
+            # ModelRequest exposes only AgentState. This middleware installs
+            # ResearchAgentState and verifies its pins before consuming a grant.
+            state = cast(ResearchAgentState, request.state)
             grant = self._take(state, "model")
             if grant is None:
                 if (state["schema_repair_reason"] is not None
+                        and state["budget_reservation"] is not None
                         and state["budget_reservation"]["allowance"]["model_calls"]):
                     return _model_update({
                         "budget_reservation": None, "schema_repair_reason": None,
@@ -484,8 +496,8 @@ class ResearchAgentMiddleware(AgentMiddleware[ResearchAgentState]):
             parse_rejected = isinstance(exc, StructuredOutputError)
             account_error: PolicyViolation | None = None
             if not accounted:
-                if parse_rejected and isinstance(getattr(exc, "ai_message", None), AIMessage):
-                    usage = _model_tokens(measured, exc.ai_message)
+                if parse_rejected and isinstance(rejected := getattr(exc, "ai_message", None), AIMessage):
+                    usage = _model_tokens(measured, rejected)
                 elif measured is not None:
                     usage = (measured.input_tokens, measured.output_tokens)
             if started is not None and usage is not None and not accounted:
@@ -765,14 +777,14 @@ def _validate_tool_arguments(tool: BaseTool, arguments: dict[str, Any]) -> None:
         validator = Draft202012Validator(schema, registry=Registry())
         details: dict[str, None] = {}
         structural = True
-        for error in validator.iter_errors(arguments):
-            code = _JSON_SCHEMA_REPAIR_CODES.get(error.validator)
+        for issue in validator.iter_errors(arguments):
+            code = _JSON_SCHEMA_REPAIR_CODES.get(issue.validator)
             if code is None:
                 structural = False
-                code = error.validator if error.validator in _JSON_SCHEMA_TERMINAL_CODES else "validation_error"
+                code = issue.validator if issue.validator in _JSON_SCHEMA_TERMINAL_CODES else "validation_error"
             if len(details) < 4:
-                for path in _json_schema_error_paths(schema, error):
-                    details.setdefault(_json_schema_requirement(path, code, error), None)
+                for path in _json_schema_error_paths(schema, issue):
+                    details.setdefault(_json_schema_requirement(path, code, issue), None)
                     if len(details) == 4:
                         break
         if details:
@@ -796,7 +808,7 @@ def _json_schema_requirement(path: str, code: str, error: JsonSchemaError) -> st
 
 def _json_schema_error_paths(schema: dict[str, Any], error: JsonSchemaError) -> list[str]:
     location = tuple(error.absolute_path)
-    if error.validator == "required":
+    if error.validator == "required" and isinstance(error.validator_value, list) and isinstance(error.instance, dict):
         # Only the trusted schema identifies missing fields. Never expose the validator's message or instance.
         missing = [key for key in error.validator_value if key not in error.instance]
         if missing:
@@ -873,6 +885,8 @@ def _provider_messages(turn: ModelTurn, messages: Sequence[BaseMessage]) -> list
     observations = public.get("observations")
     if pair is not None and isinstance(observations, list):
         assistant, result = pair
+        if not isinstance(result.content, str):
+            raise ValueError("A completed tool result requires JSON text.")
         retained = json.loads(result.content)
         matches = [
             item for item in observations if isinstance(item, dict) and item.get("call_id") == result.tool_call_id
@@ -935,7 +949,7 @@ def _validate_saved_messages(messages: Sequence[BaseMessage], pending: PendingCo
         raise ValueError("native agent checkpoint tool message differs from the pending command")
     if len(messages) == 3:
         result = messages[2]
-        if (not isinstance(result, ToolMessage) or result.artifact is not None
+        if (not isinstance(result, ToolMessage) or not isinstance(result.content, str) or result.artifact is not None
                 or result.tool_call_id != call["id"] or result.name != call["name"]):
             raise ValueError("native agent checkpoint contains an unmatched tool result")
         if pair is not None:

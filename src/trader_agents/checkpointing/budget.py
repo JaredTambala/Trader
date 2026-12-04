@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypedDict
 from uuid import uuid4
 
 from pydantic import Field, model_validator
@@ -182,7 +182,14 @@ class ReservedNode:
         return output
 
 
-def initial_budget_checkpoint() -> dict[str, Any]:
+class _BudgetCheckpoint(TypedDict):
+    budget_schema_version: int
+    budget_reservation: dict[str, Any]
+    budget_retry: bool
+    budget_failure: dict[str, Any]
+
+
+def initial_budget_checkpoint() -> _BudgetCheckpoint:
     """Return the explicit initial state required by the current budget contract."""
     return {"budget_schema_version": 1, "budget_reservation": {}, "budget_retry": False, "budget_failure": {}}
 

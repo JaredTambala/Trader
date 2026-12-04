@@ -10,6 +10,7 @@ from typing import Any, Literal
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import StructuredTool
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from pydantic import BaseModel
 
 from trader_agents.checkpointing import checkpoint_safe_observation, specialist_thread_config
 from trader_agents.checkpointing.session_writer import check_session_writer
@@ -294,7 +295,8 @@ class _DataInvocation:
             if ref.uri in refs and refs[ref.uri] != ref:
                 raise PolicyViolation("data_evidence_pin_changed", "An observed Data evidence reference changed.")
             refs[ref.uri] = ref
-        assert execution.message is not None
+        if execution.message is None or not isinstance(execution.message.content, str):
+            raise ValueError("The tool response must contain a JSON observation.")
         issues = json.loads(execution.message.content)
         retained = checkpoint_safe_observation(observation).model_copy(update={
             "warnings": [PublicIssue.model_validate(item) for item in issues["warnings"]],
@@ -334,7 +336,7 @@ class _DataInvocation:
                 pair = _snapshot_pair(observation, item, self.session.session_id)
                 state["snapshots"] = {**state["snapshots"], item.item_id: pair}
 
-    def validate_final(self, final: SpecialistConclusion, state: Mapping[str, Any]) -> None:
+    def validate_final(self, final: BaseModel, state: Mapping[str, Any]) -> None:
         if not isinstance(final, SpecialistConclusion):
             raise ValueError("Data requires the typed specialist conclusion")
         if state["load_issue"] is not None:
@@ -359,6 +361,8 @@ class _DataInvocation:
         return self._return(final, state, usage)
 
     def _return(self, final: SpecialistConclusion, state: Mapping[str, Any], usage: BudgetUsage) -> SpecialistReturn:
+        if self.pins.role is not AgentRole.DATA_RESEARCH:
+            raise ValueError("The specialist return does not match the assigned role.")
         return build_specialist_return(
             delegation=self.delegation, role=self.pins.role.value, program_id=self.pins.program_id,
             model_profile_id=self.pins.model_profile_id, tool_catalog_id=self.pins.tool_catalog_id,
