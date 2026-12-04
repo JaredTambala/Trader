@@ -17,6 +17,7 @@ import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 import yaml
@@ -546,6 +547,49 @@ def _git(root: Path, *args: str, cwd: Path | None = None) -> str:
         detail = completed.stderr.strip() or completed.stdout.strip()
         raise HarnessError(f"git {' '.join(args)} failed: {detail}")
     return completed.stdout.strip()
+
+
+def install_main_guard(root: Path) -> Path:
+    """Install or verify the reviewed guard in the clone's shared Git hooks.
+
+    Args:
+        root: Checkout or linked worktree to protect.
+
+    Returns:
+        Path of the executable hook shared by this clone's worktrees.
+
+    Raises:
+        HarnessError: Git uses custom hooks, an existing hook differs, or
+            the shared hook cannot be installed.
+    """
+    custom = subprocess.run(["git", "config", "--get", "core.hooksPath"], cwd=root, capture_output=True)
+    if custom.returncode != 1:
+        raise HarnessError("Review core.hooksPath before installing the main guard. No hooks changed.")
+    hooks = (root / _git(root, "rev-parse", "--git-common-dir")).resolve() / "hooks"
+    target = hooks / "prepare-commit-msg"
+    try:
+        content = Path(__file__).with_name(target.name).read_text(encoding="utf-8").encode()
+        if hooks.is_symlink():
+            raise HarnessError(f"Review the shared hooks directory link {hooks}. No hooks changed.")
+        hooks.mkdir(exist_ok=True)
+        if target.is_symlink() or target.exists():
+            if (
+                not target.is_symlink()
+                and target.is_file()
+                and os.access(target, os.X_OK)
+                and target.read_bytes() == content
+            ):
+                return target
+            raise HarnessError(f"Review existing hook {target}. No hooks changed.")
+        with TemporaryDirectory(dir=hooks) as directory:
+            staged = Path(directory) / target.name
+            staged.write_bytes(content)
+            staged.chmod(0o755)
+            # Publish a complete executable without overwriting a concurrent install.
+            os.link(staged, target)
+    except OSError as exc:
+        raise HarnessError(f"Cannot install the main guard at {target}: {exc}") from exc
+    return target
 
 
 def _track(config: HarnessConfig, track_id: str) -> Track:
@@ -1095,6 +1139,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers.add_parser("install-main-guard")
     subparsers.add_parser("validate")
     subparsers.add_parser("current-state")
     subparsers.add_parser("intent")
@@ -1128,6 +1173,9 @@ def main(argv: list[str] | None = None) -> int:
     """Run the development harness CLI."""
     args = _parser().parse_args(argv)
     try:
+        if args.command == "install-main-guard":
+            print(install_main_guard(Path.cwd()))
+            return 0
         config = load_config(args.manifest)
         if args.command == "validate":
             print(f"valid: {len(config.tracks)} tracks")

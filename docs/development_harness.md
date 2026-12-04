@@ -8,6 +8,39 @@ The harness owns local execution state only. Notion remains authoritative for wo
 dependencies, status, and delivery progress. The repository owns this manifest, the evidence contract, executable checks,
 and the implementation documentation.
 
+## Protect main and start isolated work
+
+Keep the primary checkout on `main` so its history shows reviewed outcomes. Each new work item gets a branch
+and a linked worktree before the first edit. A linked worktree has its own files and staging area, while its
+commits are available to the other worktrees in the clone.
+
+**Activate the guard once per clone.** From a checkout containing the reviewed guard, run
+`uv run python tools/development_harness.py install-main-guard`. The command copies
+`tools/prepare-commit-msg` into the shared Git hooks directory and prints the installed path. It works from
+a linked worktree even before the change reaches `main`. Run the command again to check the installed copy.
+If a different hook or custom `core.hooksPath` is present, installation stops. Review the existing setup
+and preserve its checks before changing it. Recheck after a hook update or Git configuration change.
+
+The hook rejects ordinary commits and amendments on `main`, including with `--no-verify`. Staged changes
+remain in place. Fast-forwards and merge commits still work. The hook cannot verify human approval, prevent
+editing files or protect remote branches. Other clones need their own installation. A changed hooks path or
+a direct Git reference update can bypass the guard.
+
+1. Check the Notion item, agreed base and `git worktree list`. Resume an existing item in its recorded
+   worktree. For a new item in the manifest, use the harness [start command](#local-commands).
+   For an unlisted item, use `git worktree add -b` with a unique branch such as
+   `codex/trd-123-description`, a matching path under `.worktrees/` and the agreed base commit.
+2. In that directory, confirm `git rev-parse --show-toplevel`, `git branch --show-current`,
+   `git rev-parse HEAD` and `git status --short`. Leave unrelated work intact. Record the path, branch,
+   base, owner, scope, checks and dependencies in Notion.
+3. Give each parallel writer a separate work item and worktree. Assign disjoint files and a single owner
+   for each shared contract. Run checks against that worktree's source. Give concurrent services distinct
+   ports and each database check its item's disposable database. Verify the database identity before use.
+   If isolation is unavailable, stop the affected check.
+4. Keep commits small enough to review and name the item and outcome. Record the candidate and checks.
+   Prepare any squash or conflict resolution on an integration branch. Recheck the combined revision and
+   obtain the required review before advancing `main`. A push or history rewrite needs separate authority.
+
 ## Capabilities, work items, and merge strategy
 
 The six entries in the initial manifest are capability lanes for product intent and attention. A worktree belongs to a

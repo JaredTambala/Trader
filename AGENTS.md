@@ -91,6 +91,21 @@ raw hidden scratchpad persistence.
 - If Notion is unavailable, do not substitute a repository planning file as the live tracker. Report the access
   problem and keep the work item status unchanged until it can be reconciled.
 
+## Worktrees And Integration
+
+- Reserve `main` for reviewed integrations. Before the first edit on **every new work item**, including
+  documentation, start a linked worktree on its own branch from the agreed base. Resume in that item's worktree.
+  Keep the primary checkout on `main`. Never write, stage, commit or amend task changes there.
+- Follow the [development harness](docs/development_harness.md#protect-main-and-start-isolated-work) to activate
+  the local commit guard and start work. Confirm the path, branch, base commit and `git status --short` before
+  writing. Preserve pending work and stop if ownership is unclear.
+- Give each parallel writer a distinct item, branch, worktree, scope and checks. Use separate disposable
+  databases for database checks. Record the handoff in Notion so another session can resume. Integrate shared
+  contracts first and recheck dependent work against the combined revision.
+- Keep commits focused and identify the work item. Permission to implement or commit does not authorise
+  integration, a push or a history rewrite. Never bypass the guard. Prepare squashes and resolve conflicts
+  off `main`. Record approval, tested source and integration commits before retiring a worktree.
+
 ## Mandatory SDLC Loop
 
 For every task, do this in order:
@@ -101,7 +116,8 @@ For every task, do this in order:
    research-agent/MCP work, confirm the implemented baseline in [docs/product_state.md](docs/product_state.md) and use
    [plans/research_capability_roadmap.md](plans/research_capability_roadmap.md) only as an architecture and migration
    reference.
-3. Inspect the change surface with repo searches and nearby code reads. Prefer `rg` and targeted file reads.
+3. For changes, start or resume the item's isolated worktree as described above. Inspect the change surface
+   with repo searches and nearby code reads. Prefer `rg` and targeted file reads.
 4. Plan narrowly around the package boundary and existing patterns.
 5. Implement the smallest coherent change. For an internal process, contract, schema, import surface, or persisted
    state that is being replaced, use a hard cutover: update callers, tests, documentation, and fixtures together and
@@ -115,10 +131,10 @@ For every task, do this in order:
    surface changes, extend the tutorial when the normal user journey changes, and update architecture when boundaries,
    dependencies, state, persistence, or control flow change. If none applies, state why in the final response.
 9. Run the owning package's documentation and example checks before completion.
-10. Reconcile the Notion work item with the delivered evidence and mark it `Done` only when its acceptance criteria are
-    satisfied.
-11. Review `git status --short` before staging. Stage only intended files.
-12. Commit only when the user asks for a commit, or when an agreed workflow explicitly requires one.
+10. Review the worktree branch and `git status --short` before staging. Stage only intended files.
+11. Commit on the work-item branch only when the user asks for a commit or an agreed workflow requires one.
+12. Reconcile the Notion work item with the evidence. Mark delivery `Done` only after acceptance and verified
+    integration. If review is pending, record the candidate commit, checks and next decision.
 
 ## Python Code Quality
 
@@ -230,3 +246,4 @@ Confirm and report:
 - Tests/checks were run with exact commands and results.
 - `git status --short` was reviewed.
 - Remaining untracked or modified files are identified.
+- The worktree, branch, commit and integration or pending review decision are identified for repository changes.

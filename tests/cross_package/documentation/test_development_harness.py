@@ -4,13 +4,14 @@ Subject: Cross-track development manifest validation and human-facing reporting.
 Level: In-process contract with a temporary Git worktree integration check.
 Collaborators: Real YAML parser, harness module, and Git executable; no Notion or external model.
 Guarantees: Track outcomes, dependencies, checks, worktree creation, local evidence state, and review decisions remain explicit.
-Non-goals: Merging branches, changing Notion, product runtime behavior, or proving any track's domain capability.
+Non-goals: Integrating Trader changes, changing Notion, product runtime behavior, or proving any track's domain capability.
 """
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
@@ -30,6 +31,76 @@ SPEC.loader.exec_module(harness)
 
 def _git(path: Path, *args: str) -> None:
     subprocess.run(["git", *args], cwd=path, check=True, capture_output=True, text=True)
+
+
+@pytest.fixture
+def guard_repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Keep all integration and rejection checks inside a disposable Git repository."""
+    for name in list(os.environ):
+        if name.startswith("GIT_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    repository = tmp_path / "repository"
+    repository.mkdir()
+    _git(repository, "init", "-b", "main")
+    _git(repository, "config", "user.name", "Test")
+    _git(repository, "config", "user.email", "test@example.com")
+    _git(repository, "commit", "--allow-empty", "-m", "seed")
+    return repository
+
+
+def test_guard_installed_from_linked_worktree_protects_main(guard_repository: Path) -> None:
+    """A linked writer can commit while a rejected main commit preserves the staged work."""
+    repository = guard_repository
+    writer = repository.parent / "item"
+    _git(repository, "worktree", "add", "-b", "item", str(writer))
+    subprocess.run(
+        [sys.executable, str(MODULE_PATH), "install-main-guard"], cwd=writer, check=True,
+    )
+    hook = harness.install_main_guard(repository)
+    assert hook == repository / ".git" / "hooks" / "prepare-commit-msg"
+    _git(writer, "commit", "--allow-empty", "-m", "work item")
+    (repository / "change").write_text("pending", encoding="utf-8")
+    _git(repository, "add", "change")
+    for option in ([], ["--no-verify"], ["--amend"]):
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            _git(repository, "commit", *option, "-m", "direct")
+        assert "linked worktree" in error.value.stderr
+    assert subprocess.check_output(["git", "status", "--short"], cwd=repository) == b"A  change\n"
+
+
+def test_guard_accepts_merges_and_refuses_direct_squash(guard_repository: Path) -> None:
+    """Fast-forwards and real merge commits work while a squash must be prepared off main."""
+    repository = guard_repository
+    writer = repository.parent / "item"
+    harness.install_main_guard(repository)
+    _git(repository, "worktree", "add", "-b", "item", str(writer))
+    _git(writer, "commit", "--allow-empty", "-m", "first")
+    _git(repository, "merge", "--ff-only", "item")
+    _git(writer, "commit", "--allow-empty", "-m", "second")
+    _git(repository, "merge", "--no-ff", "--no-edit", "item")
+    _git(writer, "commit", "--allow-empty", "-m", "third")
+    _git(repository, "merge", "--no-ff", "--no-commit", "item")
+    _git(repository, "commit", "-m", "finish merge")
+    _git(writer, "commit", "--allow-empty", "-m", "fourth")
+    _git(repository, "merge", "--squash", "item")
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        _git(repository, "commit", "--allow-empty", "-m", "direct squash")
+    assert "linked worktree" in error.value.stderr
+
+
+def test_guard_respects_existing_hooks(guard_repository: Path) -> None:
+    """Installation preserves a different hook and refuses to redirect configured hooks."""
+    hook = guard_repository / ".git" / "hooks" / "prepare-commit-msg"
+    hook.write_bytes(b"original")
+    with pytest.raises(harness.HarnessError, match="existing hook"):
+        harness.install_main_guard(guard_repository)
+    assert hook.read_bytes() == b"original"
+    _git(guard_repository, "config", "core.hooksPath", "custom")
+    with pytest.raises(harness.HarnessError, match="core.hooksPath"):
+        harness.install_main_guard(guard_repository)
+    assert not (guard_repository / "custom").exists()
 
 
 MINIMAL_INTENT = """product_intent:

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Trader local integration guard. Install through tools/development_harness.py.
+set -eu
+branch=$(git symbolic-ref --quiet HEAD) || {
+    # Detached HEAD during a rebase has no branch to protect.
+    test "$?" = 1 && exit 0
+    exit 1
+}
+[ "$branch" = refs/heads/main ] || exit 0
+
+# An automatic merge invokes the hook before MERGE_HEAD exists.
+if [ "${2-}" = merge ] && [ "${1##*/}" = MERGE_MSG ]; then
+    exit 0
+fi
+merge_head=$(git rev-parse --git-path MERGE_HEAD)
+[ ! -s "$merge_head" ] || exit 0
+
+echo "Trader reserves main for reviewed integrations. Commit in the work item's linked worktree. See docs/development_harness.md." >&2
+exit 1
