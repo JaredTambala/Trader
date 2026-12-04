@@ -12,16 +12,16 @@ test("a reviewer sees the real synthetic context and database compatibility", as
     if (["/api/context", "/health/live", "/health/ready"].includes(new URL(response.url()).pathname)) apiResponses.push(response.status());
   });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Connection" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Connection" })).toBeVisible();
   await expect(page.getByText("Synthetic demo", { exact: true })).toBeVisible();
   await expect(page.getByText("Compatible", { exact: true })).toBeVisible();
   await expect(page.getByText("Not applicable", { exact: true })).toBeVisible();
   expect(apiResponses).toEqual([200, 200, 200]);
-  const refresh = page.getByRole("button", { name: /Refresh/ });
-  for (let index = 0; index < 10 && !(await refresh.evaluate((element) => document.activeElement === element)); index += 1) await page.keyboard.press("Tab");
+  const refresh = page.getByRole("button", { name: "Refresh", exact: true });
+  for (let index = 0; index < 30 && !(await refresh.evaluate((element) => document.activeElement === element)); index += 1) await page.keyboard.press("Tab");
   await expect(refresh).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: /Refresh/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Refresh", exact: true })).toBeEnabled();
   await page.screenshot({ path: "test-results/connection-desktop.png", fullPage: true });
 });
 
@@ -30,7 +30,13 @@ test("the same real journey works on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByText("Compatible", { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const layout = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    overflow: Array.from(document.querySelectorAll("*"))
+      .filter(el => el.getBoundingClientRect().right > innerWidth)
+      .map(el => el.className + " " + el.tagName),
+  }));
+  expect(layout.width, layout.overflow.join(", ")).toBeLessThanOrEqual(390);
   await page.screenshot({ path: "test-results/connection-mobile.png", fullPage: true });
 });
 
@@ -39,7 +45,7 @@ test("real schema or database failure retains context and explains the problem",
   test.skip(scenario !== "schema" && scenario !== "database");
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Retry/ })).toBeEnabled({ timeout: 15_000 });
-  await expect(page.getByRole("heading", { name: "Connection" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Connection" })).toBeVisible();
   await expect(page.getByText("Available", { exact: true })).toBeVisible();
   await expect(page.getByText("Unavailable", { exact: true })).toBeVisible();
   await expect(page.getByText(scenario === "schema" ? /missing its Console schema metadata/ : /cannot reach the database/)).toBeVisible();

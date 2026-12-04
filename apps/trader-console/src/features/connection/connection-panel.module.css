@@ -6,7 +6,7 @@
 .local, .eyebrow { font-size: 11px; letter-spacing: .14em; color: var(--muted); font-weight: 600; }
 .headerLinks { display: flex; align-items: center; gap: 20px; font-size: 13px; }
 .headerLinks a { color: var(--accent); text-decoration: none; }
-.main { width: min(920px, calc(100% - 48px)); margin: 60px auto 48px; flex: 1; }
+.main { overflow-wrap: anywhere; width: min(920px, calc(100% - 48px)); margin: 60px auto 48px; flex: 1; }
 .heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 34px; }
 .eyebrow { margin: 0 0 10px; }
 .heading h1 { font-size: clamp(30px, 4vw, 38px); font-weight: 550; letter-spacing: -.035em; margin: 0; }
