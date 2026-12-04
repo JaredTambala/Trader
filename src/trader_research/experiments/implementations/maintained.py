@@ -95,8 +95,12 @@ def verify_maintained_implementation(implementation: ImplementationVersion) -> N
     if implementation.authoring_origin != "maintained" and "maintained_source_manifest" not in implementation.metadata:
         return
     kind = implementation.implementation_kind
-    if kind not in {"strategy", "risk_manager"}:
+    profile = str(implementation.metadata.get("profile_id") or "")
+    if kind == "strategy":
+        expected = maintained_implementation("strategy", profile)
+    elif kind == "risk_manager":
+        expected = maintained_implementation("risk_manager", profile)
+    else:
         raise ValueError("Maintained implementation kind is unsupported")
-    expected = maintained_implementation(kind, str(implementation.metadata.get("profile_id") or ""))
     if implementation.to_dict() != expected.to_dict():
         raise ValueError("Maintained implementation differs from current server-owned source; refresh and explicitly readmit")

@@ -25,19 +25,23 @@ def json_default(value: object) -> object:
 
 def component_input(kind: str, payload: object) -> SessionCloseInput | tuple[ScoreSnapshot, ...] | AllocationInput:
     """Parse complete pure inputs without strategy/account context or executable objects."""
-    if kind == "signal":
-        return SessionCloseInput.from_dict(payload)
-    if kind == "allocation":
-        return AllocationInput.from_dict(payload)
     if kind == "composite":
         if not isinstance(payload, list) or not 2 <= len(payload) <= 32:
             raise ValueError("composite input requires two to 32 ordered complete score snapshots")
         return tuple(ScoreSnapshot.from_dict(item) for item in payload)
+    if not isinstance(payload, Mapping):
+        raise ValueError("signal and allocation inputs require a complete object")
+    if kind == "signal":
+        return SessionCloseInput.from_dict(payload)
+    if kind == "allocation":
+        return AllocationInput.from_dict(payload)
     raise ValueError("unknown pure component kind")
 
 
 def component_output(kind: str, payload: object) -> ScoreSnapshot | AllocationResult:
     """Revalidate the entire returned vector/book rather than a scalar projection."""
+    if not isinstance(payload, Mapping):
+        raise ValueError("component output requires a complete object")
     if kind in {"signal", "composite"}:
         return ScoreSnapshot.from_dict(payload)
     if kind == "allocation":

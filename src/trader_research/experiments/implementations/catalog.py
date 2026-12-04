@@ -311,6 +311,8 @@ def compare_implementation(
     implementation = dict(resolved.data["implementation"])
     if request.component_pins is not None:
         return _compare_component(request, implementation, resolved.artifacts, component_authority)
+    if request.build_contract is None:
+        raise ValueError("comparison requires a build contract or component pins")
     fields = _comparison_fields(request.build_contract, implementation)
     has_difference = any(field["status"] == "different" for field in fields)
     has_unknown = any(field["status"] == "unknown" for field in fields)
@@ -462,6 +464,8 @@ def _compare_component(
     """Compare canonical meaning pins without reinterpreting semantic parameters."""
     try:
         pins = request.component_pins
+        if pins is None:
+            raise ValueError("component comparison requires exact component pins")
         if authority is None:
             raise ValueError("component comparison requires a trusted owner/scope")
         brief = authority.evidence.get_brief(pins.definition_ref, pins.formal_report_ref)

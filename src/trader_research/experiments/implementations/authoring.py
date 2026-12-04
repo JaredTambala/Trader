@@ -221,6 +221,12 @@ def submit_python_revision(
             from .component_authoring import submit_component_revision
             if behavior_cases is not None or fixture_parameters is not None or parameter_schema is not None:
                 raise ValueError("component authoring uses its exact retained definition and independent case set")
+            if (definition_ref is None or formal_report_ref is None or working_id is None
+                    or expected_revision is None or operation_key is None
+                    or authorization_receipt_id is None or timeout_seconds is None):
+                raise ValueError("component authoring requires exact evidence, authorization and a bounded attempt")
+            if isinstance(previous_implementation_ref, str):
+                raise ValueError("component predecessor must be an exact artifact reference")
             return submit_component_revision(
                 name=name, version=version, implementation_kind=implementation_kind, bundle=bundle,
                 factory_name=factory_name, artifact_store=artifact_store, authority=component_authority,
@@ -238,6 +244,8 @@ def submit_python_revision(
             raise ValueError("strategy/risk authoring requires representative BehaviorCase values")
         normalize_behavior_cases(behavior_cases, implementation_kind)
         metadata = {}
+        if previous_implementation_ref is not None and not isinstance(previous_implementation_ref, str):
+            raise ValueError("strategy or risk predecessor must be an implementation ID or URI")
         if previous_implementation_ref:
             previous = ImplementationVersion.from_dict(
                 load_artifact_ref(

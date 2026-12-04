@@ -1,6 +1,6 @@
 """Host proxies for closed strategy, risk and pure component worker contracts."""
 
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence, TypeVar
 
 from trader.risk import RiskContext, RiskManager
 from trader.risk.history import HistoryRequirement
@@ -14,6 +14,9 @@ from .process import ManagedProcess
 from .window_transport import WindowEncoder
 
 
+_Result = TypeVar("_Result", ScoreSnapshot, AllocationResult)
+
+
 class _ManagedComponent:
     """Shared lifecycle only; each concrete proxy exposes its declared core port."""
 
@@ -23,9 +26,12 @@ class _ManagedComponent:
             worker.close()
             raise ValueError("managed component descriptor differs from its exact implementation")
 
-    def _invoke(self, payload: object) -> ScoreSnapshot | AllocationResult:
+    def _invoke(self, payload: object, expected: type[_Result]) -> _Result:
         component_input(self._kind, payload)
-        return component_output(self._kind, self._worker.request({"operation": "component", "input": payload}))
+        result = component_output(self._kind, self._worker.request({"operation": "component", "input": payload}))
+        if not isinstance(result, expected):
+            raise ValueError(f"managed {self._kind} did not return {expected.__name__}")
+        return result
 
     def cancel(self) -> None:
         """Interrupt a component attempt without calling arbitrary user hooks."""
@@ -53,7 +59,7 @@ class ManagedSessionSignal(_ManagedComponent):
         """Send only typed session levels and validate the complete returned score."""
         if not isinstance(inputs, SessionCloseInput):
             raise ValueError("managed session signal requires SessionCloseInput")
-        return self._invoke(inputs.to_dict())
+        return self._invoke(inputs.to_dict(), ScoreSnapshot)
 
 
 class ManagedCompositeSignal(_ManagedComponent):
@@ -63,7 +69,7 @@ class ManagedCompositeSignal(_ManagedComponent):
         """Evaluate exactly the supplied children without loading or replacing any child."""
         if not isinstance(inputs, tuple) or any(not isinstance(item, ScoreSnapshot) for item in inputs):
             raise ValueError("managed composite requires a tuple of ScoreSnapshot values")
-        return self._invoke([item.to_dict() for item in inputs])
+        return self._invoke([item.to_dict() for item in inputs], ScoreSnapshot)
 
 
 class ManagedAllocationPolicy(_ManagedComponent):
@@ -73,7 +79,7 @@ class ManagedAllocationPolicy(_ManagedComponent):
         """Evaluate only the explicit score/constraint input and revalidate conservation."""
         if not isinstance(inputs, AllocationInput):
             raise ValueError("managed allocation requires AllocationInput")
-        return self._invoke(inputs.to_dict())
+        return self._invoke(inputs.to_dict(), AllocationResult)
 
 
 class ManagedStrategyWorker(Strategy):
@@ -170,7 +176,7 @@ class ManagedRiskManager(RiskManager):
         self._worker.close()
 
 
-def start_strategy(implementation, arguments: Mapping[str, Any]):
+def start_strategy(implementation, arguments: Mapping[str, Any]) -> StrategyHost:
     """Construct the existing research host adapter around an isolated callback."""
     worker = ManagedProcess(implementation.to_dict(), arguments)
     return StrategyHost(ManagedStrategyWorker(worker), symbols=arguments["symbols"],

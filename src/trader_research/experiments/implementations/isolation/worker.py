@@ -50,7 +50,7 @@ def _initialize(request):
             raise ValueError(f"Managed component factory must implement {contract}")
         # Runtime protocols check names only. Require the real caller's positional
         # argument here, then check the returned value on every invocation.
-        method = instance.allocate if implementation.implementation_kind == "allocation" else instance.evaluate
+        method = getattr(instance, "allocate" if implementation.implementation_kind == "allocation" else "evaluate")
         inspect.signature(method).bind(object())
         return instance, {"implementation_version_id": implementation.implementation_version_id,
                           "implementation_kind": implementation.implementation_kind}
@@ -86,6 +86,8 @@ def main() -> None:
                     component_kind = value.get("implementation_kind")
                     if request["implementation"]["entrypoint"]["runtime_contract"] == NUMERICAL:
                         named_observations = dict(request["arguments"]["parameters"]["observations"])
+                elif instance is None:
+                    raise ValueError("Worker must be initialized before evaluation")
                 elif request["operation"] == "component" and component_kind == "signal" and named_observations is not None:
                     observations = named_inputs(request["input"], named_observations)
                     value = named_output(instance.evaluate(observations))

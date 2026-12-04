@@ -104,7 +104,7 @@ def register_implementation(
         )
         if implementation_kind in PURE_COMPONENT_KINDS:
             from .component_authoring import validate_component_attempt
-            if component_attempt is None:
+            if component_authority is None or component_attempt is None:
                 raise ValueError("component registration requires a fresh human-authorized attempt")
             validate_component_attempt(implementation, artifact_store, authority=component_authority, attempt=component_attempt)
             record = _save_component_artifact(artifact_store, implementation, artifact_type=IMPLEMENTATION_VERSION,
@@ -174,12 +174,13 @@ def validate_implementation(
         if component:
             from .component_authoring import validate_component_attempt
             from .component_checks import check_component_cases, validate_component_cases
-            if component_attempt is None or component_deadline is None:
+            if component_authority is None or component_attempt is None or component_deadline is None:
                 raise ValueError("component validation requires a fresh reservation and aggregate deadline")
             if fixture_parameters is not None or behavior_cases is not None:
                 raise ValueError("component configuration and oracle cannot be overridden by caller fixtures")
             definition, manifest, _ = validate_component_attempt(
                 resolved, artifact_store, authority=component_authority, attempt=component_attempt)
+            component_actor = component_authority.actor
             parameters = definition.to_dict()["parameters"]
             validate_component_cases(manifest, expected_kind)
             blockers = []
@@ -234,7 +235,7 @@ def validate_implementation(
         if component:
             record = _save_component_artifact(artifact_store, resolved, artifact_type=IMPLEMENTATION_VALIDATION_REPORT,
                                                artifact_id=validation_id, payload=report, command=command,
-                                               status=status, actor=component_authority.actor)
+                                               status=status, actor=component_actor)
         else:
             record = artifact_store.save_artifact(
                 domain_owner=DOMAIN_OWNER_BY_ARTIFACT_TYPE[IMPLEMENTATION_VALIDATION_REPORT],
@@ -395,6 +396,8 @@ def load_passed_implementation(
         raise ValueError("implementation source hash does not match validation report")
     if expected_kind in PURE_COMPONENT_KINDS:
         from .component_authoring import validate_component_attempt
+        if component_authority is None:
+            raise ValueError("component authoring requires its trusted scoped decision service and artifact store")
         _, _, reservation = validate_component_attempt(implementation, artifact_store, authority=component_authority)
         if reservation.status != "completed" or reservation.implementation_ref is None or reservation.report_ref is None:
             raise ValueError("component admission requires a completed exact reserved attempt")

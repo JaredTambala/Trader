@@ -51,7 +51,7 @@ def normalize_component_binding(value: object) -> dict[str, Any]:
     digests = {"configuration_digest", "validator_sha256"}
     if not isinstance(value, Mapping) or set(value) != set(references) | texts | digests:
         raise ValueError("component binding fields differ from the current closed contract")
-    result = {name: exact_component_reference(value[name], kind).to_dict() for name, kind in references.items()}
+    result: dict[str, object] = {name: exact_component_reference(value[name], kind).to_dict() for name, kind in references.items()}
     for name in texts:
         item = value[name]
         if not isinstance(item, str) or not item.strip() or len(item) > 2048:

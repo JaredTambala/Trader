@@ -291,7 +291,7 @@ def instantiate_strategy(
     parameters: Mapping[str, Any],
     sizing: Mapping[str, Any] | None = None,
     prediction_bindings: Sequence[object] | None = None,
-) -> Strategy:
+) -> StrategyHost:
     """Instantiate a validated strategy from declared runtime inputs.
 
     The implementation is loaded in memory, its factory receives only supported
