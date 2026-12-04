@@ -223,7 +223,7 @@ class ManagedProcess:
             self._process = self._namespace.launch(command, self._remaining_budget(10))
         except (OSError, ValueError, IsolationUnavailable) as exc:
             snapshot.cleanup()
-            raise IsolationUnavailable(f"Cannot supervise linux_bwrap worker: {exc}") from exc
+            raise IsolationUnavailable(f"Managed worker initialization failed: {exc}") from exc
         assert self._process.stdin is not None and self._process.stdout is not None and self._process.stderr is not None
         self._input, self._output, self._stderr = self._process.stdin, self._process.stdout, self._process.stderr
         self._finalizer = weakref.finalize(self, _cleanup, self._process, snapshot, self._namespace)
