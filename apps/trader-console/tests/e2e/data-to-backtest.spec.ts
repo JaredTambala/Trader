@@ -25,14 +25,14 @@ const savedScope = {
   scope_id: "console-local",
   revision: 1,
   fingerprint: scopeFingerprint,
-  name: "Qualified BTC scope",
-  asset_class: "crypto",
-  symbols: ["BTC/USD"],
+  name: "Qualified stock scope",
+  asset_class: "stock",
+  symbols: ["QTEST"],
   universe: null,
   timeframe: "1Min",
   interval: "1Min",
-  start: "2026-06-21T00:00:00Z",
-  end: "2026-06-21T00:30:00Z",
+  start: "2026-06-22T14:00:00Z",
+  end: "2026-06-22T14:30:00Z",
   source_policy: { provider: "fixture", source: "fixture", allow_fallback: false },
   research_role: "backtest_authoring",
   manifest_artifact_id: manifestId,
@@ -41,8 +41,8 @@ const savedScope = {
   evidence_reason: null,
   created_by: "console-operator",
   idempotency_key: "scope-key-1",
-  created_at: "2026-06-21T00:00:00Z",
-  updated_at: "2026-06-21T00:00:00Z",
+  created_at: "2026-06-22T14:00:00Z",
+  updated_at: "2026-06-22T14:00:00Z",
 };
 
 const qualificationResponse = {
@@ -54,7 +54,7 @@ const qualificationResponse = {
   saved_scope: { ...savedScope, qualification_id: qualificationId },
   handoff: null,
   manifest: evidenceArtifact(manifestId),
-  quality: { total_bars: 31, symbols_detail: [{ symbol: "BTC/USD", bar_count: 31, expected_bar_count: 31, missing_bar_count: 0, missing_gap_count: 0, zero_activity_bars: 0, action: "usable" }] },
+  quality: { total_bars: 31, symbols_detail: [{ symbol: "QTEST", bar_count: 31, expected_bar_count: 31, missing_bar_count: 0, missing_gap_count: 0, zero_activity_bars: 0, action: "usable" }] },
   equity_quality: null,
   policy: null,
   warnings: [],
@@ -79,8 +79,8 @@ const qualificationJob = {
 const scopeHandoff = {
   saved_scope_id: scopeId,
   fingerprint: scopeFingerprint,
-  asset_class: "crypto",
-  symbols: ["BTC/USD"],
+  asset_class: "stock",
+  symbols: ["QTEST"],
   universe: null,
   timeframe: "1Min",
   interval: "1Min",
@@ -144,7 +144,7 @@ const catalogue = {
     name: "Bollinger Band re-entry",
     description: "Maintained strategy.",
     parameters: [{ name: "period", type: "integer", default: 20, required: false, minimum: 2, maximum: 500, description: "Window." }],
-    supported_asset_classes: ["crypto"],
+    supported_asset_classes: ["stock"],
     supported_timeframes: ["1Min"],
     lookback_bars: 21,
     evidence_requirements: ["signals"],
@@ -158,7 +158,7 @@ const catalogue = {
     name: "Maximum orders",
     description: "Blocks after a limit.",
     parameters: [{ name: "limit", type: "integer", default: 100, required: false, minimum: 0, maximum: 1000, description: "Order limit." }],
-    supported_asset_classes: ["crypto"],
+    supported_asset_classes: ["stock"],
     supported_timeframes: ["1Min"],
     lookback_bars: 0,
     evidence_requirements: ["risk_decisions"],
@@ -179,7 +179,7 @@ const normalizedDefinition = {
   risk_catalogue_version: "standard-1",
   risk_parameters: { limit: 100 },
   risk_implementation_lineage: riskLineage,
-  asset_class: "crypto",
+  asset_class: "stock",
   timeframe: "1Min",
   display_name: "Local backtest",
   initial_cash: 100000,
@@ -197,8 +197,8 @@ const definition = {
   revision: 1,
   fingerprint: "d".repeat(64),
   definition: normalizedDefinition,
-  created_at: "2026-06-21T00:00:00Z",
-  updated_at: "2026-06-21T00:00:00Z",
+  created_at: "2026-06-22T14:00:00Z",
+  updated_at: "2026-06-22T14:00:00Z",
 };
 
 const queuedExecution = {
@@ -214,12 +214,12 @@ const queuedExecution = {
   run_id: "run-1",
   processed_cycles: 31,
   total_cycles: 31,
-  last_decision_at: "2026-06-21T00:31:00Z",
-  heartbeat_at: "2026-06-21T00:31:00Z",
+  last_decision_at: "2026-06-22T14:31:00Z",
+  heartbeat_at: "2026-06-22T14:31:00Z",
   lease_expires_at: null,
-  created_at: "2026-06-21T00:30:00Z",
-  started_at: "2026-06-21T00:30:01Z",
-  finished_at: "2026-06-21T00:31:00Z",
+  created_at: "2026-06-22T14:30:00Z",
+  started_at: "2026-06-22T14:30:01Z",
+  finished_at: "2026-06-22T14:31:00Z",
   warning_summary: [],
   terminal_error_code: null,
   terminal_error_message: null,
@@ -232,8 +232,8 @@ function evidenceArtifact(artifactId: string) {
     status: "complete",
     schema_version: "1",
     source_hash: `${artifactId}-hash`,
-    created_at: "2026-06-21T00:00:00Z",
-    updated_at: "2026-06-21T00:00:00Z",
+    created_at: "2026-06-22T14:00:00Z",
+    updated_at: "2026-06-22T14:00:00Z",
     payload: {},
   };
 }
@@ -246,8 +246,8 @@ function reviewDetail() {
       run_id: "run-1",
       status: "completed",
       mode: "backtest",
-      created_at: "2026-06-21T00:30:00Z",
-      finished_at: "2026-06-21T00:31:00Z",
+      created_at: "2026-06-22T14:30:00Z",
+      finished_at: "2026-06-22T14:31:00Z",
       strategy_id: "bollinger_band",
       strategy_name: "Bollinger Band re-entry",
       strategy_version: "standard-1",
@@ -314,10 +314,10 @@ async function installJourneyRoutes(page: Page, options: { stale?: boolean } = {
   const currentScope = options.stale ? { ...savedScope, evidence_status: "stale", evidence_reason: "The qualified evidence has expired." } : savedScope;
 
   await page.route("**/health/workflows", (route) => route.fulfill({ json: ["data_qualification", "data_qualification_jobs", "saved_scopes", "strategy_admission", "experiments", "definitions", "executions"].map((key) => ({ key, label: key, status: "available", detail: "Fixture storage is available." })).concat([{ key: "backtest_worker", label: "Backtest worker activity", status: "available", detail: "Fixture worker is active." }]) }));
-  await page.route("**/api/market-data/datasets**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ asset_class: "crypto", symbol: "BTC/USD", timeframe: "1Min", source: "fixture", first_ts: savedScope.start, last_ts: savedScope.end, bar_count: 31 }], page: { limit: 500, offset: 0, total: 1, has_more: false }, discovery: { provider: "fixture", catalogue_completeness: "complete", catalogue_freshness: "fresh", can_discover: true, can_load: true, load_capability: "load_capable", reason: "Fixture provider receipt." } }) }));
-  await page.route("**/api/market-data/bars**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ symbol: "BTC/USD", timeframe: "1Min", ts: savedScope.start, open: 100, high: 101, low: 99, close: 100.5, volume: 10, source: "fixture" }], page: { limit: 50000, offset: 0, total: 31, has_more: false } }) }));
-  await page.route("**/api/market-data/evidence**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ scope: { asset_class: "crypto", symbols: savedScope.symbols, timeframe: "1Min", interval: "1Min", bar_type: "trade_bar", start: savedScope.start, end: savedScope.end, provider: "fixture", source_policy: "fixture" }, state: options.stale ? "stale" : "complete", evidence_reason: options.stale ? "The qualified evidence has expired." : "Manifest and quality evidence match the exact requested scope.", provider: "fixture", source_policy: "fixture", coverage: { total_rows: 31, total_bars: 31 }, findings: [], warnings: [], provenance: [`research://fixture/${manifestId}`, `research://fixture/${qualityId}`], manifest: evidenceArtifact(manifestId), quality: evidenceArtifact(qualityId) }) }));
-  await page.route("**/api/market-data/snapshots**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], page: { limit: 20, offset: 0, total: 0, has_more: false } }) }));
+  await page.route("**/api/market-data/datasets**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ asset_class: "stock", symbol: "QTEST", timeframe: "1Min", source: "fixture", first_ts: savedScope.start, last_ts: savedScope.end, bar_count: 31 }], page: { limit: 500, offset: 0, total: 1, has_more: false }, discovery: { provider: "fixture", catalogue_completeness: "complete", catalogue_freshness: "fresh", can_discover: true, can_load: true, load_capability: "load_capable", reason: "Fixture provider receipt." } }) }));
+  await page.route("**/api/market-data/bars**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ symbol: "QTEST", timeframe: "1Min", ts: savedScope.start, open: 100, high: 101, low: 99, close: 100.5, volume: 10, source: "fixture" }], page: { limit: 50000, offset: 0, total: 31, has_more: false } }) }));
+  await page.route("**/api/market-data/evidence**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ scope: { asset_class: "stock", symbols: savedScope.symbols, timeframe: "1Min", interval: "1Min", bar_type: "trade_bar", start: savedScope.start, end: savedScope.end, provider: "fixture", source_policy: "fixture" }, state: options.stale ? "stale" : "complete", evidence_reason: options.stale ? "The qualified evidence has expired." : "Manifest and quality evidence match the exact requested scope.", provider: "fixture", source_policy: "fixture", coverage: { total_rows: 31, total_bars: 31 }, findings: [], warnings: [], provenance: [`research://fixture/${manifestId}`, `research://fixture/${qualityId}`], manifest: evidenceArtifact(manifestId), quality: evidenceArtifact(qualityId) }) }));
+  await page.route("**/api/market-data/snapshots**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], limit: 20, offset: 0, total: 0 }) }));
   await page.route("**/api/market-data/qualifications", (route) => {
     if (route.request().method() === "POST") { requests.scope = qualificationResponse.saved_scope; return route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify(qualificationJob) }); }
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [qualificationJob], total: 1, page: { limit: 20, offset: 0, total: 1, has_more: false } }) });
@@ -345,7 +345,7 @@ async function installJourneyRoutes(page: Page, options: { stale?: boolean } = {
     requests.preflight = route.request().postDataJSON() as Record<string, unknown>;
     const response = options.stale
       ? { valid: false, catalogue_version: "standard-1", definition_fingerprint: null, normalized_definition: null, coverage: [], issues: [{ severity: "error", code: "data_scope_stale", path: "data_scope.evidence_status", message: "The saved data scope evidence is stale; revalidate it before authoring." }] }
-      : { valid: true, catalogue_version: "standard-1", definition_fingerprint: definition.fingerprint, normalized_definition: normalizedDefinition, coverage: [{ symbol: "BTC/USD", asset_class: "crypto", timeframe: "1Min", first_ts: savedScope.start, last_ts: savedScope.end, bar_count: 31, required_start: "2026-06-20T23:39:00Z", requested_end: savedScope.end, warmup_bars: 21, available: true, warmup_satisfied: true }], issues: [] };
+      : { valid: true, catalogue_version: "standard-1", definition_fingerprint: definition.fingerprint, normalized_definition: normalizedDefinition, coverage: [{ symbol: "QTEST", asset_class: "stock", timeframe: "1Min", first_ts: savedScope.start, last_ts: savedScope.end, bar_count: 31, required_start: "2026-06-20T23:39:00Z", requested_end: savedScope.end, warmup_bars: 21, available: true, warmup_satisfied: true }], issues: [] };
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(response) });
   });
   await page.route("**/api/backtests/definitions", (route) => {
@@ -384,8 +384,11 @@ test("qualifies the data selection, exact handoff, execution, and review journey
   await page.goto(`/backtests/new?saved_scope_id=${scopeId}&experiment_id=standalone_backtests`);
   await expect(page.getByRole("heading", { name: "Define and run a local backtest" })).toBeVisible();
   await expect(page.getByLabel("Symbols")).toHaveAttribute("readonly", "");
-  await expect(page.getByLabel("Asset class")).toBeDisabled();
+  await expect(page.getByLabel("Timeframe")).toBeDisabled();
+  await expect(page.getByLabel("Asset class")).toHaveCount(0);
   const scopeStatus = page.getByRole("region", { name: "Replay scope" }).getByRole("status");
+  await expect(scopeStatus).toContainText("stock · QTEST · 1Min");
+  await scopeStatus.getByText("Inspect exact identity", { exact: true }).click();
   await expect(scopeStatus).toContainText(manifestId);
   await expect(scopeStatus).toContainText(qualityId);
   await page.getByRole("button", { name: "Validate and admit strategy" }).click();

@@ -74,9 +74,14 @@ test("the data workspace compares saved alternatives with explicit evidence", as
   }));
 
   await page.goto("/data");
-  await expect(page.getByRole("heading", { name: "Compare saved data scopes" })).toBeVisible();
-  await expect(page.getByRole("checkbox")).toHaveCount(2);
-  await page.getByRole("button", { name: "Compare selected scopes" }).click();
+  await page.getByRole("button", { name: "Saved datasets" }).click();
+  await page.getByText("Compare saved datasets", { exact: true }).click();
+  const choices = page.getByRole("group", { name: "Saved scopes to compare" });
+  await expect(choices.getByRole("checkbox")).toHaveCount(2);
+  for (const name of [/alpaca exact scope/, /polygon exact scope/]) {
+    await choices.getByRole("checkbox", { name }).check();
+  }
+  await page.getByRole("button", { name: "Compare selected datasets" }).click();
   await expect(page.getByText("Comparison state: ready")).toBeVisible();
   await expect(page.getByText("Comparable alternatives")).toBeVisible();
   await expect(page.getByRole("heading", { name: "alpaca exact scope" })).toBeVisible();
