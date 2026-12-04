@@ -12,13 +12,18 @@ test("the real worker result is reviewable and records a human decision", async 
   await page.goto(`/backtests?experiment_id=standalone_backtests&run_id=${encodeURIComponent(runId ?? "")}`);
   await expect(page.getByRole("heading", { name: "Understand one run" })).toBeVisible();
   await expect(page.getByText("Completed", { exact: true })).toBeVisible();
-  await expect(page.getByText(runId ?? "", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Scope fingerprint", { exact: true })).toBeVisible();
+  const selection = page.getByRole("region", { name: "Experiment and run" });
+  await selection.getByText("Inspect exact identity", { exact: true }).click();
+  await expect(selection.getByText(runId!, { exact: true })).toBeVisible();
+  await expect(selection.getByText("Scope fingerprint", { exact: true })).toBeVisible();
   await expect(page.getByText("full_fill", { exact: true })).toBeVisible();
   await expect(page.getByText("Executed trades", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Claims and limitations" })).toBeVisible();
-  await expect(page.getByText("complete", { exact: true })).toBeVisible();
-  await expect(page.getByText("evaluation_report:qualification-evaluation:r1", { exact: true })).toBeVisible();
+  const evaluation = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Evaluation", exact: true }) });
+  await expect(evaluation.getByText("complete", { exact: true })).toBeVisible();
+  await evaluation.getByText("Inspect exact identity", { exact: true }).click();
+  await expect(evaluation.getByText("qualification-evaluation", { exact: true })).toBeVisible();
+  await expect(evaluation.getByText("r1", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Choose what happens next" })).toBeVisible();
 
   await expect(page.getByText("Verified persisted evidence", { exact: true })).toBeVisible();
