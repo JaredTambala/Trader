@@ -671,6 +671,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/components/{definition_id}/sources/{citation_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Component Document
+         * @description Open a whole authorised textbook for local reading, without caching or executing its contents.
+         */
+        get: operations["component_document_api_library_components__definition_id__sources__citation_id__document_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market-data/bars": {
         parameters: {
             query?: never;
@@ -2704,6 +2724,21 @@ export interface components {
             };
             /** Message */
             message: string;
+        };
+        /** BookLink */
+        BookLink: {
+            /** Conversation Id */
+            conversation_id: string;
+            /** File Sha256 */
+            file_sha256: string;
+            /** Generation Sha256 */
+            generation_sha256: string;
+            /** Page */
+            page: number;
+            /** Source Id */
+            source_id: string;
+            /** Title */
+            title: string;
         };
         /**
          * BoundedNextExperimentContract
@@ -5757,6 +5792,8 @@ export interface components {
             actor: string;
             /** Attempt Id */
             attempt_id?: string | null;
+            /** Book Links */
+            book_links?: components["schemas"]["BookLink"][];
             context: components["schemas"]["ConversationContext-Output"];
             /**
              * Created At
@@ -6576,6 +6613,8 @@ export interface components {
         SourceCitation: {
             /** Citation Id */
             citation_id: string;
+            /** Document Start */
+            document_start?: number | null;
             /** Edition */
             edition: string | null;
             /** Location */
@@ -9186,6 +9225,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourcePassage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    component_document_api_library_components__definition_id__sources__citation_id__document_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                definition_id: string;
+                citation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Unauthorized */

@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { loadSourceCheck, loadSourcePassage, type DefinitionDetail, type Schema } from "../research-authoring/client";
 import { JourneyDialog } from "../shell/journey-dialog";
 import { WorkbenchButton } from "../workbench/workbench";
 import styles from "./source-check.module.css";
+
+const BookReader = dynamic(() => import("./book-reader").then(m => m.BookReader), {
+  ssr: false, loading: () => <p role="status">Opening the reader…</p>,
+});
 
 type Citation = Schema["SourceCitation"];
 type Rule = Schema["SourceRule"];
@@ -40,11 +45,13 @@ function Passage({ id, citation, back }: { id: string; citation: Citation; back(
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
+  }, []);
+  useEffect(() => {
     const controller = new AbortController();
     loadSourcePassage(id, citation.citation_id, controller.signal).then(data => {
       if (!controller.signal.aborted) setPage(data);
     }).catch(reason => {
-      if (!controller.signal.aborted) setError(reason.message);
+      if (!controller.signal.aborted) { setPage(undefined); setError(reason.message); }
     });
     return () => controller.abort();
   }, [id, citation]);
@@ -53,9 +60,11 @@ function Passage({ id, citation, back }: { id: string; citation: Citation; back(
     <h3 tabIndex={-1} ref={heading}>{citation.title}</h3>
     <p>{citation.location}</p>
     <Edition edition={citation.edition} />
-    {error ? <p role="alert">{error}</p> : !page ? <p role="status">Opening the saved passage…</p>
+    {page?.format === "pdf" && <div className={styles.readerControls}>
+      <WorkbenchButton aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to width" : "Enlarge page"}</WorkbenchButton>
+    </div>}
+    {error ? <p role="alert">{error}</p> : !page ? <p role="status">Opening passage…</p>
       : page.format === "pdf" && page.image_base64 ? <>
-        <WorkbenchButton aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to width" : "Enlarge page"}</WorkbenchButton>
         <div className={styles.paper} tabIndex={0} role="region" aria-label="PDF page">
           {/* The verified page stays local. A Next image proxy cannot serve this in-memory PNG. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -89,7 +98,7 @@ function Sources({ id }: { id: string }) {
         ? <WorkbenchButton aria-label={`Open ${c.title}, ${c.location}`} onClick={event => {
           last.current = event.currentTarget;
           select(c);
-        }}>Open passage</WorkbenchButton>
+        }}>{c.document_start ? "Open document" : "Open passage"}</WorkbenchButton>
         : <p className={styles.warning}>{c.status === "unverified" ? "Unverified citation" : "Original unavailable"}. {c.reason}</p>}
     </div>;
   }
@@ -98,7 +107,9 @@ function Sources({ id }: { id: string }) {
   if (!check) return <p role="status">Reading the saved definition…</p>;
   const cited = check.rules.some(rule => rule.origin === "source_supported" || rule.citations.length);
   return <div className={styles.sources}>
-    {selected && <Passage id={id} citation={selected} back={() => select(undefined)} />}
+    {selected && (selected.document_start
+      ? <BookReader id={id} citation={selected} start={selected.document_start} back={() => select(undefined)} />
+      : <Passage id={id} citation={selected} back={() => select(undefined)} />)}
     <div hidden={Boolean(selected)}>
       {!cited && !check.context.length && <p>No external document is linked to this revision.</p>}
       {(check.context.length > 0 || check.notes.length > 0) && <section>

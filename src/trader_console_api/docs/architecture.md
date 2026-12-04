@@ -1147,12 +1147,22 @@ scope to every evidence query. Exact definition reads validate the canonical `Co
 digest. Selected implementation/report records are joined by version and source hash. The response exposes exact
 references, meaning and bounded findings; generated source, worker internals and model messages are excluded.
 
-Source check starts with the same exact definition read. A private operator grant can associate one or
+Source check starts with the same exact definition read. For each book bookmark, the service
+checks the human, scope, conversation and edition against the current corpus selection. A
+read-only library lookup supplies the registered path. On opening the book, the adapter
+rechecks access, the file digest and the bookmark. It returns the complete PDF in one
+`no-store` response. The Console verifies the digest and passes the bytes to its bundled
+PDF.js viewer. Scrolling and jumping use the open document in memory. The viewer has
+no scripting manager or interactive annotation layer. Closing it releases the document.
+A later open needs a fresh authorised read.
+Drafts and public replies retain only references. No page files or additional originals are written.
+
+A private operator grant can associate one or
 more original passages with a saved note. The grant names the revision, note and optionally a material field.
 Reading a passage fetches the definition and grant again. The citation ID depends on the location, edition
 and revision. An old link cannot silently open a replacement. The file adapter requires a regular local
 file, rejects symbolic links, checks the complete file digest and returns a single page image or paragraph.
-The browser supplies neither a file path nor a page number. No document contents enter the conversation or
+This passage-only grant rejects page navigation. Neither route accepts a file path. No document contents enter the conversation or
 change the saved origins. The reading links can be withdrawn independently of permanent definition history.
 
 A field marked `source_supported` follows an additional check. In a read-only repeatable-read transaction,

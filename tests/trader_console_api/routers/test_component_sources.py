@@ -231,3 +231,54 @@ def test_multiple_sources_are_allowed_but_do_not_change_the_rule(reading, tmp_pa
     assert [c["status"] for c in rule["citations"]] == ["unverified", "unverified"]
     for c in rule["citations"]:
         assert client.get(f'{url}/{c["citation_id"]}').status_code == 409
+
+
+def link_test_book(app, store, tmp_path, monkeypatch):
+    """Grant a second revision access to the whole synthetic book through a test registry."""
+    from pydantic import SecretStr
+    from trader_console_api.repositories import source_documents
+    from trader_research.foundation import BookLink
+
+    repo = app.state.component_library_service._repository
+    path, = tmp_path.glob("*.pdf")
+    link = BookLink("chat", "study", path.stem, "a"*64, "Study", 2)
+    pin = define(store, "Book proposal", book_links=[asdict(link)])
+    identity = pin.uri.rsplit("/", 1)[-1]
+    grant = tmp_path / "books.json"
+    grant.write_text(json.dumps(dict(requested_by=OWNER, scope_id=SCOPE, purpose="exploratory_book",
+        conversation_id="chat", sources=[dict(source_id="study", file_sha256=path.stem, generation_sha256="a"*64)])))
+    monkeypatch.setattr(source_documents, "_registered_path", lambda *args: path)
+    app.state.component_library_service = ComponentLibraryService(repo, corpus_path=grant,
+        book_dsn=SecretStr("unused"), source_review_path=tmp_path / "read.json")
+    return identity, grant, path
+
+
+def test_bookmark_returns_the_complete_original_and_rechecks_permission(tmp_path, monkeypatch):
+    """A whole-book read is bound to one authorised edition and never extends a passage grant."""
+    app = fixture_app(tmp_path)
+    identity, grant, path = link_test_book(app, app.state.component_library_service._repository.store,
+                                          tmp_path, monkeypatch)
+    before = set(tmp_path.iterdir())
+    client = TestClient(app)
+    url = f"/api/library/components/{identity}/sources"
+    context, = client.get(url).json()["context"]
+    assert context["document_start"] == 2
+    target = url + "/" + context["citation_id"] + "/document"
+    original = client.get(target)
+    assert original.headers["cache-control"] == "no-store"
+    assert original.headers["content-type"] == "application/pdf"
+    assert original.content == path.read_bytes()
+    assert before == set(tmp_path.iterdir())
+    legacy = f"/api/library/components/{app.state.definition_id}/sources"
+    old = client.get(legacy).json()["context"][0]["citation_id"]
+    assert client.get(legacy + "/" + old + "/document").status_code == 404
+    assert client.get(legacy + "/" + context["citation_id"] + "/document").status_code == 404
+    app.state.authentication_provider.principal = "human:other"
+    assert client.get(target).status_code == 404
+    app.state.authentication_provider.principal = OWNER
+    path.write_bytes(b"Changed")
+    assert client.get(target).status_code == 409
+    path.write_bytes(original.content)
+    grant.unlink()
+    assert client.get(target).status_code == 409
+    assert client.get(url).json()["context"][0]["status"] == "unavailable"

@@ -12,7 +12,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, JsonValue, model_validator
 
-from trader_research.foundation import json_payload_hash
+from trader_research.foundation import BookLink, json_payload_hash
 from trader_research.methodology import (
     MATERIAL_FIELDS, NAMED_CASE_VALIDATOR, NUMERICAL_SIGNAL_OPERATION, NumericalReview, ReviewValue,
 )
@@ -95,6 +95,7 @@ class ComponentResearchEntry(StrictPublicModel):
     ingredient_refs: tuple[CanonicalEvidenceRef, ...] = Field(default=(), max_length=16)
     require_accepted_ingredients: bool = False
     example_scope_id: str | None = Field(default=None, min_length=1, max_length=200)
+    book_links: tuple[BookLink, ...] = Field(default=(), max_length=16)
     evidence_notes: tuple[str, ...] = Field(default=(), max_length=16)
 
     @model_validator(mode="after")

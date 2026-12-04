@@ -123,6 +123,7 @@ class SourceCitation(BaseModel):
     status: Literal["available", "unavailable", "unverified"]
     reason: str | None
     note_index: int | None = None
+    document_start: int | None = None
 
 
 class SourceRule(BaseModel):

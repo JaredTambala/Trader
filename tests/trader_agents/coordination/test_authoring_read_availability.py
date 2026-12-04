@@ -249,3 +249,27 @@ def test_corpus_search_does_not_request_unavailable_source_identifiers():
     assert set(scoped.args_schema["properties"]) == {"query", "top_k"}
     assert "source_ids" in tool.args_schema["properties"]
     assert search(query="sector momentum") is None
+
+
+def test_book_selection_is_bound_to_a_read_and_optional_for_original_ideas():
+    """Select a verified bookmark without copying page text or delegating field support."""
+    from trader_agents.mcp.policy import PolicyViolation
+    from trader_agents.coordination.source_review import bind_source_selection, observed_books
+    from tests.trader_agents.application_runtime.support.conversation import delegate
+
+    chunk = dict(hash_verified=True, exploratory_book=True, source_id="book", file_sha256="a"*64,
+                 generation_sha256="b"*64, source_title="Study", locator={"page": 17}, excerpt="private")
+    read = _observation("research_get_component_evidence", [], {"chunks": [chunk, chunk]})
+    books = observed_books([read], "conversation")
+    assert len(books) == 1
+    assert not observed_books([read.model_copy(update={"tool_name": "research_search_component_evidence"})], "conversation")
+    args = delegate({}).tool_calls[0]["args"]
+    args["task"]["book_indexes"] = [0]
+    task = bind_source_selection(args, [], books).task
+    assert task.book_links == books and not task.source_rules
+    assert "private" not in task.model_dump_json()
+    args["task"]["book_indexes"] = []
+    assert not bind_source_selection(args, [], books).task.book_links
+    args["task"]["book_indexes"] = [1]
+    with pytest.raises(PolicyViolation):
+        bind_source_selection(args, [], books)

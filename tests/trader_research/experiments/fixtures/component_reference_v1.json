@@ -13,18 +13,18 @@
         "formal_report": {
           "artifact_type": "component_formal_report",
           "metadata": {
-            "payload_sha256": "0a3114b2484de999fb6258941bd203de22fac7553a357769df4301e81a61ab13"
+            "payload_sha256": "5aae9335052cbe544643e2bc37e2f9999dc804f344db487a9edc4f190956db8c"
           },
           "path": null,
-          "uri": "research://postgres/component_formal_report/component_formal_0a3114b2484de999"
+          "uri": "research://postgres/component_formal_report/component_formal_5aae9335052cbe54"
         },
         "reference_cases": {
           "artifact_type": "component_reference_cases",
           "metadata": {
-            "payload_sha256": "f123fcb6e32ef5b41a6ee3632ef6cbc1259b32285da8eaef431c5797805803eb"
+            "payload_sha256": "de7a3628cfcb703fa60258bf38646605b3f3fe46ed12472daa5c4e36b7ea59f6"
           },
           "path": null,
-          "uri": "research://postgres/component_reference_cases/component_cases_f123fcb6e32ef5b4"
+          "uri": "research://postgres/component_reference_cases/component_cases_de7a3628cfcb703f"
         }
       },
       "definition": {
@@ -565,7 +565,7 @@
         ],
         "schema_version": "1",
         "validator": "rational_component_reference_v1",
-        "validator_sha256": "2d47bbc0103fc4e2ea39bc562ca5bf531ebea5a34f08fb4507382cff7e2ed223"
+        "validator_sha256": "91710d9761c42d878771d8eec089cb264a1771b2f7630938a4d49e6c6b26d363"
       }
     },
     "equal": {
@@ -581,18 +581,18 @@
         "formal_report": {
           "artifact_type": "component_formal_report",
           "metadata": {
-            "payload_sha256": "20bc2c787ebc35e5b25f51b606262ca91f758e2b5b2fb950df612537704b8178"
+            "payload_sha256": "d9f69ba4a3e90bd66568ff4d0284d62ea9c16dc343cfb0cf4265d845b996dadc"
           },
           "path": null,
-          "uri": "research://postgres/component_formal_report/component_formal_20bc2c787ebc35e5"
+          "uri": "research://postgres/component_formal_report/component_formal_d9f69ba4a3e90bd6"
         },
         "reference_cases": {
           "artifact_type": "component_reference_cases",
           "metadata": {
-            "payload_sha256": "ca27d8377582cf69023fc16dc145191cf44579065b722a9d6d044ab23e711986"
+            "payload_sha256": "d72a5951f7378784a124420183bce7fe90d7df7a888f50f2ccd17bb35e2dae86"
           },
           "path": null,
-          "uri": "research://postgres/component_reference_cases/component_cases_ca27d8377582cf69"
+          "uri": "research://postgres/component_reference_cases/component_cases_d72a5951f7378784"
         }
       },
       "definition": {
@@ -1201,7 +1201,7 @@
         ],
         "schema_version": "1",
         "validator": "rational_component_reference_v1",
-        "validator_sha256": "2d47bbc0103fc4e2ea39bc562ca5bf531ebea5a34f08fb4507382cff7e2ed223"
+        "validator_sha256": "91710d9761c42d878771d8eec089cb264a1771b2f7630938a4d49e6c6b26d363"
       }
     },
     "momentum": {
@@ -1217,18 +1217,18 @@
         "formal_report": {
           "artifact_type": "component_formal_report",
           "metadata": {
-            "payload_sha256": "e4806f02f4bc10f5744881282189ae314d7c9c7025e0b1018b05c682f4b12156"
+            "payload_sha256": "821299839eb8a5ff2fbe4787e5e8d6521a165e81f98d10e86e4784068df9da8f"
           },
           "path": null,
-          "uri": "research://postgres/component_formal_report/component_formal_e4806f02f4bc10f5"
+          "uri": "research://postgres/component_formal_report/component_formal_821299839eb8a5ff"
         },
         "reference_cases": {
           "artifact_type": "component_reference_cases",
           "metadata": {
-            "payload_sha256": "0c8b9fa3519f1ee6188a2542732400f3f61e5b59ee635553b561e514b8b83364"
+            "payload_sha256": "09a050efd51314b7794cb6173bf0fc0e8539a43772443bbfb6ff8e377d8a61da"
           },
           "path": null,
-          "uri": "research://postgres/component_reference_cases/component_cases_0c8b9fa3519f1ee6"
+          "uri": "research://postgres/component_reference_cases/component_cases_09a050efd51314b7"
         }
       },
       "definition": {
@@ -7664,7 +7664,7 @@
         ],
         "schema_version": "1",
         "validator": "rational_component_reference_v1",
-        "validator_sha256": "2d47bbc0103fc4e2ea39bc562ca5bf531ebea5a34f08fb4507382cff7e2ed223"
+        "validator_sha256": "91710d9761c42d878771d8eec089cb264a1771b2f7630938a4d49e6c6b26d363"
       }
     },
     "proportional": {
@@ -7680,18 +7680,18 @@
         "formal_report": {
           "artifact_type": "component_formal_report",
           "metadata": {
-            "payload_sha256": "8cd0d35cb2b87d38877671ecc030a631fabbc741717284c132befe76701e186f"
+            "payload_sha256": "d182bccfb528f4ce1febf19de941118e6b5128b5afd9483de2ef3e996a699d74"
           },
           "path": null,
-          "uri": "research://postgres/component_formal_report/component_formal_8cd0d35cb2b87d38"
+          "uri": "research://postgres/component_formal_report/component_formal_d182bccfb528f4ce"
         },
         "reference_cases": {
           "artifact_type": "component_reference_cases",
           "metadata": {
-            "payload_sha256": "b6eb63ac202085450b201d503f54175928676a54540ba4a0b4f8ca97122b3cff"
+            "payload_sha256": "3387423ace27d6a6b575e6294b896e29b89db0c5bbbc919fb48db723277c69b7"
           },
           "path": null,
-          "uri": "research://postgres/component_reference_cases/component_cases_b6eb63ac20208545"
+          "uri": "research://postgres/component_reference_cases/component_cases_3387423ace27d6a6"
         }
       },
       "definition": {
@@ -8300,7 +8300,7 @@
         ],
         "schema_version": "1",
         "validator": "rational_component_reference_v1",
-        "validator_sha256": "2d47bbc0103fc4e2ea39bc562ca5bf531ebea5a34f08fb4507382cff7e2ed223"
+        "validator_sha256": "91710d9761c42d878771d8eec089cb264a1771b2f7630938a4d49e6c6b26d363"
       }
     },
     "reversal": {
@@ -8316,18 +8316,18 @@
         "formal_report": {
           "artifact_type": "component_formal_report",
           "metadata": {
-            "payload_sha256": "373c00fdb5f110b1357164cda1c7d1fcd288c6b86423a6f4359b1904e2bc1b41"
+            "payload_sha256": "366a924c1475a1e7bb458dad03f1583c55f7243c53aab427f24a906de5f96f19"
           },
           "path": null,
-          "uri": "research://postgres/component_formal_report/component_formal_373c00fdb5f110b1"
+          "uri": "research://postgres/component_formal_report/component_formal_366a924c1475a1e7"
         },
         "reference_cases": {
           "artifact_type": "component_reference_cases",
           "metadata": {
-            "payload_sha256": "6423d24064bad107322f5a0237181baa69e7426c2a32c84bca0b4add0587486f"
+            "payload_sha256": "ead6d5500cb884f5d785cae932628c5088aaec1873e2350f4d5672fe99900910"
           },
           "path": null,
-          "uri": "research://postgres/component_reference_cases/component_cases_6423d24064bad107"
+          "uri": "research://postgres/component_reference_cases/component_cases_ead6d5500cb884f5"
         }
       },
       "definition": {
@@ -9543,11 +9543,11 @@
         ],
         "schema_version": "1",
         "validator": "rational_component_reference_v1",
-        "validator_sha256": "2d47bbc0103fc4e2ea39bc562ca5bf531ebea5a34f08fb4507382cff7e2ed223"
+        "validator_sha256": "91710d9761c42d878771d8eec089cb264a1771b2f7630938a4d49e6c6b26d363"
       }
     }
   },
-  "payload_sha256": "c73583ae8a18fce054f28d775c60a341f70065291ac350881f574495e4f31ffc",
+  "payload_sha256": "59abbe6a1fed1d8c605ea8b3722fb4c19a14236091fb95be6fa830d09d98bc3c",
   "purpose": "Independent synthetic engineering acceptance; no market or profit claim",
   "schema_version": "1"
 }

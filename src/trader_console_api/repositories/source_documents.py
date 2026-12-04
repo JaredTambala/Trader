@@ -14,7 +14,14 @@ from typing import Literal
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile
 
-from pydantic import BaseModel, ConfigDict, Field
+import psycopg
+from psycopg.rows import dict_row
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
+
+from trader_research.foundation import BookLink
+from trader_research.infrastructure.postgres import PostgresKnowledgeStore
+from trader_research.knowledge.component_evidence import ComponentSourcePin, component_source_grant
+from trader_research.knowledge.store import KnowledgeStoreError
 
 from ..component_library_contracts import ComponentSourceCheck, SourceCitation, SourcePassage
 
@@ -93,14 +100,15 @@ def _word(data: bytes, number: int) -> str:
     return text
 
 
-def _check_page(data: bytes, number: int) -> None:
+def _check_page(data: bytes, number: int) -> int:
     from pypdf import PdfReader
     from pypdf.errors import PyPdfError
 
     try:
         pdf = PdfReader(io.BytesIO(data))
-        if pdf.is_encrypted or number > len(pdf.pages):
+        if pdf.is_encrypted or not 1 <= number <= len(pdf.pages):
             raise ValueError("The PDF page is unavailable")
+        return len(pdf.pages)
     except PyPdfError as exc:
         raise ValueError("Invalid PDF") from exc
 
@@ -120,26 +128,27 @@ def _pdf(data: bytes, number: int) -> str:
     return base64.b64encode(result.stdout).decode("ascii")
 
 
-def _preview(root: Path, entry: _Location, citation: SourceCitation, opening: bool) -> SourcePassage | None:
+def _preview(path: Path, definition_id: str, digest: str, kind: Literal["pdf", "docx"],
+             start: int, citation: SourceCitation, opening: bool) -> SourcePassage | None:
     try:
-        data = read_regular_file(root / f"{entry.sha256}.{entry.format}", 64_000_000)
-        if sha256(data).hexdigest() != entry.sha256:
+        data = read_regular_file(path, 64_000_000)
+        if sha256(data).hexdigest() != digest:
             raise ValueError("Changed edition")
         image, text = None, ""
-        if entry.format == "docx":
-            text = _word(data, entry.number)
+        if kind == "docx":
+            text = _word(data, start)
         else:
             if not data.startswith(b"%PDF-"):
                 raise ValueError("Invalid PDF")
-            _check_page(data, entry.number)
+            _check_page(data, start)
             if not os.access("/usr/bin/gs", os.X_OK):
                 citation.status, citation.reason = "unavailable", "The PDF page renderer is unavailable."
                 return None
             if opening:
-                image = _pdf(data, entry.number)
+                image = _pdf(data, start)
         if opening:
-            return SourcePassage(definition_id=entry.definition_id, citation_id=citation.citation_id,
-                                 format=entry.format, image_base64=image, text=text)
+            return SourcePassage(definition_id=definition_id, citation_id=citation.citation_id,
+                                 format=kind, image_base64=image, text=text)
     except ImportError:
         citation.status, citation.reason = "unavailable", "The PDF reader is unavailable."
     except OSError:
@@ -167,9 +176,58 @@ def document_context(path: Path | None, owner: str, scope: str, review: Componen
         citation = entry.citation()
         if citation_id is not None and citation.citation_id != citation_id:
             continue
-        result = _preview(path.parent, entry, citation, opening=citation_id is not None)
+        result = _preview(path.parent / f"{entry.sha256}.{entry.format}", review.definition_id,
+                          entry.sha256, entry.format, entry.number, citation, opening=citation_id is not None)
         citations = review.context if entry.field is None else rules[entry.field].citations
         citations.append(citation)
         if result is not None:
             return result
+    return None
+
+
+def _registered_path(dsn: SecretStr, link: BookLink) -> Path:
+    with psycopg.connect(dsn.get_secret_value(), connect_timeout=5, row_factory=dict_row,
+                         options="-c default_transaction_read_only=on -c statement_timeout=5000") as db:
+        source = PostgresKnowledgeStore.from_connection(db).load_source(link.source_id)
+    if (source is None or source.status not in {"registered", "approved"}
+            or source.source_type != "method_textbook" or source.file_hash != link.file_sha256
+            or Path(source.path).suffix.lower() != ".pdf"):
+        raise ValueError("This exact textbook is unavailable")
+    return Path(source.path)
+
+
+def book_context(grant: Path | None, dsn: SecretStr | None, owner: str, scope: str,
+                 review: ComponentSourceCheck, links: tuple[BookLink, ...],
+                 citation_id: str | None) -> bytes | None:
+    """Resolve revision-local bookmarks to the granted original, with no page store."""
+    for index, link in enumerate(links):
+        key = sha256(f"{review.definition_id}/book/{index}".encode()).hexdigest()
+        if citation_id is not None and key != citation_id:
+            continue
+        citation = SourceCitation(citation_id=key, title=link.title, edition=link.file_sha256,
+                                  status="unavailable", reason="Access to this edition is unavailable.",
+                                  location=f"PDF page {link.page}", document_start=link.page)
+        review.context.append(citation)
+        try:
+            selected = component_source_grant(grant, owner, scope, link.conversation_id)
+            pin = ComponentSourcePin(link.source_id, link.file_sha256, link.generation_sha256)
+            if dsn is None or selected is None or not selected[1] or pin not in selected[0]:
+                continue
+            path = _registered_path(dsn, link)
+        except (OSError, ValueError, TypeError, psycopg.Error, KnowledgeStoreError):
+            continue
+        try:
+            data = read_regular_file(path, 64_000_000)
+            if sha256(data).hexdigest() != link.file_sha256 or not data.startswith(b"%PDF-"):
+                raise ValueError("Changed or invalid PDF")
+            _check_page(data, link.page)
+        except (OSError, ImportError):
+            citation.reason = "The local PDF cannot be opened."
+            continue
+        except (ValueError, TypeError, KeyError, IndexError, RuntimeError, zlib.error):
+            citation.status, citation.reason = "unverified", "The original edition or bookmark could not be verified."
+            continue
+        citation.status, citation.reason = "available", None
+        if citation_id is not None:
+            return data
     return None

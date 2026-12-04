@@ -24,6 +24,7 @@ from pydantic import (
     model_validator,
 )
 
+from trader_research.foundation import BookLink
 from trader_research.foundation.artifacts.domain import ArtifactReference
 
 
@@ -237,6 +238,7 @@ class PublicTurn(_PublicValue):
     delegation_id: str | None = None
     question: QuestionReference | None = None
     snapshot: PublicSnapshot | None = None
+    book_links: tuple[BookLink, ...] = Field(default_factory=tuple, max_length=16)
     in_reply_to_turn_id: str | None = None
 
     _public_text = field_validator("text")(public_text)

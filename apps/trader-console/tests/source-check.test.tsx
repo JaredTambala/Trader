@@ -70,3 +70,9 @@ it("reports access refusal without implying the agent invented a rule", async ()
   expect(await screen.findByRole("alert")).toHaveTextContent("Access denied");
   expect(screen.queryByText("Trader proposal")).toBeNull();
 });
+
+it("rejects document bytes from a different edition before rendering", async () => {
+  const { loadSourceDocument } = await import("../src/features/research-authoring/client");
+  vi.spyOn(client, "GET").mockResolvedValueOnce({data: new ArrayBuffer(2), response: new Response()});
+  await expect(loadSourceDocument(id, book, new AbortController().signal)).rejects.toThrow(/cited edition/);
+});

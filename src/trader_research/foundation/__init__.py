@@ -27,6 +27,7 @@ from .artifacts import (
     parse_research_artifact_uri,
     research_artifact_uri,
 )
+from .book_links import BookLink
 from .errors import ResearchApplicationError, ResearchFailure
 from .identity import json_payload_hash, jsonable, source_hash, stable_research_id
 from .results import ApplicationResult, error_result, success_result
@@ -41,6 +42,7 @@ from .replay_identity import (
 )
 
 __all__ = [
+    "BookLink",
     "ExecutableLabelRequest",
     "ApplicationResult",
     "DATA_DOMAIN_OWNER",

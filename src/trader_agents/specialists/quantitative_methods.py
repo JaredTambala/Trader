@@ -382,6 +382,7 @@ class _MethodsInvocation:
                     origins[rule.field_path] = {"origin": rule.origin, "reference": rule.source_binding}
             arguments = {**arguments, "definition": {
                 **arguments["definition"], "field_origins": origins, "evidence_notes": list(self.request.entry.evidence_notes),
+                **({"book_links": self.request.entry.model_dump(mode="json")["book_links"]} if self.request.entry.book_links else {}),
             }}
         proposal = ToolRequest(
             tool_name=name, call_id=call_id, mutation_reason=arguments.get(MUTATION_REASON_FIELD),

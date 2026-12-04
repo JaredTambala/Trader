@@ -1310,10 +1310,16 @@ keep the original at its registered absolute path and select the existing compon
 `TRADER_MCP_COMPONENT_CORPUS_PATH`. An available citation with no `note_index` identifies the original
 by its file digest and gives the starting line. The assertion must match the saved field and occur once
 in the original. The preview accepts UTF-8 originals up to 8 MB and assertions up to 4,000 characters.
-Exploratory textbook grants alone cannot establish field support or open a book from Library.
+For a draft based on a textbook, set the API and worker to the same exploratory selection
+and `TRADER_CONSOLE_BOOK_LIBRARY_DSN`. A citation with `document_start` opens the registered PDF
+at that physical page. Request
+`GET /api/library/components/{definition_id}/sources/{citation_id}/document` to read the
+complete original as `application/pdf`. A passage-only grant cannot use this route.
+Withdrawing the grant prevents the next open. It cannot recall bytes already delivered to a reader.
+A reading supplies context and cannot establish field support.
 
-To open context from a saved evidence note, the operator sets `TRADER_CONSOLE_SOURCE_REVIEW_PATH` to the
-absolute path of a private JSON file outside the checkout. Store approved copies alongside it as
+For a retrospective link limited to one location, the operator sets `TRADER_CONSOLE_SOURCE_REVIEW_PATH` to the
+absolute path of a private JSON file outside the checkout. This route reads an existing original alongside the grant named
 `<sha256>.pdf` or `<sha256>.docx`. Use only trusted local originals. The top-level keys are
 `requested_by` (the exact human principal), `scope_id` and `passages`. Each passage contains these fields.
 
@@ -1325,8 +1331,8 @@ absolute path of a private JSON file outside the checkout. Store approved copies
 | `format`, `number` | `pdf` and a one-based document page, or `docx` and a one-based top-level body paragraph. |
 
 For instance, if a book prints “3” on its fifteenth PDF page, use `15`. Each revision can link up to
-16 passages. Each document is limited to 64 MB. This local preview requires a POSIX filesystem. PDF pages
-require the `knowledge` extra and Ghostscript at `/usr/bin/gs`. Word previews show plain text. Paragraphs
+16 passages. Each document is limited to 64 MB. This local preview requires a POSIX filesystem. Both PDF routes
+require the `knowledge` extra. Only single-page previews require Ghostscript at `/usr/bin/gs`. Word previews show plain text. Paragraphs
 containing equations or drawings, tables and older binary Word files are outside this preview.
 
 Read `GET /api/library/components/{definition_id}/sources/{citation_id}` using the selected citation's ID.

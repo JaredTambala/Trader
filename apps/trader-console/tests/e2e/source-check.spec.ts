@@ -30,3 +30,30 @@ test("Research review opens two source formats and keeps the selected revision",
   await page.reload();
   await expect(button).toBeVisible();
 });
+
+test("a whole book scrolls locally, returns to the citation and rechecks on reopen", async ({ page }) => {
+  const id = process.env.TRADER_TEST_BOOK_ID;
+  test.skip(!id, "Run from the scoped Source check browser fixture.");
+  const reads: string[] = [];
+  page.on("request", request => {
+    if (request.url().includes("/sources/")) reads.push(request.url().split("/").pop()!);
+  });
+  await page.goto(`/signals?definition_id=${id}`);
+  await page.getByRole("button", { name: "Source check", exact: true }).click();
+  const open = page.getByText("Open document", { exact: true });
+  await open.click();
+  const pages = page.getByRole("region", { name: "PDF document" });
+  const cited = pages.locator('[data-page-number="2"] canvas').first();
+  await expect(cited).toBeInViewport({ timeout: 15000 });
+  await pages.hover();
+  await page.mouse.wheel(0, -2000);
+  await expect(page.getByLabel("Page", { exact: true })).toHaveValue("1");
+  await expect(pages.locator('[data-page-number="1"] canvas').first()).toBeInViewport();
+  await page.getByRole("button", { name: "Cited page 2" }).click();
+  await expect(cited).toBeInViewport();
+  expect(reads).toEqual(["document"]);
+  await page.getByRole("button", { name: "Back to sources" }).click();
+  await open.click();
+  await expect(cited).toBeInViewport();
+  expect(reads).toEqual(["document", "document"]);
+});

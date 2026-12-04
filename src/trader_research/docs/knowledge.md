@@ -410,6 +410,11 @@ For example, a reference to trading volume can point to shares traded or turnove
 passage and decide which meaning belongs in the proposed signal. The passage cannot certify a formal component
 field. A changed edition or active generation requires a refreshed grant.
 
+A draft can refer to more than one book. Each `BookLink` identifies the originating conversation,
+source, edition, index generation, title and starting page. The definition digest covers these
+references. Definitions without readings omit `book_links` and keep their existing identities.
+The original stays in the library. Moving around the document leaves the definition unchanged.
+
 ### Component field evidence port
 
 Methodology consumes `ComponentEvidenceService` and `KnowledgeStoreError` through the public Knowledge facade to verify a component field against an exact indexed source generation. This bounded port supplements approved-card reading; it does not expose arbitrary retrieval internals or permit a citation to approve a definition.

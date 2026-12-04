@@ -93,6 +93,22 @@ async def component_sources(definition_id: Identity, response: Response, princip
     return result
 
 
+@router.get("/{definition_id}/sources/{citation_id}/document", response_class=Response, responses={
+    **_ERRORS, 200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}},
+})
+async def component_document(definition_id: Identity, citation_id: Annotated[str, Path(pattern=r"^[a-f0-9]{64}$")],
+                             principal: Principal, service: Service) -> Response:
+    """Open a whole authorised textbook for local reading, without caching or executing its contents."""
+    try:
+        original = await service.document(principal, definition_id, citation_id)
+    except Exception as exc:
+        return _failure(exc)
+    return Response(original, media_type="application/pdf", headers={
+        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": "attachment", "Content-Security-Policy": "sandbox; default-src 'none'",
+    })
+
+
 @router.get("/{definition_id}/sources/{citation_id}", response_model=SourcePassage, responses=_ERRORS)
 async def component_passage(definition_id: Identity, citation_id: Annotated[str, Path(pattern=r"^[a-f0-9]{64}$")],
                             response: Response, principal: Principal, service: Service) -> SourcePassage | JSONResponse:

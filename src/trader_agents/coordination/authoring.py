@@ -22,7 +22,7 @@ from langgraph.types import Command
 
 from trader_research.foundation import json_payload_hash
 from trader_research.governance import AgentBudget, ResearchSession
-from trader_agents.coordination.source_review import bind_source_selection, observed_source_fields, source_selection_schema, source_review_context, corpus_search_tool
+from trader_agents.coordination.source_review import observed_books, bind_source_selection, observed_source_fields, source_selection_schema, source_review_context, corpus_search_tool
 from trader_agents.coordination.proposal_review import ProposalReview, bind_stopped_methods_review, methods_stopped_for_budget, stopped_methods_draft
 from trader_agents.checkpointing import AgentCheckpointState, checkpoint_safe_observation, validate_agent_checkpoint_state
 from trader_agents.checkpointing.budget import ReservedNode, add_usage, delegation_allowance, settle_delegation
@@ -177,23 +177,28 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
         passages: list[dict[str, str]] = []
         prepared_review_tokens: int | None = None
 
+        def book_options(current):
+            return tuple(dict.fromkeys((*observed_books(current.observations, invocation.conversation_id),
+                                        *invocation.prior_books)))
+
         async def prepare(role, ledger):
             nonlocal prepared_review_tokens
             tools = await coordinator._native_tools(ledger)
             current = lifecycle(role)
             if current.verification_issue is not None:
                 raise PolicyViolation(current.verification_issue.code, current.verification_issue.message)
+            books = book_options(current)
             available_reads = _available_reads(invocation, _refs_from_state(role), current)
             admitted_tools = [corpus_search_tool(tool) for tool in tools.for_context(context(role, ledger)) if tool.name in available_reads]
             if not binding.reconciling:
                 has_sources = bool(observed_source_fields(current.observations))
                 admitted_tools.append(ComponentTaskDeclaration(name=_TASK_TOOL, description=_TASK_DESCRIPTION,
-                    args_schema=source_selection_schema(current.observations) if has_sources else UnsourcedDelegationChoice))
+                    args_schema=source_selection_schema(current.observations, books) if has_sources or books else UnsourcedDelegationChoice))
             if skill.enabled(invocation) and current.definition_review_skill is None:
                 admitted_tools.append(skill.tool)
             public = {"purpose": "component_authoring", "invocation_id": invocation.invocation_id,
                 "allowed_responsibilities": [item.to_dict() for item in responsibilities_for(session.purpose)],
-                "turn": invocation.model_dump(mode="json"), "specialist_returns": role["specialist_returns"],
+                "turn": invocation.model_dump(mode="json", exclude={"prior_books"}), "specialist_returns": role["specialist_returns"],
                 "evidence_refs": role["evidence_refs"],
                 "observations": [item.model_dump(mode="json") for item in current.observations],
                 "budget_used": ledger.usage.model_dump(mode="json"),
@@ -210,6 +215,9 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             else:
                 public["specialist_capabilities"] = list(tools.specialist_capabilities(
                     purpose=session.purpose, approval_policy=session.approval_policy))
+            if books:
+                public["book_locations"] = [{"index": i, "title": b.title, "pdf_page": b.page}
+                                            for i, b in enumerate(books)]
             public["source_review"] = source_review_context(current.observations)
             if public["source_review"]:
                 public["source_review_guidance"] = "These are the fields available to select. Delegate them to Methods now when relevant. Preserve conflicts as unresolved fields. A field absent from the notes has no source citation. Carry forward values the researcher supplied. When the researcher asks for defaults, let Methods propose the remaining choices for review. Only mark a field unresolved when a conflict or missing decision prevents a proposal."
@@ -284,7 +292,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
         def seal_delegation(call_id, arguments, role, ledger):
             if binding.reconciling:
                 raise PolicyViolation("authoring_delegation_forbidden", "This turn cannot start specialist work.")
-            choice = bind_source_selection(arguments, lifecycle(role).observations)
+            choice = bind_source_selection(arguments, lifecycle(role).observations, book_options(lifecycle(role)))
             _validate_delegation(choice, invocation, role)
             review_calls = 1 + program.max_schema_repairs
             if prepared_review_tokens is None:
@@ -729,7 +737,12 @@ def _validate_delegation(choice, invocation, state, *, recovering=False):
     if task.role == "quant_methods_agent" and invocation.selected_kind and task.component_kind != invocation.selected_kind:
         raise PolicyViolation("authoring_selected_kind_changed", "Methods cannot change the selected component kind")
     if task.role == "quant_methods_agent":
-        _validate_source_rules(task, AuthoringCheckpoint.model_validate(state["authoring"]).observations)
+        observed = AuthoringCheckpoint.model_validate(state["authoring"]).observations
+        _validate_source_rules(task, observed)
+        if task.book_links:
+            permitted = set(observed_books(observed, invocation.conversation_id)) | set(invocation.prior_books)
+            if set(task.book_links) - permitted:
+                raise PolicyViolation("authoring_source_unobserved", "The proposal cites an unobserved book location.")
     known = {item["task"]["task_id"] for item in state["delegations"]}
     active = {item["task"]["task_id"] for item in state["active_delegations"]}
     if task.task_id in known and not (recovering and task.task_id in active):

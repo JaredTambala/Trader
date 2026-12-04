@@ -8,7 +8,7 @@ quality. Transport adapters use this same value and never keep an editable brief
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from decimal import Decimal, InvalidOperation, localcontext
 import json
 import re
@@ -16,7 +16,7 @@ from fractions import Fraction
 from types import MappingProxyType
 from typing import Any
 
-from trader_research.foundation import ArtifactReference, json_payload_hash, stable_research_id
+from trader_research.foundation import ArtifactReference, BookLink, json_payload_hash, stable_research_id
 from trader_research.foundation.artifacts import (
     ResearchArtifactStoreError, parse_research_artifact_uri, research_artifact_uri,
 )
@@ -135,6 +135,7 @@ class ComponentDefinition:
     unresolved_fields: tuple[str, ...] = ()
     evidence_notes: tuple[str, ...] = ()
     predecessor: ArtifactReference | None = None
+    book_links: tuple[BookLink, ...] = ()
 
     def __post_init__(self) -> None:
         """Reject malformed boundary values and freeze all nested input state."""
@@ -165,6 +166,10 @@ class ComponentDefinition:
         if len(fields) != len(set(fields)):
             raise ValueError("unresolved field paths must be unique")
         object.__setattr__(self, "unresolved_fields", fields)
+        if (not isinstance(self.book_links, tuple) or len(self.book_links) > 16
+                or any(not isinstance(link, BookLink) for link in self.book_links)
+                or len(set(self.book_links)) != len(self.book_links)):
+            raise ValueError("Expected up to sixteen distinct book links")
         if not isinstance(self.evidence_notes, (list, tuple)) or len(self.evidence_notes) > 16:
             raise ValueError("evidence notes must be a bounded sequence")
         object.__setattr__(self, "evidence_notes", tuple(_text(note, "evidence note", 800) for note in self.evidence_notes))
@@ -201,6 +206,7 @@ class ComponentDefinition:
             "children": [v.to_dict() for v in self.children], "field_origins": _plain(self.field_origins),
             "unresolved_fields": list(self.unresolved_fields),
             "evidence_notes": list(self.evidence_notes),
+            **({"book_links": [asdict(link) for link in self.book_links]} if self.book_links else {}),
             "predecessor": self.predecessor.to_dict() if self.predecessor else None,
         }
 
@@ -215,9 +221,17 @@ class ComponentDefinition:
         The requester cannot submit retained identities or override the owner.
         Missing optional proposal fields remain explicit incomplete semantics.
         """
-        if not isinstance(payload, Mapping) or set(payload) - _REQUEST_FIELDS:
+        if not isinstance(payload, Mapping) or set(payload) - _REQUEST_FIELDS - {"book_links"}:
             raise ValueError("unknown component request fields or caller-supplied identity")
         values = dict(payload)
+        if "book_links" in values:
+            links = values["book_links"]
+            if not isinstance(links, (list, tuple)) or len(links) > 16:
+                raise ValueError("Invalid book link collection")
+            try:
+                values["book_links"] = tuple(BookLink(**link) for link in links)
+            except TypeError as exc:
+                raise ValueError("Invalid book link") from exc
         children = values.get("children", ())
         if not isinstance(children, (list, tuple)):
             raise ValueError("children must be an array of exact references")
@@ -231,11 +245,11 @@ class ComponentDefinition:
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> ComponentDefinition:
         """Revalidate the sole current retained contract and its content identity."""
-        if not isinstance(payload, Mapping) or set(payload) != _RETAINED_FIELDS:
+        if not isinstance(payload, Mapping) or set(payload) - {"book_links"} != _RETAINED_FIELDS:
             raise ValueError("retained component fields differ from the current contract")
         if payload["schema_version"] != COMPONENT_SCHEMA:
             raise ValueError("unsupported component schema version")
-        result = cls.from_request({k: payload[k] for k in _REQUEST_FIELDS},
+        result = cls.from_request({k: payload[k] for k in payload if k in _REQUEST_FIELDS or k == "book_links"},
                                   requested_by=payload["requested_by"], scope_id=payload["scope_id"])
         if payload["definition_id"] != result.definition_id:
             raise ValueError("component content differs from its retained identity")

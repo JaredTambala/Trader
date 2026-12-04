@@ -13,7 +13,7 @@ from typing import Any
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langchain_core.language_models import BaseChatModel
 
-from trader_research.foundation import stable_research_id
+from trader_research.foundation import BookLink, stable_research_id
 from trader_research.governance import (
     AttemptStatus, ComponentDecisionDenied, ComponentDecisionService, ConversationAttempt, ConversationContext, ConversationConflict,
     ConversationService, DispatchStatus, PublicConversation, PublicIntent, PublicTurn,
@@ -27,6 +27,7 @@ from trader_agents.contracts.authoring import (
 )
 from trader_agents.contracts.domain import AgentRole, AgenticSliceResult, SpecialistDelegation, SpecialistReturn
 from trader_agents.contracts.methods import MethodsQuestion, MethodsQuestionAnswer
+from trader_agents.coordination.source_review import observed_books
 from trader_agents.coordination.coordinator import ResearchCoordinator
 from trader_agents.coordination.proposal_review import ProposalReview
 from trader_agents.mcp.catalogue import ToolCatalogue
@@ -415,7 +416,10 @@ class ConversationAuthoringWorker:
         basis, clarifications = _clarification_history(state, turn)
         original_idea = basis.text if clarifications else None
         current_answer = clarifications.pop(0) if turn.intent is PublicIntent.ANSWER else None
-        return AuthoringInvocation(conversation_id=state.conversation_id, scope_id=state.scope_id,
+        last_read = next((reply.book_links for reply in reversed(state.turns)
+                          if reply.sequence < turn.sequence and reply.book_links), ())
+        prior = tuple(dict.fromkeys((*(selected.book_links if selected else ()), *last_read)))
+        return AuthoringInvocation(prior_books=prior, conversation_id=state.conversation_id, scope_id=state.scope_id,
             turn_id=turn.turn_id, turn_revision=turn.revision, attempt_id=attempt_id, writer_id=writer,
             intent=turn.intent, text=turn.text, context=turn.context, question=turn.question,
             answer=current_answer.reply if current_answer else None,
@@ -475,18 +479,20 @@ class ConversationAuthoringWorker:
         await binding.guard(publishing=True)
         self._reply(invocation.conversation_id, turn, operation_key="coordinator-public-" + invocation.attempt_id,
             role=AgentRole.RESEARCH_COORDINATOR.value,
+            book_links=observed_books(lifecycle.observations, invocation.conversation_id),
             text=proposal.public_reply(result.decision) if (proposal := ProposalReview.from_checkpoint(checkpoint)) else result.summary,
             context=ConversationContext(selected_ref=turn.context.selected_ref, evidence_refs=refs), invocation=invocation)
 
     def _reply(self, conversation_id: str, turn: PublicTurn, *, operation_key: str, role: str, text: str,
                context: ConversationContext, invocation: AuthoringInvocation | ConversationAttempt | None = None,
-               delegation_id: str | None = None, question: QuestionReference | None = None) -> None:
+               delegation_id: str | None = None, question: QuestionReference | None = None,
+               book_links: tuple[BookLink, ...] = ()) -> None:
         for _ in range(8):
             state = self.conversations.read(conversation_id)
             existing = next((item for item in state.turns if item.operation_key == operation_key), None)
             if existing is not None:
                 if (existing.in_reply_to_turn_id != turn.turn_id or existing.role != role or existing.text != text
-                        or existing.context != context or existing.question != question or existing.delegation_id != delegation_id):
+                        or existing.book_links != book_links or existing.context != context or existing.question != question or existing.delegation_id != delegation_id):
                     raise ConversationConflict("retained public reply conflicts with exact recovered evidence")
                 return
             try:
@@ -494,7 +500,7 @@ class ConversationAuthoringWorker:
                     expected_revision=state.revision, basis_turn_id=turn.turn_id, role=role, text=text, context=context,
                     attempt_id=invocation.attempt_id if invocation else None,
                     writer_id=invocation.writer_id if invocation else None,
-                    delegation_id=delegation_id, question=question)
+                    delegation_id=delegation_id, question=question, book_links=book_links)
                 return
             except ConversationConflict:
                 if self.conversations.read(conversation_id).revision == state.revision:

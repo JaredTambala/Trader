@@ -2742,6 +2742,44 @@
         "title": "BlockedEvidenceIssueContract",
         "type": "object"
       },
+      "BookLink": {
+        "properties": {
+          "conversation_id": {
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "file_sha256": {
+            "title": "File Sha256",
+            "type": "string"
+          },
+          "generation_sha256": {
+            "title": "Generation Sha256",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "source_id",
+          "file_sha256",
+          "generation_sha256",
+          "title",
+          "page"
+        ],
+        "title": "BookLink",
+        "type": "object"
+      },
       "BoundedNextExperimentContract": {
         "additionalProperties": false,
         "description": "Bounded successor experiment attached to a refine or continue decision.",
@@ -10553,6 +10591,14 @@
             ],
             "title": "Attempt Id"
           },
+          "book_links": {
+            "items": {
+              "$ref": "#/components/schemas/BookLink"
+            },
+            "maxItems": 16,
+            "title": "Book Links",
+            "type": "array"
+          },
           "context": {
             "$ref": "#/components/schemas/ConversationContext-Output"
           },
@@ -12753,6 +12799,17 @@
           "citation_id": {
             "title": "Citation Id",
             "type": "string"
+          },
+          "document_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Start"
           },
           "edition": {
             "anyOf": [
@@ -16836,6 +16893,111 @@
           }
         },
         "summary": "Component Passage",
+        "tags": [
+          "component-library"
+        ]
+      }
+    },
+    "/api/library/components/{definition_id}/sources/{citation_id}/document": {
+      "get": {
+        "description": "Open a whole authorised textbook for local reading, without caching or executing its contents.",
+        "operationId": "component_document_api_library_components__definition_id__sources__citation_id__document_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "definition_id",
+            "required": true,
+            "schema": {
+              "pattern": "^component_[0-9a-f]{16}$",
+              "title": "Definition Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "citation_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-f0-9]{64}$",
+              "title": "Citation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Component Document",
         "tags": [
           "component-library"
         ]

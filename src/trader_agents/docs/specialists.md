@@ -8,7 +8,7 @@ Data establishes the evidence available for a scope. Engineering produces and ch
 ```pycon
 >>> from trader_agents import first_slice_programs
 >>> [p["program_id"] for p in first_slice_programs().public_manifest()["programs"]]
-['data-research-v15', 'quantitative-methods-v20', 'research-coordinator-v43', 'strategy-engineering-v32']
+['data-research-v15', 'quantitative-methods-v20', 'research-coordinator-v44', 'strategy-engineering-v32']
 ```
 
 The registry lists the programmes available in this checkout. An older run retains its own identity. [Programme definitions](../model_runtime/programs.py) hold the per-role instructions. The [model-runtime guide](model_runtime.md#reading-and-maintaining-agent-instructions) shows how a selected programme reaches the model.

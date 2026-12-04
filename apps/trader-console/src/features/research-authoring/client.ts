@@ -44,6 +44,18 @@ export async function loadSourcePassage(definitionId: string, citationId: string
   return page;
 }
 
+/** Transfer one full PDF and bind the bytes to the edition selected in Source check. */
+export async function loadSourceDocument(definitionId: string, citation: Schema["SourceCitation"], signal: AbortSignal) {
+  const data = result(await client.GET("/api/library/components/{definition_id}/sources/{citation_id}/document", {
+    params: { path: { definition_id: definitionId, citation_id: citation.citation_id } },
+    parseAs: "arrayBuffer", signal,
+  }));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+  const hash = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+  if (hash !== citation.edition) throw new Error("The document does not match the cited edition.");
+  return new Uint8Array(data);
+}
+
 export async function localDraft(conversationId: string, body: Schema["SignalDraftRequest"], signal?: AbortSignal) {
   return result(await client.POST("/api/research/conversations/{conversation_id}/signal-draft", {
     params: { path: { conversation_id: conversationId } }, body, signal,

@@ -294,7 +294,9 @@ specialist or mutation tools. A newer working definition or an accepted meaning 
 
 When a public Methods question is answered, the worker follows the saved reply chain and supplies the original idea,
 question, answer event and revision to Methods. After a failed answer, a revision on the same selection can continue
-that chain. The original attempt stays terminal. A fresh proposal starts its own discussion. After a verified component read, the Supervisor selects fields by name. Trader resolves each selection against the observed component kind and exact passage, seals the value and attribution in the Methods request, and checks the proposed value before saving it. Disagreeing readings of a field travel together as an unresolved choice with their source and passage identities.
+that chain. The original attempt stays terminal. A fresh proposal starts its own discussion. An exploratory book read leaves a bookmark on the public reply. On the next proposal the Supervisor can choose from the latest reading, the selected revision and new reads. Trader binds the selected indexes to editions and starting pages before Methods runs. An empty selection keeps an independent idea free of citations.
+
+After a verified assertion read, the Supervisor selects fields by name. Trader resolves each selection against the observed component kind and exact passage, seals the value and attribution in the Methods request, and checks the proposed value before saving it. Disagreeing readings of a field travel together as an unresolved choice with their source and passage identities.
 
 Methods authors the rule and its field origins. Trader inserts the assignment's ordered evidence notes before
 checking and sealing the definition command. Both the initial MCP write and a lost-reply replay use that sealed

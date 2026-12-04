@@ -33,6 +33,7 @@ const config: NextConfig = {
       "/api/library/components/:definition_id/history",
       "/api/library/components/:definition_id/sources",
       "/api/library/components/:definition_id/sources/:citation_id",
+      "/api/library/components/:definition_id/sources/:citation_id/document",
       "/api/library/components/:definition_id/evidence/:artifact_id",
       "/api/strategy-candidates",
       "/api/strategy-candidates/implementations",

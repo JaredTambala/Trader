@@ -21,8 +21,9 @@ The first tutorial ends when you can explain a ready, empty environment. You can
 
 From Library open the saved component in Research review. Choose **Source check** beside
 its name to see the recorded choices and linked passages. This reads the selected revision
-without modifying a draft, a test result or an approval. The browser requests one passage
-through the same-origin API when opened. See the [researcher guide](docs/formal/index.md#check-where-a-rule-came-from).
+without modifying a draft, a test result or an approval. Opening a book loads the full PDF once through the
+same-origin API. Scroll or jump locally and return to the cited page. A passage-only link
+shows just the permitted excerpt. See the [researcher guide](docs/formal/index.md#check-where-a-rule-came-from).
 
 ## Start the screen
 

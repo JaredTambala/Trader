@@ -14,7 +14,7 @@ from typing import Generic, Literal
 from typing_extensions import TypeVar
 from pydantic import Field, model_validator
 
-from trader_research.foundation import json_payload_hash
+from trader_research.foundation import BookLink, json_payload_hash
 from trader_research.governance import AgentBudget, ConversationContext, PublicIntent, QuestionReference
 
 from .domain import CanonicalEvidenceRef, ComponentAuthoringTask, CoordinatorAction, CoordinatorDecision, PublicIssue, ResearchQuestionTask, ResearchTaskFields, StrictPublicModel, ToolObservation
@@ -66,6 +66,7 @@ class AuthoringInvocation(StrictPublicModel):
     question: QuestionReference | None = None
     answer: MethodsQuestionAnswer | None = None
     question_text: str | None = Field(default=None, max_length=2000)
+    prior_books: tuple[BookLink, ...] = Field(default=(), max_length=32)
     prior_clarifications: tuple[PriorClarification, ...] = Field(default=(), max_length=24)
     original_idea: str | None = Field(default=None, max_length=12_000)
     working_id: str | None = Field(default=None, min_length=1, max_length=200)
@@ -159,6 +160,7 @@ class ObservedMethodsRule(MethodsRule):
 class MethodsAuthoringTask(MethodsDiscussionTask):
     """Include external rules only after a verified evidence read."""
 
+    book_links: tuple[BookLink, ...] = Field(default=(), max_length=16)
     source_rules: tuple[ObservedMethodsRule, ...] = Field(default=(), max_length=16,
         description="Exact values and bindings from the observed component evidence.")
 

@@ -3,6 +3,9 @@
 import asyncio
 from pathlib import Path
 
+from pydantic import SecretStr
+from trader_research.foundation import BookLink
+
 from trader.runtime.operator_control import is_human_operator_principal
 
 from ..component_library_contracts import (
@@ -14,7 +17,7 @@ from ..repositories.component_library import (
     ComponentLibraryInvalid, ComponentLibraryNotFound, ComponentLibraryRepository,
 )
 from ..contracts import ConsoleDatabaseUnavailable
-from ..repositories.source_documents import document_context
+from ..repositories.source_documents import book_context, document_context
 from .component_sources import recorded_sources
 
 __all__ = ["ComponentLibraryService", "ComponentLibraryAuthorityError", "ComponentLibraryInvalid",
@@ -28,10 +31,12 @@ class ComponentLibraryAuthorityError(RuntimeError):
 class ComponentLibraryService:
     """Bind collection and exact-version reads to the authenticated principal."""
 
-    def __init__(self, repository: ComponentLibraryRepository, *, source_review_path: Path | None = None) -> None:
+    def __init__(self, repository: ComponentLibraryRepository, *, source_review_path: Path | None = None,
+                 corpus_path: Path | None = None, book_dsn: SecretStr | None = None) -> None:
         """Use the application's configured scope and bounded query adapter."""
         self._repository = repository
         self._source_review_path = source_review_path
+        self._corpus_path, self._book_dsn = corpus_path, book_dsn
 
     @staticmethod
     def _owner(principal: TraderPrincipal) -> str:
@@ -53,6 +58,25 @@ class ComponentLibraryService:
         review, _ = await self._read_sources(principal, definition_id)
         return review
 
+    async def document(self, principal: TraderPrincipal, definition_id: str, citation_id: str) -> bytes:
+        """Return the verified original only for an owned bookmark with a current book grant."""
+        detail = await self.get(principal, definition_id)
+        review = recorded_sources(detail.definition)
+        data = await self._books(principal, detail, review, citation_id)
+        if data is not None:
+            return data
+        if review.context:
+            raise ComponentLibraryInvalid(review.context[0].reason)
+        raise ComponentLibraryNotFound("No authorised document is available for this citation")
+
+    async def _books(self, principal: TraderPrincipal, detail: ComponentLibraryDetail,
+                     review: ComponentSourceCheck, citation_id: str | None) -> bytes | None:
+        links = tuple(BookLink(**item) for item in detail.definition.get("book_links", ()))
+        if not links:
+            return None
+        return await asyncio.to_thread(book_context, self._corpus_path, self._book_dsn,
+            principal.principal_id, detail.definition["scope_id"], review, links, citation_id)
+
     async def passage(self, principal: TraderPrincipal, definition_id: str, citation_id: str) -> SourcePassage:
         """Open one passage only while the grant and exact edition still match."""
         review, passage = await self._read_sources(principal, definition_id, citation_id)
@@ -67,6 +91,8 @@ class ComponentLibraryService:
                             citation_id: str | None = None) -> tuple[ComponentSourceCheck, SourcePassage | None]:
         detail = await self.get(principal, definition_id)
         review = recorded_sources(detail.definition)
+        if citation_id is None:
+            await self._books(principal, detail, review, None)
         if any(rule.origin == "source_supported" for rule in review.rules):
             assertion = await self._repository.assertions(detail.definition, review, citation_id)
             if assertion is not None:

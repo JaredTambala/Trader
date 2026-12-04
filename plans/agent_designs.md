@@ -203,7 +203,7 @@ operator choices and Trader proposals must not be relabelled as sourced facts. M
 to the human, create a successor and invalidate affected work. Human acceptance, numerical validation, implementation
 admission and scientific evaluation remain distinct decisions.
 
-The Supervisor owns the evidence notes in its Methods assignment. Trader preserves them when saving the
+The Supervisor selects the book readings used in a proposal and owns the evidence notes in its Methods assignment. Bookmarks identify research context. Field support requires a verified assertion. Trader preserves them when saving the
 component. A verified Methods rejection returns to the Supervisor for an explanation in the same turn.
 
 The scoped Supervisor tools retrieve evidence from already approved, indexed sources. M1 also requires context selection
