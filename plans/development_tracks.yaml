@@ -6,9 +6,6 @@ repository:
   base_branch: main
   worktrees_dir: .worktrees
   state_dir: .trader-development/state
-  postgres:
-    database_env: PG_TEST_DB
-    admin_prefix: PG_ADMIN
 
 current_state:
   path: docs/product_state.md

@@ -25,6 +25,17 @@ from xml.etree import ElementTree
 
 import yaml
 
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tests.cross_package.qualification.support.worktree_postgres import (
+    WORKTREE_TEST_ENV,
+    DevelopmentPostgresError,
+    Worktree,
+    load_database,
+    manage_databases,
+)
+
 
 DEFAULT_MANIFEST = Path("plans/development_tracks.yaml")
 DEFAULT_STATE_DIR = Path(".trader-development/state")
@@ -162,8 +173,6 @@ class HarnessConfig:
     base_branch: str
     worktrees_dir: Path
     state_dir: Path
-    database_env: str
-    admin_prefix: str
     product_intent: ProductIntent
     current_state: CurrentStateEvidence | None
     tracks: tuple[Track, ...]
@@ -235,9 +244,8 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
     base_branch = _string(repository.get("base_branch"), "repository.base_branch")
     worktrees_dir = Path(_string(repository.get("worktrees_dir"), "repository.worktrees_dir"))
     state_dir = Path(_string(repository.get("state_dir"), "repository.state_dir"))
-    postgres = _mapping(repository.get("postgres", {}), "repository.postgres")
-    database_env = _string(postgres.get("database_env", "PG_TEST_DB"), "repository.postgres.database_env")
-    admin_prefix = _string(postgres.get("admin_prefix", "PG_ADMIN"), "repository.postgres.admin_prefix")
+    if "postgres" in repository:
+        raise HarnessError("Remove repository.postgres. Provision an owned shared development server.")
     raw_intent = _mapping(document.get("product_intent"), "product_intent")
     source_relative = _relative_file(raw_intent.get("source"), "product_intent.source")
     intent_source = repository_root / source_relative
@@ -518,8 +526,6 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
         base_branch=base_branch,
         worktrees_dir=repository_root / worktrees_dir,
         state_dir=repository_root / state_dir,
-        database_env=database_env,
-        admin_prefix=admin_prefix,
         product_intent=product_intent,
         current_state=current_state,
         tracks=tuple(tracks),
@@ -775,140 +781,73 @@ def render_intent(config: HarnessConfig) -> str:
     return "\n".join(lines) + "\n"
 
 
-def derive_test_database(base_database: str, track_id: str) -> str:
-    """Derive a safe per-track Postgres database name.
-
-    Args:
-        base_database: Guarded base database ending in ``_test`` or ``_testing``.
-        track_id: Registered track identifier used as the namespace component.
-
-    Returns:
-        A PostgreSQL identifier no longer than 63 characters and ending in ``_test``.
-
-    Raises:
-        HarnessError: If the base database is not a guarded test database.
-    """
-    normalized = base_database.strip().lower()
-    if not re.fullmatch(r"[a-z][a-z0-9_]*_(?:test|testing)", normalized):
-        raise HarnessError(f"{base_database!r} must end in _test or _testing")
-    stem = re.sub(r"_(?:test|testing)$", "", normalized)
-    slug = re.sub(r"[^a-z0-9]+", "_", track_id.lower()).strip("_") or "track"
-    candidate = f"{stem}_{slug}_test"
-    if len(candidate) <= 63:
-        return candidate
-    digest = hashlib.sha256(track_id.encode("utf-8")).hexdigest()[:8]
-    return f"{candidate[:54]}_{digest}"[:63]
+def _registered_tree(config: HarnessConfig, track: Track) -> Worktree:
+    path = _worktree(config, track)
+    if not path.is_dir() or path.resolve() != path:
+        raise HarnessError("Start the declared linked worktree before selecting an environment")
+    tree = Worktree.inspect(track.track_id, path)
+    common = Path(_git(config.root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    if (tree.branch != track.branch or Path(tree.path) != path
+            or Path(tree.git_dir).parent != common / "worktrees"):
+        raise HarnessError("The worktree does not match the registered item, branch and repository")
+    return tree
 
 
-def _database_state(config: HarnessConfig, track: Track) -> dict[str, Any]:
-    state = _read_state(config, track)
-    environment = state.get("test_environment")
-    return environment if isinstance(environment, dict) else {}
+def _database_state(config: HarnessConfig, track: Track) -> dict[str, str]:
+    if not _worktree(config, track).is_dir():
+        return {}
+    tree = _registered_tree(config, track)
+    return {mode: tree.name(mode) for mode in ("dev", "test") if tree.receipt(mode).is_file()}
 
 
 def test_environment(config: HarnessConfig, track_id: str) -> dict[str, str]:
-    """Return the environment that identifies a track's isolated test database."""
-    track = _track(config, track_id)
-    environment = _database_state(config, track)
-    database = str(environment.get("database", "")).strip()
-    if not database:
-        base_database = os.environ.get(config.database_env, "").strip()
-        if not base_database:
-            raise HarnessError(
-                f"set {config.database_env} before provisioning {track.track_id}"
-            )
-        database = derive_test_database(base_database, track.track_id)
-    environment_values = {
-        "TRADER_DEV_TRACK_ID": track.track_id,
-        "TRADER_TEST_DATABASE": database,
-        config.database_env: database,
-    }
-    for related_database in ("PG_OPTUNA_TEST_DB", "PG_CHECKPOINT_TEST_DB"):
-        if os.environ.get(related_database, "").strip():
-            environment_values[related_database] = database
-    slug = re.sub(r"[^a-z0-9]+", "_", track.track_id.lower()).strip("_") or "track"
-    if os.environ.get("TRADER_OPTUNA_SCHEMA", "").strip():
-        environment_values["TRADER_OPTUNA_SCHEMA"] = f"trader_optuna_{slug}"
-    if os.environ.get("TRADER_CHECKPOINT_SCHEMA", "").strip():
-        environment_values["TRADER_CHECKPOINT_SCHEMA"] = f"trader_checkpoint_{slug}"
-    return environment_values
+    """Verify both live identities and return their names without credentials."""
+    tree = _registered_tree(config, _track(config, track_id))
+    return {mode: load_database(tree, mode).name for mode in ("dev", "test")}
 
 
-def provision_test_database(config: HarnessConfig, track_id: str, *, reset: bool) -> dict[str, str]:
-    """Create one disposable database owned by the configured test role.
+def _environment(config: HarnessConfig, track_id: str, mode: str, database: bool) -> dict[str, str]:
+    tree = _registered_tree(config, _track(config, track_id))
+    root = Path(tree.path)
+    # Never inherit database URLs, PG*, BASH_ENV, credentials, or another
+    # checkout's Python imports. Share a prebuilt uv environment only read-only.
+    env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TERM") if k in os.environ}
+    if os.environ.get("UV_NO_SYNC") == "1" and os.environ.get("UV_PROJECT_ENVIRONMENT"):
+        env.update(UV_NO_SYNC="1", UV_PROJECT_ENVIRONMENT=os.environ["UV_PROJECT_ENVIRONMENT"])
+    env.update(TRADER_DEV_TRACK_ID=track_id, PYTHONPATH=f"{root / 'src'}:{root}",
+               PYTHONNOUSERSITE="1", TZ="UTC")
+    for key, leaf in (("HOME", "home"), ("TMPDIR", "tmp"), ("TRADER_DEV_OUTPUT_DIR", "outputs")):
+        location = config.state_dir / "runtime" / tree.name(mode) / leaf
+        if location.resolve() != location:
+            raise HarnessError("Worktree runtime directories must not be symlinks")
+        location.mkdir(mode=0o700, parents=True, exist_ok=True)
+        env[key] = str(location)
+    if database:
+        db = load_database(tree, mode)
+        env.update(PG_HOST="127.0.0.1", PG_PORT=str(db.port), PG_DB=db.name, PG_USER=db.name,
+                   PG_PASSWORD=db.password, PGHOST="127.0.0.1", PGPORT=str(db.port), PGDATABASE=db.name,
+                   PGUSER=db.name, PGPASSWORD=db.password,
+                   TRADER_CONSOLE_SCOPE_ID=db.name, TRADER_CONSOLE_SCOPE_ENVIRONMENT="synthetic_demo",
+                   TRADER_CONSOLE_DATABASE_URL=f"postgresql://{db.name}:{db.password}@127.0.0.1:{db.port}/{db.name}")
+        if mode == "test":
+            env[WORKTREE_TEST_ENV] = str(tree.receipt("test"))
+    return env
 
-    The derived name must contain the registered track identifier and end in
-    ``_test``. Reset can therefore affect only this worktree's database.
-    """
-    track = _track(config, track_id)
-    base_database = os.environ.get(config.database_env, "").strip()
-    if not base_database:
-        raise HarnessError(f"set {config.database_env} before provisioning {track.track_id}")
-    database = derive_test_database(base_database, track.track_id)
-    prefix = config.admin_prefix
-    admin_values = {
-        key: os.environ.get(f"{prefix}_{key}", "").strip()
-        for key in ("HOST", "PORT", "DB", "USER", "PASSWORD")
-    }
-    missing = [name for name, value in admin_values.items() if not value]
-    if missing:
-        raise HarnessError(f"missing {prefix} settings: {', '.join(missing)}")
-    test_user = os.environ.get("PG_TEST_USER", "").strip()
-    if not test_user:
-        raise HarnessError("PG_TEST_USER is required to own the isolated database")
-    if not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", test_user):
-        raise HarnessError("PG_TEST_USER must be a simple Postgres identifier")
-    if admin_values["DB"].lower() == database:
-        raise HarnessError(f"{prefix}_DB must not equal the derived test database {database!r}")
-    try:
-        admin_port = int(admin_values["PORT"])
-    except ValueError as exc:
-        raise HarnessError(f"{prefix}_PORT must be an integer") from exc
-    try:
-        import psycopg
-        from psycopg import sql
-    except ImportError as exc:  # pragma: no cover - project dependency is present
-        raise HarnessError("psycopg is required to provision a test database") from exc
-    with psycopg.connect(
-        host=admin_values["HOST"],
-        port=admin_port,
-        dbname=admin_values["DB"],
-        user=admin_values["USER"],
-        password=admin_values["PASSWORD"],
-        autocommit=True,
-    ) as connection:
-        exists = connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", [database]).fetchone()
-        if exists and reset:
-            connection.execute(
-                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()",
-                [database],
-            )
-            connection.execute(sql.SQL("DROP DATABASE {} ").format(sql.Identifier(database)))
-            exists = None
-        if not exists:
-            connection.execute(
-                sql.SQL("CREATE DATABASE {} OWNER {} TEMPLATE template0 ENCODING 'UTF8'").format(
-                    sql.Identifier(database), sql.Identifier(test_user)
-                )
-            )
-        connection.execute(sql.SQL("ALTER DATABASE {} SET timezone TO 'UTC'").format(sql.Identifier(database)))
-        for role_environment in ("PG_OPTUNA_TEST_USER", "PG_CHECKPOINT_TEST_USER"):
-            role = os.environ.get(role_environment, "").strip()
-            if role:
-                connection.execute(
-                    sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(
-                        sql.Identifier(database), sql.Identifier(role)
-                    )
-                )
-    state = _read_state(config, track)
-    state["test_environment"] = {
-        "mode": "database",
-        "database": database,
-        "provisioned_at": datetime.now(UTC).isoformat(),
-    }
-    config.state_dir.mkdir(parents=True, exist_ok=True)
-    _state_path(config, track).write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    return test_environment(config, track_id)
+
+def check_environment(config: HarnessConfig, track_id: str, *, requires_database: bool) -> dict[str, str]:
+    """Scope a check to the item's source, scratch space and optional test login."""
+    return _environment(config, track_id, "test", requires_database)
+
+
+def development_environment(config: HarnessConfig, track_id: str) -> dict[str, str]:
+    """Give local services the dev login only. Do not store or print the result."""
+    return _environment(config, track_id, "dev", True)
+
+
+def redact_output(output: str, environment: dict[str, str]) -> str:
+    """Remove the selected login credential before truncating or retaining output."""
+    password = environment.get("PG_PASSWORD")
+    return output.replace(password, "[redacted]") if password else output
 
 
 def _read_state(config: HarnessConfig, track: Track) -> dict[str, Any]:
@@ -1068,18 +1007,8 @@ def _execute_checks(config: HarnessConfig, track_id: str, selected: tuple[Check,
             f"prepare {track_id} before running checks; missing workspace files: {missing_files}"
         )
     results: list[dict[str, Any]] = []
-    isolated_environment = test_environment(config, track_id) if any(
-        check.requires_database for check in selected
-    ) else {}
-    if isolated_environment and not _database_state(config, track):
-        raise HarnessError(
-            f"provision the isolated database before running {track_id}: "
-            f"uv run python tools/development_harness.py provision-db {track_id}"
-        )
     for check in selected:
-        command_environment = os.environ.copy()
-        if check.requires_database:
-            command_environment.update(isolated_environment)
+        command_environment = check_environment(config, track_id, requires_database=check.requires_database)
         completed = _run_with_evidence(check, path, command_environment)
         results.append(
             {
@@ -1088,8 +1017,8 @@ def _execute_checks(config: HarnessConfig, track_id: str, selected: tuple[Check,
                 "profile": check.profile,
                 "requires_database": check.requires_database,
                 "returncode": completed.returncode,
-                "stdout": completed.stdout[-4000:],
-                "stderr": completed.stderr[-4000:],
+                "stdout": redact_output(completed.stdout, command_environment)[-4000:],
+                "stderr": redact_output(completed.stderr, command_environment)[-4000:],
             }
         )
     return results
@@ -1450,7 +1379,15 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--profile", default="focused")
     provision = subparsers.add_parser("provision-db")
     provision.add_argument("track")
-    provision.add_argument("--reset", action="store_true")
+    provision.add_argument("--server", type=Path, required=True)
+    provision.add_argument("--reset", action="store_true", help="Recreate only the disposable test database.")
+    retire = subparsers.add_parser("retire-db")
+    retire.add_argument("track")
+    retire.add_argument("--server", type=Path, required=True)
+    retire.add_argument("--discard-dev", action="store_true", required=True)
+    dev = subparsers.add_parser("run-dev")
+    dev.add_argument("track")
+    dev.add_argument("program", nargs=argparse.REMAINDER)
     environment = subparsers.add_parser("test-env")
     environment.add_argument("track")
     review = subparsers.add_parser("review")
@@ -1498,8 +1435,17 @@ def main(argv: list[str] | None = None) -> int:
             state = run_checks(config, args.track, args.profile)
             print(json.dumps(state, indent=2))
             return 0 if all(item["returncode"] == 0 for item in state["checks"]) else 1
-        elif args.command == "provision-db":
-            print(json.dumps(provision_test_database(config, args.track, reset=args.reset), indent=2))
+        elif args.command in ("provision-db", "retire-db"):
+            tree = _registered_tree(config, _track(config, args.track))
+            action = "retire" if args.command == "retire-db" else ("reset" if args.reset else "provision")
+            manage_databases(tree, args.server.absolute(), action)
+            print(json.dumps(_database_state(config, _track(config, args.track)), indent=2))
+        elif args.command == "run-dev":
+            if not args.program:
+                raise HarnessError("Specify the local service command to run")
+            environment = development_environment(config, args.track)
+            return subprocess.run(args.program, cwd=_worktree(config, _track(config, args.track)),
+                                  env=environment, check=False).returncode
         elif args.command == "test-env":
             print(json.dumps(test_environment(config, args.track), indent=2))
         elif args.command == "review":
@@ -1527,7 +1473,7 @@ def main(argv: list[str] | None = None) -> int:
             values = [track_status(config, track) for track in config.tracks]
             print(json.dumps(values, indent=2) if args.json else render_report(config), end="")
         return 0
-    except HarnessError as exc:
+    except (HarnessError, DevelopmentPostgresError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

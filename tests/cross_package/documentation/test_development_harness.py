@@ -339,13 +339,13 @@ current_state:
 
 
 def test_database_identity_is_unique_and_guarded() -> None:
-    """Each track receives a guarded database name without touching production names."""
-    assert harness.derive_test_database("trader_test", "mcp-capabilities") == (
-        "trader_mcp_capabilities_test"
-    )
-    assert len(harness.derive_test_database("trader_test", "x" * 100)) <= 63
-    with pytest.raises(harness.HarnessError, match="_test or _testing"):
-        harness.derive_test_database("trader", "mcp-capabilities")
+    """Long track names and similar slugs cannot alias another database."""
+    names = set()
+    for item in ("a-b", "a_b", "x" * 100):
+        tree = harness.Worktree(item, "branch", "/path", "/git/item")
+        assert len(tree.name("test")) <= 63
+        names.update(tree.name(mode) for mode in ("dev", "test"))
+    assert len(names) == 6
 
 
 def test_manifest_rejects_dependency_cycles(tmp_path: Path) -> None:
@@ -526,8 +526,8 @@ repository:
     assert (worktree / "local.env").read_text(encoding="utf-8") == "LOCAL=override\n"
 
 
-def test_postgres_profile_injects_the_provisioned_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A database check receives only its track-specific Postgres identity."""
+def test_database_name_alone_does_not_admit_a_postgres_profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Historical name-only state cannot grant authority to run a database check."""
     repository = tmp_path / "repo"
     repository.mkdir()
     _write_intent_source(repository)
@@ -578,6 +578,7 @@ tracks:
         encoding="utf-8",
     )
 
-    state = harness.run_checks(config, "example", "postgres")
-
-    assert state["checks"][0]["returncode"] == 0
+    with pytest.raises(harness.DevelopmentPostgresError, match="provision-db"):
+        harness.run_checks(config, "example", "postgres")
+    env = harness.check_environment(config, "example", requires_database=False)
+    assert "PG_TEST_DB" not in env

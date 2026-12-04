@@ -27,7 +27,9 @@ from psycopg.rows import dict_row
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 MANIFEST_ENV = "TRADER_DEVELOPMENT_PG_MANIFEST"
+WORKTREE_TEST_ENV = "TRADER_WORKTREE_TEST_FILE"
 MANIFEST_KIND = "owned_disposable_development_postgres_v1"
+SHARED_KIND = "shared_worktree_development_postgres_v1"
 
 
 class DevelopmentPostgresError(RuntimeError):
@@ -100,7 +102,7 @@ def load_runtime(path: Path) -> DevelopmentRuntime:
         raise DevelopmentPostgresError(
             "manifest must be runtime.json in its owned run root"
         )
-    if runtime.kind != MANIFEST_KIND or not re.fullmatch(
+    if runtime.kind not in (MANIFEST_KIND, SHARED_KIND) or not re.fullmatch(
         r"[0-9a-f]{24}", runtime.run_id
     ):
         raise DevelopmentPostgresError("manifest is not an owned development run")
@@ -221,12 +223,18 @@ def development_settings(
 ) -> dict[str, Any] | None:
     """Admit the explicit development manifest or return absent, without fallback."""
     values = os.environ if environ is None else environ
+    if WORKTREE_TEST_ENV in values:
+        from .worktree_postgres import selected_test
+
+        return selected_test(values).settings()
     selected = values.get(MANIFEST_ENV, "").strip()
     if not selected:
         return None
     runtime = load_runtime(Path(selected))
+    if runtime.kind == SHARED_KIND:
+        raise DevelopmentPostgresError("Select a worktree test login, not the shared control database")
     try:
-        with psycopg.connect(**runtime.settings()) as connection:
+        with psycopg.connect(**runtime.settings(), hostaddr=runtime.host) as connection:
             assert_development_connection(connection, runtime)
     except psycopg.Error as exc:
         raise DevelopmentPostgresError(
@@ -237,18 +245,27 @@ def development_settings(
 
 def assert_selected_development_connection(connection: psycopg.Connection) -> None:
     """Recheck the selected owned process and actual connection before cleanup."""
+    if WORKTREE_TEST_ENV in os.environ:
+        from .worktree_postgres import selected_test
+
+        selected_test(os.environ, connection=connection)
+        return
     selected = os.environ.get(MANIFEST_ENV, "").strip()
     if not selected:
         raise DevelopmentPostgresError("no development runtime is explicitly selected")
-    assert_development_connection(connection, load_runtime(Path(selected)))
+    runtime = load_runtime(Path(selected))
+    if runtime.kind == SHARED_KIND:
+        raise DevelopmentPostgresError("Cannot clean up the shared control database")
+    assert_development_connection(connection, runtime)
 
 
-def provision_runtime(*, binary_directory: Path, root: Path) -> Path:
+def provision_runtime(*, binary_directory: Path, root: Path, shared: bool = False) -> Path:
     """Create a new private loopback-only cluster; refuse an existing run root.
 
     No global packages, service configuration or operator databases are changed.
     The caller supplies already-downloaded/extracted PostgreSQL binaries. The
-    returned private manifest is the sole fixture opt-in input.
+    shared option reserves this server for worktree databases and retains a
+    private administrator credential. Its control database cannot run tests.
     """
     binary_directory = binary_directory.resolve()
     if not binary_directory.is_relative_to(REPO_ROOT / "artifacts"):
@@ -268,8 +285,7 @@ def provision_runtime(*, binary_directory: Path, root: Path) -> Path:
     password, admin_password = secrets.token_urlsafe(36), secrets.token_urlsafe(36)
     password_file = root / "init-password"
     _write_private(password_file, admin_password)
-    data, sockets = root / "data", root / "socket"
-    sockets.mkdir(mode=0o700)
+    data = root / "data"
     with socket.socket() as candidate:
         candidate.bind(("127.0.0.1", 0))
         port = candidate.getsockname()[1]
@@ -294,9 +310,8 @@ def provision_runtime(*, binary_directory: Path, root: Path) -> Path:
         password_file.unlink(missing_ok=True)
     with (data / "postgresql.conf").open("a") as configuration:
         configuration.write(f"\nlisten_addresses = '127.0.0.1'\nport = {port}\n")
-        configuration.write(
-            f"unix_socket_directories = '{sockets}'\nunix_socket_permissions = 0700\n"
-        )
+        # Clients use loopback TCP. Deep worktree paths can exceed the Unix socket path limit.
+        configuration.write("unix_socket_directories = ''\n")
         configuration.write("timezone = 'UTC'\npassword_encryption = 'scram-sha-256'\n")
     _run(
         [
@@ -313,6 +328,7 @@ def provision_runtime(*, binary_directory: Path, root: Path) -> Path:
     try:
         admin = {
             "host": "127.0.0.1",
+            "hostaddr": "127.0.0.1",
             "port": port,
             "dbname": "postgres",
             "user": "development_admin",
@@ -376,7 +392,7 @@ def provision_runtime(*, binary_directory: Path, root: Path) -> Path:
                 ).format(sql.Identifier(role))
             )
         runtime = DevelopmentRuntime(
-            kind=MANIFEST_KIND,
+            kind=SHARED_KIND if shared else MANIFEST_KIND,
             run_id=run_id,
             root=str(root),
             data_directory=str(data),
@@ -393,7 +409,15 @@ def provision_runtime(*, binary_directory: Path, root: Path) -> Path:
         )
         manifest = root / "runtime.json"
         _write_private(manifest, json.dumps(asdict(runtime), indent=2) + "\n")
-        development_settings({MANIFEST_ENV: str(manifest)})
+        with psycopg.connect(**runtime.settings(), hostaddr=runtime.host) as connection:
+            assert_development_connection(connection, load_runtime(manifest))
+        if shared:
+            with psycopg.connect(**admin) as connection:
+                for name in ("postgres", "template1", database):
+                    connection.execute(
+                        sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(sql.Identifier(name))
+                    )
+            _write_private(root / "worktree-admin", admin_password)
         started = False
         return manifest
     finally:
@@ -414,8 +438,13 @@ def provision_runtime(*, binary_directory: Path, root: Path) -> Path:
 def stop_runtime(manifest: Path) -> dict[str, Any]:
     """Verify ownership/server identity, then stop only this disposable cluster."""
     runtime = load_runtime(manifest)
-    with psycopg.connect(**runtime.settings()) as connection:
+    with psycopg.connect(**runtime.settings(), hostaddr=runtime.host) as connection:
         assert_development_connection(connection, runtime)
+        if runtime.kind == SHARED_KIND and connection.execute(
+            "SELECT 1 FROM pg_database WHERE NOT datistemplate AND datname NOT IN ('postgres', %s)",
+            [runtime.database],
+        ).fetchone():
+            raise DevelopmentPostgresError("Retire all worktree databases before stopping the shared server")
     _run(
         [
             str(Path(runtime.binary_directory) / "pg_ctl"),
@@ -485,12 +514,13 @@ def main() -> None:
     provision = commands.add_parser("provision")
     provision.add_argument("--binary-directory", type=Path, required=True)
     provision.add_argument("--root", type=Path, required=True)
+    provision.add_argument("--shared", action="store_true", help="Reserve this server for isolated worktree databases.")
     for name in ("inspect", "stop"):
         command = commands.add_parser(name)
         command.add_argument("--manifest", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "provision":
-        path = provision_runtime(binary_directory=args.binary_directory, root=args.root)
+        path = provision_runtime(binary_directory=args.binary_directory, root=args.root, shared=args.shared)
         print(
             json.dumps(
                 {
@@ -504,8 +534,10 @@ def main() -> None:
     elif args.command == "stop":
         print(json.dumps(stop_runtime(args.manifest), indent=2))
     else:
-        development_settings({MANIFEST_ENV: str(args.manifest)})
-        print(json.dumps(load_runtime(args.manifest).public_report(), indent=2))
+        runtime = load_runtime(args.manifest)
+        with psycopg.connect(**runtime.settings(), hostaddr=runtime.host) as connection:
+            assert_development_connection(connection, runtime)
+        print(json.dumps(runtime.public_report(), indent=2))
 
 
 if __name__ == "__main__":
