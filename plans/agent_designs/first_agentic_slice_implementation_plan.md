@@ -74,7 +74,7 @@ identifies:
 - implementation comparison and reuse/adapt/author evidence;
 - immutable branch, delegation, candidate-attempt and admission lineage;
 - assumptions, uncertainty, consumed budgets and unresolved questions; and
-- the permitted next action, normally future handoff to Experiment Design.
+- the permitted next action, such as a prospective signal or allocation protocol from Quantitative Methods.
 
 The path is agentic only if models make meaningful, evidence-responsive choices about agenda, delegation, investigation,
 tool use, implementation approach and revision. Deterministic validation, a hard-coded route disguised as a model
@@ -101,7 +101,7 @@ agent, or prose wrapped around the frozen orchestration does not satisfy the out
 
 - Knowledge Research and source ingestion for research-backed implementations.
 - Quantitative Methods and source-backed implementation briefs.
-- Experiment Design, backtest execution, optimisation, robustness, walk-forward analysis and independent Evaluation.
+- Prospective study design, backtest execution, optimisation, robustness, walk-forward analysis and independent Evaluation.
 - ML feature engineering, training, registry promotion, signal research, monitoring or an ML Agent.
 - Strategy-performance judgment, recommendation, paper-candidate preparation, deployment or broker mutation.
 - Compatibility with current `trader_agents` imports, graphs, tasks, policies, catalogues, checkpoints or stored state.

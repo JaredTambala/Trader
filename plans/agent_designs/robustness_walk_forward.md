@@ -14,8 +14,11 @@ and delivery progress are maintained in Notion's
 
 The accepted boundary assigns this agent both specialist plan design and evidence inspection:
 
-- Experiment Design supplies the immutable research claim, evidence partitions, protected-stage rules, stage gates,
-  overall budget, and the envelope within which robustness/WFO work is authorized.
+- The Coordinator supplies the approved strategy baseline, exact component and data versions, research claim,
+  protected evidence rules, budget and permitted challenges. Quantitative Methods supplies the accepted signal
+  or allocation study protocol when it is a parent of the strategy investigation. A fixed baseline replay can end
+  with the Coordinator and execution services. Delegate here when window selection, stress design or interpretation
+  requires specialist judgment.
 - The Robustness & Walk-Forward Agent synthesizes the relevant canonical outputs of multiple agents to create the
   detailed attack and walk-forward plan appropriate to the exact strategy and Data slice.
 - Its plan may be authored before results, after declared development evidence, or after prior specialist findings. It
@@ -48,7 +51,7 @@ Depending on the strategy and stage, the delegation may include:
   semantics, state, warmup, expected failure modes, and unresolved caveats;
 - **Strategy Engineering:** exact implementation/build-contract refs, admission evidence, dependencies, timing/state
   behavior, parent lineage, and limitations;
-- **Experiment Design:** the approved charter, hypothesis and claims, evidence roles, stage gates, baseline/selection
+- **Coordinator and Quantitative Methods:** the approved charter, hypothesis and claims, evidence roles, stage gates, baseline/selection
   rules, protected inputs, authority envelope, overall budget, and required approvals;
 - **Experiment execution services:** canonical baseline/comparison/optimisation refs, complete trial ledgers, execution
   anomalies, costs, and bounded findings only when the charter permits them to be observed;
@@ -76,7 +79,7 @@ confirmation over that period.
 
 ## Plan authority and contract
 
-Inside the Experiment Design envelope, the agent decides:
+Inside the approved research protocol, the agent decides:
 
 - which claims, assumptions, dependencies, and failure modes to attack;
 - cost, latency, timing, parameter-neighborhood, data degradation, window, regime, asset/universe, concentration,
@@ -99,7 +102,7 @@ successor lineage.
 Every proposed plan returns through the Research Coordinator and passes deterministic schema, lineage, evidence-access,
 budget, capability, and authority-envelope validation before protected execution.
 
-The plan does not require a new operator decision when it stays entirely inside an already approved Experiment Design
+The plan does not require a new operator decision when it stays entirely inside an already approved research
 envelope and introduces no material assumption. After validation, the coordinator may advance the existing stage gate
 and redelegate the exact immutable plan for execution; this is policy application, not coordinator approval of a new
 research decision.
@@ -118,8 +121,8 @@ execute protected work while material approvals are pending.
 After plan approval, the agent may choose permitted tool ordering, create exact immutable variants/folds, start bounded
 jobs, inspect status and canonical results, retry idempotent operational failures, and synthesize sensitivity findings.
 It may not modify plan fields in response to results. A new attack, fold rule, tuning policy, or evidence scope creates
-an immutable successor plan through the coordinator; exceeding the parent charter also requires a successor Experiment
-Design protocol.
+an immutable successor plan through the coordinator; a change outside the parent charter returns to the Coordinator for a successor protocol
+and renewed human approval before execution.
 
 ## Specialist execution boundary
 

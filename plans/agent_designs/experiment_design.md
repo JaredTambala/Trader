@@ -1,14 +1,12 @@
 # Experiment Design Agent Design
 
-Design status: architecture review in progress; this document does not authorize implementation.
+**Historical proposal, superseded 1 December 2026.** The Product Owner assigned signal and allocation study design
+to [Quantitative Methods](quantitative_methods.md#designing-signal-and-allocation-studies). The [current role
+map](../agent_designs.md#research-agent-responsibilities) assigns baseline backtests to the Coordinator and
+longitudinal challenges to Robustness & Walk-Forward. Human approval, protected evidence, immutable protocols
+and independent review carry forward. Runtime actor names and retained protocol records keep their original meaning.
 
-Last reviewed: 2026-10-09 (complete architecture proposal; human acceptance pending).
-
-This document is the canonical build-lifecycle architecture record for the Experiment Design Agent. Review status and
-shared principles are maintained in the parent [Agent Designs](../agent_designs.md) workbook. System-level direction
-remains in [Agentic Research Orchestration Redesign](../agentic_orchestration_redesign.md). Work assignment and delivery
-progress are maintained in Notion's
-[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52).
+The October 2026 proposal below records the rationale and requirements that preceded this decision.
 
 ## Established design constraints
 
@@ -259,11 +257,7 @@ receives only the approved protocol's envelope and stage-permitted canonical evi
 delegation. Out-of-envelope specialist needs return to Experiment Design as an explicitly authorized successor
 protocol question.
 
-## Review decision required
+## Disposition
 
-This is a complete proposal for the standard architecture record, not an accepted charter or implementation
-authorization. Human review must explicitly accept or amend the two-phase brief/protocol boundary, especially whether
-an agent may propose a `HypothesisBrief` before candidate construction, and then accept the remaining authority,
-entry, context, program, capability, loop, state, return, termination, evaluation, and concurrency fields together.
-Only after that decision should the parent register mark this record accepted and dependent implementation work move
-out of its design gate.
+The October proposal did not proceed as a standalone agent charter. Use the current role map above for planning,
+implementation requests and specialist handoffs. The proposal remains available for the provenance of its protocol safeguards.

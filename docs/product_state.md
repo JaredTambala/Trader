@@ -1001,22 +1001,20 @@ sandbox mechanics remain spike-owned. Admission repair is bounded by candidate-a
 every revision needs an actionable finding and material source change, while equivalent failures and policy or contract
 problems terminate or escalate.
 
-The Experiment Design Agent review has a complete two-phase architecture proposal in its separate
-[Experiment Design design](_plans/agent_designs/experiment_design.md). The governance context now persists a
+The [historical Experiment Design proposal](_plans/agent_designs/experiment_design.md) documented two phases of protocol
+authoring. The governance context persists a
 revisioned `HypothesisBrief` as an Experiments-owned `hypothesis_card` before protocol authoring. The brief records the
 question, mechanism, falsifier, intended universe/timeframe, typed data requirements, strategy intent, risk intent,
 expected evidence, assumptions, and outcome-to-decision rules; exact retries are idempotent, contradictory scopes and
 unauthorized actors fail closed, and downstream Data, Strategy Engineering, and Evaluation receive a digest-pinned
 reference. This is a deterministic artifact boundary,
 not a claim that the Console or a model-backed Hypothesis Agent is complete. Prospective immutable protocols, explicit
-material assumptions, operator approval, and successor-protocol lineage remain foundational. Experiment Design owns
-the research claim, protected-evidence roles, stage gates, overall budgets, and the authority envelope for later work.
-Detailed attack and walk-forward plan design belongs to the Robustness & Walk-Forward Agent, which synthesizes
-coordinator-supplied canonical outputs from relevant specialists and records whether its plan is prospective, staged-
-prospective, or exploratory. The proposed boundary gives the Coordinator ownership of the research purpose, scope,
-and branch, while Experiment Design may formulate a bounded hypothesis brief before candidate construction and later
-author the protocol over an accepted brief and qualified inputs. Human acceptance of that boundary and the remaining
-standard architecture fields is still required. A deterministically validated RWFO plan may advance
+material assumptions, operator approval, and successor-protocol lineage remain foundational. The
+[accepted research agent responsibilities](_plans/agent_designs.md#research-agent-responsibilities) assign signal
+and allocation study design to Quantitative Methods. The researcher and Coordinator frame the question with Methods.
+The Coordinator requests baseline runs over approved strategy inputs. Robustness & Walk-Forward designs the
+detailed challenges and records which evidence was visible before selection. Independent evaluation considers all
+material results. A deterministically validated RWFO plan may advance
 inside the approved experiment envelope without another operator decision; material assumptions, scope, protected-data
 access, cost, or other out-of-envelope decisions interrupt through the coordinator for explicit authority. RWFO
 invokes plan-pinned deterministic attack/fold execution capabilities. There is no target Experiment Execution Agent:
@@ -1036,8 +1034,8 @@ qualification outside the claim.
 The selected implementation focus is now the first Coordinator–Data–Strategy agentic slice. It will prove real-model
 agenda formation, specialist delegation, multi-asset Data tool use and bounded backfill, implementation-catalogue
 comparison, isolated reuse/adapt/author decisions, failed-admission revision, canonical evidence return, interrupts,
-restart, and fail-closed behavior. The provisional cutoff is an admitted strategy/risk candidate; Experiment Design and
-coordinator-invoked deterministic experiment execution follow only after this slice is qualified.
+restart, and fail-closed behavior. This first-slice review stopped at an admitted strategy/risk candidate. Study design and Coordinator-invoked
+deterministic execution have separate qualification requirements.
 
 The ML Signal Research Agent and active ML delivery are intentionally parked. Existing controlled ML runtime artifacts
 and behavior remain part of current product state. Roadmap `ready` labels on individual ML capabilities continue to
@@ -1277,15 +1275,15 @@ the current first slice.
 | Agent | Current operational state | Target state | Main gap |
 | --- | --- | --- | --- |
 | Data Research Agent | A strict model/tool loop investigates complete composite scope through role- and phase-scoped MCP, performs only approved bounded loading, revalidates evidence, and returns exact snapshot refs or typed blockers. Scripted conformance is focused; the rejected Qwen profile failed three repeated ready-scope choice tests. The still-gated LFM contract has now been run diagnostically twice and failed strict turn-schema validation before any MCP call. | Controlled Data specialist with broader calendar/provider coverage and measured behavioral reliability. | Resolve the Coordinator and Data model-choice failures before controlled real-MCP/Postgres recovery, prompt-security, and repeated evaluation. |
-| Experiment Design Agent | No model-backed graph in the clean runtime. Deterministic proposal services remain available through MCP. | Model-backed Experiment Design Agent that converts briefs, candidates, and Data slices into prospective experiment charters with protected-evidence roles, stage gates, specialist authority envelopes, and material approval requests. | Free-form interpretation, staged evidence contracts, scientific replanning, structured agent program, and behavioral evaluation. |
+| Experiment Design runtime identity | Deterministic protocol proposal services are available through MCP. | Signal and allocation study design belongs to Quantitative Methods. Existing actor names preserve receipt attribution. | Study-design authority and real-model qualification are separate delivery work. |
 | Knowledge Research Agent | No separate current identity. Full-document source ingestion, hybrid retrieval, bounded evidence dereferencing, exact claim spans, and method artifacts are currently assigned to the deterministic Quantitative Methods surface. | Optional bounded evidence investigator under the Supervisor; ordinary direct retrieval and component definition review stay with the Supervisor. | Bounded direct Supervisor retrieval for existing component contracts has offline PostgreSQL and MCP coverage. An actual model-backed source handoff remains to be qualified. Deep-worker entry, evidence return, recovery and comparative benefit evaluation are deferred and do not gate M1. |
-| Quantitative Methods Agent | Allowlist, approved decision boundary and deterministic MCP tools exist. No complete specialist graph coordinates them. | Pre-code, outcome-blind specialist that converts a passed dossier into a validated implementation brief with source-backed and engineering decisions separated. | Model policy, brief contract/validation, role-scoped MCP composition, and measured multi-source handoff quality. |
+| Quantitative Methods Agent | Scoped component authoring exposes definition proposals and formal checks. See the [implemented role policy](_packages/trader_agents/roles_and_authority.md). | Define component meaning and propose prospective signal and allocation studies over accepted revisions and qualified inputs. | Verify the study-design handoff and protected-evidence boundary separately from the component authoring path. |
 | Research Coordinator | The user-facing model creates/revises typed agendas, delegates context-isolated Data/Strategy work, schedules disjoint work concurrently, verifies canonical refs, checkpoints decisions before receipt mutation, records decisions, interrupts for authority, supports owning-operator cancellation, and returns grounded terminal results. Scripted behavior is focused; the active LFM profile passed three Data-only selections but failed the material-ambiguity case. | Controlled supervisor extended to later accepted specialists and deterministic experiment execution tools. | Resolve and pass the complete Coordinator model gate, then controlled security/scale/recovery evidence, repeated evaluation, and final acceptance. |
 | Strategy Engineering Agent | A catalogue-first model/tool loop compares prior implementations, reuses only exact admitted versions, or authors/checks/packages/submits code through isolated Coding Workspace and admission MCP tools. An actionable failed admission cleans up the workspace and may consume one bounded new candidate attempt. | Controlled coding specialist with qualified real sandbox execution and robust bounded admission repair. | Frozen real-container, prompt-security, fresh-process repair, and repeated real-model qualification. |
 | ML Agent | Ownership and deployment MCP tools exist; no ML Agent graph exists. | Parked future ML Signal Research Agent coordinating point-in-time features, training, evaluation, MLflow registry evidence, runtime parity, and drift. | Intentionally deferred until the first non-ML agentic slice is qualified; deterministic ML lifecycle tools and model-backed qualification remain future gaps. |
 | Evaluation Agent | Optimisation Evaluation service/tool exists; no Evaluation graph exists. | Independent model-backed critic of leakage, selection, costs, robustness, completeness, and alternative explanations. | Broader attribution/evaluation tools, isolated context, agent program, and evidence-grounding evaluations. |
 | Adversarial Agent | Optimisation audit planning and judgment tools exist; no Adversarial graph exists. | Robustness & Walk-Forward Agent that synthesizes multi-agent evidence into a staged plan, operates it after approval, inspects sensitivity, and requests successors without issuing the final verdict. | General robustness and WFO tools, canonical multi-agent input contract, staged-plan schema, model policy, and behavioral qualification. |
-| Hypothesis Agent | No standalone graph; the deterministic governance service persists revisioned hypothesis cards and enforces actor authorization. | No initial standalone agent; hypothesis formation belongs to Experiment Design with Strategy Engineering and Quantitative Methods support. | Reconsider only if isolated divergent ideation produces measured benefit; Console and MCP creation remain future slices. |
+| Hypothesis Agent | No standalone graph; the deterministic governance service persists revisioned hypothesis cards and enforces actor authorization. | The researcher frames the claim with the Research Coordinator and Quantitative Methods. | Reconsider only if isolated divergent ideation produces measured benefit; Console and MCP creation remain future slices. |
 
 ## Reading older orchestration records
 

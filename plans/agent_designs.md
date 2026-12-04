@@ -16,6 +16,31 @@ priority, dependency, and delivery progress are maintained in Notion's
 [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52). Architecture and design decisions remain
 authoritative in this workbook and its owning records.
 
+## Research agent responsibilities
+
+Product Owner decision, 1 December 2026. **Research Coordinator** is the single agent the researcher speaks with.
+The Console currently calls it *Research Supervisor*. The registered *Quant Research Supervisor Agent* owns
+deterministic workflow tools. Its identity in tool records and receipts does not confer a second conversational role.
+
+| Research question | Who decides and what is handed on |
+| --- | --- |
+| What does a source establish? | The Coordinator searches the approved document collection and opens the cited passage. Optional Knowledge Research investigates difficult, conflicting or multi-source questions. The researcher can inspect the source version, equation, context and unresolved choices. |
+| How is a signal measured, and does it predict the specified outcome? | Quantitative Methods defines the calculation and its reference cases, then proposes a prospective efficacy study when requested. Data Research qualifies the point-in-time observations. Strategy Engineering builds the accepted definition. Independent checks establish conformance. The approved study yields separate scientific evidence. |
+| How should positions be sized? | Methods defines the allocation rule and designs the comparison using the same dated forecasts, starting portfolio and constraints. Engineering implements the accepted rule. The study records target positions and cash, and identifies which cost or execution assumptions support any economic claim. |
+| What did the composed strategy actually do? | The Coordinator binds the chosen component, data, timing, risk and cost versions to the approved baseline and requests a deterministic backtest. Orders, fills, holdings and costs explain the result. |
+| Does it hold up through time or under stress? | Robustness & Walk-Forward proposes the challenges, selection windows, tuning rules and evidence limits. Approved jobs return all folds, failures and combined out-of-sample results. The specialist interprets sensitivity. Independent evaluation assesses what the complete evidence supports, and the researcher decides what to retain, revise or reject. |
+
+The research question and **versioned experiment protocol** are durable artifacts. Methods owns signal and allocation
+study design. Hypothesis formation belongs to the researcher, Coordinator and Methods. The earlier standalone
+[Experiment Design proposal](agent_designs/experiment_design.md) is historical. Retain its safeguards in the
+[Methods study procedure](agent_designs/quantitative_methods.md#designing-signal-and-allocation-studies).
+ML expertise applies when the question involves fitted models. The Evaluation charter remains provisional.
+
+A researcher can stop after adopting a checked component. A subsequent study consumes that exact definition and
+implementation alongside the qualified data. The Coordinator carries each accepted artifact into the next handoff
+and preserves prior results when an assumption changes. Use this map for design work and the
+[package authority reference](../src/trader_agents/docs/roles_and_authority.md) for current runtime identities.
+
 ## How shared decisions apply to component authoring
 
 A researcher may propose meaning and Python together. Engineering receives the pinned Python as a starting
@@ -71,7 +96,7 @@ Provider schemas must express conditional role requirements already enforced at 
 required for one specialist and forbidden for another belongs in explicit complete alternatives, not a nullable
 field whose real requirement is hidden in a runtime validator. Never repair that mismatch by rewriting a model choice.
 
-Last reviewed: 2026-11-18 (Deep Agents selected for the research Supervisor).
+Supervisor runtime decision, 18 November 2026 (Deep Agents).
 
 The approved Supervisor target uses one Deep Agents parent for component conversations and existing research
 briefs. Specialists retain their own model/tool loops. Trader authenticates each delegation, accounts for every
@@ -103,9 +128,8 @@ plan should then be deleted or reduced to unresolved implementation notes.
 | [Research Coordinator](agent_designs/research_coordinator.md) | accepted | accepted for first slice; dialogic extension pending concrete contracts | accepted for first slice | Charter accepted; first-slice supervisor, policy, concurrency, recovery, and specialist-handoff patterns accepted on 2026-09-01. Dialogic product requirements recorded on 2026-11-14; expanded interface and model qualification remain pending. |
 | [Data Research Agent](agent_designs/data_research.md) | accepted | accepted for first slice; workbench Data lifecycle extension proposed | accepted for first slice | Multi-asset scope and bounded acquisition baseline accepted. Source-aware durable acquisition, profile qualification, correction/impact and operation-attributed recovery extension proposed on 2026-11-14. |
 | [Knowledge Research Agent](agent_designs/knowledge_research.md) | optional deep-investigation boundary accepted | deferred detailed worker record | benefit must be demonstrated | Supervisor owns research intent and ordinary retrieval. Deep research is an optional bounded delegation, not a mandatory authoring stage or M1 dependency. |
-| [Quantitative Methods Agent](agent_designs/quantitative_methods.md) | accepted | reviewed for sourced and operator-defined authoring | accepted for bounded model/tool implementation; qualification pending | Complete entry, context/trust, model/tool loop, evidence, recovery, termination and concurrency record reviewed for the authorized workbench on 2026-11-15. No runtime or actual-model qualification is implied. |
+| [Quantitative Methods Agent](agent_designs/quantitative_methods.md) | accepted | component authoring reviewed; signal and allocation study design assigned | component path reviewed | Owns the mathematical definition, reference cases and prospective component studies. The implementation evidence distinguishes the available authoring path from the study-design target. |
 | [Strategy Engineering Agent](agent_designs/strategy_engineering.md) | accepted | accepted for first slice and authorized pure-component authoring | accepted for bounded model/tool implementation; extended qualification pending | Reusable component authoring/admission, canonical meaning projection, independent cases and exact human decisions reviewed on 2026-11-15. Extended runtime delivery remains separately verified. |
-| [Experiment Design Agent](agent_designs/experiment_design.md) | in review | proposed, acceptance pending | pending | Complete two-phase architecture proposal: Experiment Design may formulate a bounded hypothesis brief before candidate construction, then a protocol over an accepted brief and qualified inputs; human acceptance remains required. |
 | [Robustness & Walk-Forward Agent](agent_designs/robustness_walk_forward.md) | accepted | pending | pending | Multi-agent plan design, pre-approved-envelope authority, and direct plan-pinned specialist execution are accepted; the remaining standard record is pending. |
 | [Durable Research Operation Model](agent_designs/long_running_operation_model.md) | service boundary | accepted | accepted | Backtest, optimisation, WFO, and training use one durable job contract; synchronous calls are limited to bounded preflight, reads, commands, and reconciliation. |
 | ML Signal Research Agent | parked | pending | pending | Intentionally deferred on 2026-08-28; it does not block the first Coordinator–Data–Strategy implementation slice. |

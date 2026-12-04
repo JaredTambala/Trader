@@ -1,5 +1,9 @@
 # Agentic Research Orchestration Redesign
 
+Use the [accepted research agent responsibilities](agent_designs.md#research-agent-responsibilities) and
+[Methods study procedure](agent_designs/quantitative_methods.md#designing-signal-and-allocation-studies) for design
+and implementation planning. The single conversational role is Research Coordinator.
+
 Design status: architecture and design authority for the target agentic research system. Work authorization,
 assignment, and delivery progress are maintained in Notion's
 [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) and
@@ -29,7 +33,7 @@ multi-asset Data readiness, implementation comparison, isolated coding, failed-a
 interrupt/restart behavior, and bounded fail-closed termination across repeated runs.
 
 Only the complete architecture and shared pattern decisions required by this slice gate its framework spike and
-implementation. Knowledge-backed authoring, Experiment Design/execution, RWFO, and Evaluation remain later extensions.
+implementation. Knowledge-backed authoring, study design and execution, RWFO, and Evaluation remain later extensions.
 The ML Signal Research Agent and new ML lifecycle capability work are parked until this first slice is qualified;
 existing controlled ML behavior is not removed.
 
@@ -123,7 +127,6 @@ operator research brief
        Knowledge Research (optional extended investigation)
        Quantitative Methods
        Strategy Engineering
-       Experiment Design
        ML Signal Research
   -> each specialist returns structured findings and canonical evidence to Coordinator
   -> operator approves material assumptions and bounded execution budget
@@ -156,7 +159,6 @@ operator <-> Research Coordinator <-> approval interrupt
                     +--> optional deep research worker -+
                     +--> Quantitative Methods Agent ----+
                     +--> Strategy Engineering Agent ----+--> structured findings + artifact refs
-                    +--> Experiment Design Agent -------+
                     +--> deterministic experiment execution MCP
                     +--> Robustness & WFO Agent --------+
                     +--> ML Signal Research Agent ------+
@@ -221,11 +223,11 @@ finding merely to keep a branch alive.
 | Evidence returned | Permitted coordinator response | Required scientific treatment |
 | --- | --- | --- |
 | A baseline is clearly poor | Stop; request diagnosis; commission a code correction; or explore pre-authorized alternatives. | A bug fix may preserve the question but creates a new implementation version. Performance-driven changes create a new attempt and remain visible. |
-| Initial hyperparameters are poor | Invoke further deterministic optimisation only inside an already approved search space and budget, or return to Experiment Design for a successor protocol. | Every trial remains in the ledger. Parameters outside the prospective space require a new protocol/approval and cannot reuse the same sealed holdout claim. |
-| An asset pair is unsuitable | Ask Data Research and Experiment Design to investigate another pair only when the brief authorizes universe exploration. | The new pair is a new research branch, expands the multiplicity record, and requires fresh Data evidence. Otherwise the coordinator interrupts for operator scope. |
+| Initial hyperparameters are poor | Invoke further deterministic optimisation only inside an already approved search space and budget, or ask the Coordinator to obtain a successor protocol. | Every trial remains in the ledger. Parameters outside the prospective space require a new protocol/approval and cannot reuse the same sealed holdout claim. |
+| An asset pair is unsuitable | Ask Data Research and Quantitative Methods to investigate another pair only when the brief authorizes universe exploration. | The new pair is a new research branch, expands the multiplicity record, and requires fresh Data evidence. Otherwise the coordinator interrupts for operator scope. |
 | Initial evidence is reasonably promising | Delegate robustness and walk-forward work when prerequisites, budget, and brief criteria are satisfied. | “Promising” is provisional. It grants no promotion and does not bypass independent Evaluation. |
 | Walk-forward results are stable | Send the full branch to Evaluation or request a targeted robustness gap identified in the return. | The coordinator cites fold-level and stitched out-of-sample evidence; it does not infer stability from an aggregate alone. |
-| Walk-forward results are unstable | Stop, ask Evaluation for a failure assessment, or fork a successor hypothesis through Design/Strategy Engineering. | The failed walk-forward remains canonical. Retuning from it starts a new exploratory lineage and cannot be reported as the original confirmation. |
+| Walk-forward results are unstable | Stop, ask Evaluation for a failure assessment, or fork a successor hypothesis with the Coordinator and Quantitative Methods. | The failed walk-forward remains canonical. Retuning from it starts a new exploratory lineage and cannot be reported as the original confirmation. |
 | A specialist asks for an action outside coordinator authority | Delegate to the owning specialist if already in scope, otherwise ask the operator or stop. | The coordinator cannot manufacture approval, widen scope, or substitute its judgment for the owning authority. |
 
 ## Agent Responsibilities
@@ -235,15 +237,14 @@ finding merely to keep a branch alive.
 | Research Coordinator | Interpret the brief, build and revise the agenda, review every specialist return against cited evidence, choose specialists, advance/revise/fork/stop branches, invoke approved main-protocol execution, allocate bounded work, ask for approvals, reconcile disagreements, and synthesize the final answer. | Specialist delegation, read-only artifact/resource and comparison tools, plan-pinned main-protocol execution/job capability, research-branch/session state, loop/budget inspection, and approval tools. | Does not forge or override specialist evidence, construct granular execution mutations, silently alter an approved protocol, expand scope, reuse confirmatory evidence for tuning, admit code, promote models, or execute trades. |
 | Data Research Agent | Determine the data investigation needed, choose discovery/quality/ingestion tools, assess fitness, and propose remediation. | Symbol discovery, inventory, ingestion, dataset manifests, calendar-aware quality, bounded data summaries. | Does not decide strategy merit or hide quality failures. External acquisition remains gated. |
 | Knowledge Research Agent (optional) | Investigate a bounded question delegated by the Supervisor; compare approved sources and return exact support, conflicts and gaps. | Scoped retrieval and evidence reads; later source-navigation/ingestion capabilities only when separately authorized and implemented. | Does not own the conversation, approve a definition, require a method-card publication, invent missing detail, author code or acquire an unapproved source. |
-| Quantitative Methods Agent | Before code or backtests exist, formalise the proposed component definition and its supplied evidence into a checked implementation brief. | Exact component revisions, validated source claims where used, formal/reference checks and Trader interface constraints; an optional dossier is one evidence input. | Does not inspect outcomes, select experiment statistics, silently fill source gaps, hide conflicts, approve the human's choices or author executable code. |
+| Quantitative Methods Agent | Formalise component meaning and propose prospective signal and allocation efficacy studies. | Cited source evidence, accepted component and Data versions, worked cases, hypothesis brief, protocol, partitions, budget and search limits. | Protected outcomes remain sealed during design. Researcher approvals, executable code, detailed walk-forward challenges and final independent assessment have separate owners. |
 | Strategy Engineering Agent | Decide whether to reuse, adapt, or author a candidate from an accepted source-backed or operator-specified build contract; inspect failures; revise code; and submit an implementation for admission. | Typed build contracts, implementation catalogue/comparison evidence, isolated coding workspace, repository search, file editing, tests, strategy/risk admission and validation. | Generated code is untrusted until admitted. It cannot fill missing behavioral semantics, reinterpret research evidence, write the product repository, or execute outside its sandbox without explicit developer authority. |
-| Experiment Design Agent | Turn the question, exact candidate, and Data slice into a prospective experiment charter: hypotheses, baseline/selection protocol, evidence partitions, protected-stage envelopes, criteria, overall budgets, confounders, and approvals. When new evidence warrants scope-level redesign, propose a separately identified successor protocol. | Artifact reads, protocol proposal, power/sample checks, experiment-cost estimation, evidence-stage and authority-envelope validation. | Cannot revise the protocol after observing protected results under the same identity, design detailed specialist attacks/folds, hide predecessor evidence, or approve its own assumptions. |
 | Robustness & Walk-Forward Agent | Synthesize coordinator-supplied canonical outputs from relevant specialists into a staged robustness/WFO plan; after validation and approval, operate specialist tools, recover jobs, inspect sensitivity and stitched out-of-sample behavior, and identify gaps. | Experiment charter, Data/method/implementation/execution/ML/review refs, immutable plan/variant/fold operations, attack and walk-forward execution/stitching, robustness reports. | Cannot expand the charter, approve its own material assumptions, hide which evidence informed its plan, mutate an approved plan after seeing results, or issue the final recommendation. |
 | ML Signal Research Agent | Choose point-in-time features, training/evaluation approach, model family, tuning protocol, and drift investigation for complex signals. | Feature/training artifacts, MLflow experiments and registry, predictive evaluation, deployment parity, prediction and drift evidence. | Cannot promote a model or treat training metrics as trading evidence. Backtests and independent review remain required. |
 | Evaluation Agent | Challenge evidence completeness, leakage, selection bias, costs, robustness, and alternative explanations; issue an independent verdict. | Read-only access to canonical evidence, attribution, evaluation reports, requested follow-up tasks through the coordinator. | Cannot mutate experiments, create a better-looking result, or approve paper trading. |
 
 A validated robustness/WFO plan may proceed without another operator decision only when every material field remains
-inside the already approved Experiment Design envelope. New material assumptions, scope, protected-data access,
+inside the already approved research protocol. New material assumptions, scope, protected-data access,
 cost/compute exposure, external mutation, or model-training policy interrupt through the coordinator for explicit
 authority; splitting work cannot evade the envelope.
 
@@ -252,10 +253,9 @@ compilation/execution for baseline, comparison, and optimisation work; RWFO invo
 surface for variants and folds. Code owns scheduling, resource enforcement, idempotent recovery, reconciliation, and
 canonical persistence. Semantic blockers return to the invoking agent rather than being resolved inside execution.
 
-Hypothesis generation is initially a responsibility of Experiment Design, assisted by Strategy Engineering and
-Quantitative Methods. It becomes a separate agent only if evaluation shows that an isolated divergent-ideation context
-improves outcomes. Final recommendation synthesis initially belongs to the coordinator, but it must preserve the
-Evaluation verdict and cited dissent rather than averaging it away.
+The researcher frames the hypothesis with the Coordinator and Quantitative Methods. The Coordinator synthesises the
+returned evidence and preserves the independent assessment and cited dissent. For a composed strategy it selects
+the approved baseline and invokes deterministic execution. Robustness & Walk-Forward owns longitudinal challenges.
 
 ## Per-Agent Design Authority
 
@@ -894,7 +894,7 @@ M1; optional deep-research scenarios apply only when that capability is implemen
 2. Every specialist outcome, including partial and failed work, rejoins the coordinator through the evidence-return
    contract before another specialist is invoked.
 3. Across the applicable suites, the coordinator selects and invokes Data Research, optional Knowledge Research, Quantitative Methods,
-   Strategy Engineering, Experiment Design, Robustness, and Evaluation agents as needed, while
+   Strategy Engineering, Robustness, and Evaluation as needed, while
    omitting at least one irrelevant specialist in another scenario.
 4. At least one specialist chooses among multiple MCP tools and revises its action after an observation.
 5. A knowledge-backed component path binds exact source evidence to the human-reviewed definition and checked brief;
@@ -952,7 +952,7 @@ implementation begins until the design review and framework spike are accepted.
 - Prove materially different natural-language agendas, multi-asset data fitness/backfill/revalidation, implementation-
   catalogue comparison, reuse/adapt/author decisions, isolated coding, admission failure/revision, canonical evidence
   handoff, interruption, restart, injection resistance, and bounded termination across repeated real-model runs.
-- Stop at an admitted strategy/risk candidate for the initial qualification. Experiment Design and deterministic
+- Stop at an admitted strategy/risk candidate for the initial qualification. Study design and deterministic
   execution are the next extension rather than hidden first-slice scope.
 
 ### Research-backed implementation vertical slice
@@ -968,7 +968,7 @@ implementation begins until the design review and framework spike are accepted.
 
 ### Prospective experiment loop
 
-- Add the Experiment Design Agent and deterministic coordinator-invoked protocol execution/job MCP capabilities.
+- Extend Quantitative Methods with prospective study design and give the Coordinator bounded protocol execution through deterministic MCP services.
 - Prove prospective design, material approval, baseline execution, bounded optimisation, result-driven but
   non-p-hacking replanning, successor protocols, permitted asset/candidate branches, and safe early termination.
 

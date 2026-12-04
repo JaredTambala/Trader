@@ -57,18 +57,20 @@ Use Notion as the source of truth for development planning and progress:
 
 ## Agent Definitions
 
-Follow [roles_and_authority.md](src/trader_agents/docs/roles_and_authority.md) for the authoritative boundaries.
+Start with the [accepted research agent responsibilities](plans/agent_designs.md#research-agent-responsibilities)
+for agent design and handoffs. Consult [roles and authority](src/trader_agents/docs/roles_and_authority.md) before
+using or changing a runtime identity, tool grant or persisted receipt.
 
-- Data Agent: owns symbol discovery, dataset manifests, data inventory, quality reports, and explicit bounded loading
-  evidence.
-- Quantitative Methods Agent: owns knowledge sources, method cards, method contracts, implementation validation,
-  signal diagnostics, multiple-testing reports, and optional kernel/parity artifacts.
-- Quant Research Supervisor Agent: coordinates research workflow, consumes specialist artifacts, creates experiment
-  plans and recommendations, and preserves specialist ownership.
-- ML Agent: owns feature, model, prediction, and drift artifacts.
-- Hypothesis Agent: owns hypothesis cards from available ingredients.
-- Evaluation Agent: owns skeptical critique and evaluation reports.
-- Adversarial Agent: owns robustness and stress-test reports.
+- Research Coordinator is the single user-facing agent, labelled Research Supervisor in the current Console.
+  The registered Quant Research Supervisor identity owns deterministic workflow tools.
+- The Coordinator handles ordinary source lookup. Knowledge Research handles delegated deeper investigations.
+  Data Research owns market-data fitness and qualified snapshots.
+- Quantitative Methods defines signals and allocation rules, their reference cases, and the prospective studies of
+  their efficacy. Experiment design is a capability. Preserve the study protocol and human approval.
+- Strategy Engineering builds accepted components. The Coordinator requests approved baseline backtests from
+  deterministic services. Robustness & Walk-Forward designs challenges and interprets their results.
+- Preserve independent evaluation. Involve ML expertise for fitted models. Historical Hypothesis, Experiment Design
+  and Adversarial labels can appear in contracts or receipts. Use the accepted map when assigning new design work.
 
 No research agent may control live trading, broker mutation, halt clearing, order reconciliation, direct SQL writes, or
 raw hidden scratchpad persistence.

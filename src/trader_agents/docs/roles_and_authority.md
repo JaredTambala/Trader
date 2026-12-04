@@ -15,6 +15,15 @@ Ownership definitions do not imply that every named agent has an operational gra
 
 Use this page for current identity, permitted decisions and artifact authority. The Coordinator, Data Research, Strategy Engineering and Quantitative Methods have implemented model-backed paths with different evidence and limits. Use [qualification](qualification.md) for what has actually been exercised and the [design workbook](../../../plans/agent_designs.md) for accepted charters.
 
+### Using these names in new work
+
+The Console calls the conversational Research Coordinator **Research Supervisor**. The separate registered
+**Quant Research Supervisor Agent** identifies deterministic workflow tools. Historical receipts also identify
+Experiment Design, Hypothesis and Adversarial actors. Preserve those identities when reading evidence.
+For new research handoffs use the [accepted agent responsibilities](../../../plans/agent_designs.md#research-agent-responsibilities).
+Quantitative Methods owns proposed signal and allocation study design. The Coordinator requests baseline backtests,
+and Robustness & Walk-Forward owns longitudinal challenges. Actual calls require the implemented grants below.
+
 ## Agent Map
 
 | Agent or operating context | Mission | Tool-produced outputs | Registered capabilities or planned access |
@@ -43,10 +52,10 @@ and Data role when dispatching `data_create_research_snapshot`; the model choose
 whether to request an authorized snapshot. Supplying attribution in an agent proposal is rejected. Delegation and
 scope checks still determine whether that retained evidence is permitted.
 
-The governance registry approves the smallest set of target roles with distinct research decisions. The executable registry is
-`DECISION_AUTHORITIES`; registration there does not imply that a role already has an operational graph.
+The following table describes the executable governance registry, `DECISION_AUTHORITIES`. It preserves names used
+in existing contracts and evidence. A registry entry alone does not establish a model-backed graph.
 
-| Target role | Owns this decision | Produces | Must not own or decide |
+| Registered role | Owns this decision | Produces | Must not own or decide |
 | --- | --- | --- | --- |
 | Research Coordinator | Which approved workflow and prerequisites should happen next? | Research objectives, workflow plans, approval requests, handoff summaries and workflow outcomes. | Implementations, specifications, runs, trials, robustness findings, Evaluation reports or research-quality verdicts. |
 | Data Research Agent | Is the complete approved market-data scope available and fit for the requested research, and can an identified gap be repaired inside the loading envelope? | Dataset manifests, quality reports, load evidence, exact snapshots, and explicit unresolved-scope findings through Data tools. | Strategy logic, optimisation design, performance conclusions, or unapproved scope expansion. |
