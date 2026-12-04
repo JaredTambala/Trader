@@ -1147,6 +1147,10 @@ scope to every evidence query. Exact definition reads validate the canonical `Co
 digest. Selected implementation/report records are joined by version and source hash. The response exposes exact
 references, meaning and bounded findings; generated source, worker internals and model messages are excluded.
 
+Manual saves inherit book links from the stored base definition. The preview and
+the saved successor therefore use the same readings to compute the revision digest.
+This preserves research context without making a claim about the edited formula.
+
 Source check starts with the same exact definition read. For each book bookmark, the service
 checks the human, scope, conversation and edition against the current corpus selection. A
 read-only library lookup supplies the registered path. On opening the book, the adapter

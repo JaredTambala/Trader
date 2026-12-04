@@ -1305,6 +1305,11 @@ choice. Read each saved value, origin and reference. A missing origin remains un
 without verifiable evidence stays marked as such. Notes can describe a book without establishing that it
 defines the score. Source check never accepts or changes the definition.
 
+Omit `book_links` from manual create and revision requests. On revision the service
+inherits the readings from `base_ref`, just as the workspace preview does. Supplying
+the field yourself returns HTTP 422. Ask the advisor to select a new reading when
+the source changes.
+
 Some definitions record an exact field assertion from an indexed text or Markdown file. To read one,
 keep the original at its registered absolute path and select the existing component corpus grant with
 `TRADER_MCP_COMPONENT_CORPUS_PATH`. An available citation with no `note_index` identifies the original

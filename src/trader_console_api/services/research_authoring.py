@@ -86,6 +86,8 @@ class ResearchAuthoringService:
         def create(session: ResearchAuthoringSession) -> ComponentWorkingView:
             if request.definition.get("predecessor") is not None:
                 raise ResearchAuthoringInvalid("Create a manual revision through the existing working root")
+            if "book_links" in request.definition:
+                raise ResearchAuthoringInvalid("Book links must come from verified research readings")
             result = session.methods.define(request.definition)
             _require_result(result)
             reference = ArtifactReference(**result.artifacts["definition"])
@@ -109,7 +111,13 @@ class ResearchAuthoringService:
             session.decisions.read(working_id)
             if "predecessor" in request.definition:
                 raise ResearchAuthoringInvalid("The exact base_ref supplies the successor's predecessor")
-            result = session.methods.define({**request.definition, "predecessor": request.base_ref.to_dict()})
+            if "book_links" in request.definition:
+                raise ResearchAuthoringInvalid("Manual edits inherit book links from the exact base revision")
+            base = session.decisions.evidence.get_definition(request.base_ref).to_dict()
+            result = session.methods.define({
+                **request.definition, "predecessor": request.base_ref.to_dict(),
+                **({"book_links": base["book_links"]} if "book_links" in base else {}),
+            })
             _require_result(result)
             reference = ArtifactReference(**result.artifacts["definition"])
             receipt = session.decisions.decide(working_id, ComponentDecisionCommand(
