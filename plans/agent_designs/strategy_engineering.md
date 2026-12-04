@@ -476,7 +476,7 @@ The accepted boundary permits the agent to start from either:
   explicit provenance, material assumptions, and validation obligations.
 
 A general research idea, promising result, or coordinator summary is not an implementation specification. Missing
-behavioral semantics return to Quantitative Methods, Experiment Design, or the operator through the coordinator; the
+behavioral semantics return to Quantitative Methods or the operator through the coordinator; the
 coding agent does not fill them opportunistically.
 
 Both routes are normalized into a typed build contract before workspace creation. The contract records its provenance
@@ -694,7 +694,7 @@ The structured return includes:
 - all candidate attempts and actionable findings, including failed and superseded attempts;
 - assumptions, deviations, limitations, uncertainty, blockers and unresolved questions;
 - consumed model, tool, time, repair and compute budgets; and
-- advisory revision, contract-clarification, approval, or Experiment Design handoff actions.
+- advisory revision, contract-clarification, approval, or study-protocol handoff actions.
 
 The coordinator may reject a malformed or unresolvable return and request bounded revision. It cannot upgrade an
 unadmitted candidate, erase failed attempts, or replace the engineering build decision without a new delegation.
@@ -731,7 +731,7 @@ Packaging waits for all required checks. Admission waits for one exact immutable
 the preceding admission result and always receives new attempt and package identity. Completion order cannot discard a
 slower failure or select an implementation by performance.
 
-Every return rejoins the coordinator. Strategy Engineering does not delegate to Data, Experiment Design, or another
+Every return rejoins the coordinator. Strategy Engineering does not delegate to Data, Quantitative Methods, or another
 coding agent, and it does not mutate shared agenda state. When multiple comparison or candidate branches require
 engineering synthesis, the coordinator delegates reconciliation back to a later Strategy Engineering invocation.
 

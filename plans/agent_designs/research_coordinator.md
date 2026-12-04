@@ -1,5 +1,10 @@
 # Research Coordinator Agent Design
 
+The Research Coordinator is the sole conversational agent for this journey. The current Console displays
+*Research Supervisor*. The separately registered Quant Research Supervisor identity attributes deterministic
+workflow operations. For study ownership and the three levels of experiment, see the
+[accepted research responsibilities](../agent_designs.md#research-agent-responsibilities).
+
 Component-authoring instructions select their canonical vocabulary by admitted operation. This complete system
 instruction is part of the program digest alongside the broader strategy instructions; operation selection cannot
 substitute untrusted task text for role authority. The exact current request and accepted meaning remain task context,
@@ -233,10 +238,9 @@ identity, distinct from the separately registered legacy Quant Research Supervis
 | Specialist | Question it owns in this journey | Canonical handoff and boundary |
 | --- | --- | --- |
 | [Data Research](data_research.md) | Can the exact selected instruments, period and observations support the question? | Complete scope, quality, loading and snapshot evidence, or a precise gap. It cannot silently drop an instrument to make the experiment runnable. |
-| [Knowledge Research](knowledge_research.md) | What do the permitted sources actually support about this method? | Validated dossier with exact citations, conflicting claims and unresolved obligations. Needed for new source-backed research; an existing accepted dossier can be reused. |
-| [Quantitative Methods](quantitative_methods.md) | Exactly what does this signal, composite or allocation rule mean? | Proposed implementation brief: typed inputs/outputs, equations, timing, missingness, invariants and reference cases. Pre-code and outcome-blind; it does not explain away disappointing returns. The operator-defined entry described in its record is a proposed extension. |
+| [Knowledge Research](knowledge_research.md) | What do permitted sources establish about a difficult or disputed method? | The Coordinator handles ordinary document-store lookup. A deeper investigation returns exact passages, conflicting evidence and unresolved choices. |
+| [Quantitative Methods](quantitative_methods.md) | What does this component mean, and what fair test would challenge its intended use? | A definition and worked cases for conformance. For efficacy, a separate prospective signal or allocation protocol over the accepted component and qualified data. The human accepts the meaning and approves the material study choices. |
 | [Strategy Engineering](strategy_engineering.md) | Can an existing implementation satisfy that contract, or what must be built? | Catalogue comparison, exact candidate, conformance checks and independent admission refs. Signal/composite/allocator admission is a proposed extension to the current strategy/risk authoring path. It cannot choose missing semantics or approve its own code. |
-| [Experiment Design](experiment_design.md) | What claim are we testing, and what prospective comparison could falsify it? | Early hypothesis brief when needed; later protocol over accepted brief, qualified Data and admitted components. Signal prediction and allocator economics have distinct questions and protocols. It neither approves nor executes them. |
 | [Robustness & Walk-Forward](robustness_walk_forward.md) | Which assumptions could break this claim, and does it survive through time? | Immutable child plan, permitted plan-pinned job evidence and sensitivity findings. It may operate its validated plan inside the approved envelope; it cannot rewrite the parent claim or issue the final verdict. |
 | Evaluation | What does the complete permitted evidence support? | Independent scientific assessment, dissent and missing-evidence findings. It is context-isolated from the builders' persuasion and Coordinator's preferred conclusion, while receiving all material canonical evidence, including failures. Its complete charter remains pending. |
 | ML Signal Research | Does this idea require fitted features, models or predictions? | Future model-lifecycle evidence under its own contracts. This role remains parked and is not a prerequisite for non-ML momentum/reversal research. |
@@ -244,8 +248,7 @@ identity, distinct from the separately registered legacy Quant Research Supervis
 These are reusable responsibilities across Signal research, Capital allocation, Strategy and Backtesting, not a fixed
 sequence of screens or an instruction to call every agent on every turn. A data-only question can end with Data. An
 already accepted method and exactly compatible admitted implementation can skip renewed source investigation and
-authorship. Compatibility and current readiness still require evidence. Hypothesis formation stays with Experiment
-Design; execution stays with deterministic services. No new allocation, hypothesis or execution agent is implied.
+authorship. Compatibility and current readiness still require evidence. The Coordinator and researcher frame hypotheses with Methods. Services execute approved protocols. No new allocation, hypothesis or execution agent is implied.
 
 ### Delegation, questions and returns
 
@@ -313,7 +316,7 @@ and receipts. It cannot use a post-run decision artifact or a backtest placehold
 
 For “combine momentum and reversal, then compare allocation methods”, the conditional handoffs are:
 
-1. The Coordinator resolves the selected scope and the user's intended claim. Experiment Design can propose the early
+1. The Coordinator resolves the selected scope and the user's intended claim. Methods can propose the early
    falsifiable brief; the human accepts it. Data qualifies the complete scope. Knowledge investigates any necessary
    source-backed method obligations, independently where permitted.
 2. Methods formalizes the chosen definitions: signed ranks, 60/40 composition, timing and tie/missing-input rules.
@@ -328,7 +331,7 @@ For “combine momentum and reversal, then compare allocation methods”, the co
    inputs, positive eligibility, top-two selection, stable tie handling, 40% cap and residual cash. The accepted example
    can compare equal and proportional sizing without binding the allocator to this one signal. Semantic changes require
    a successor brief; routine implementation repair stays inside the approved brief.
-5. Experiment Design proposes distinct predictive evidence and portfolio-comparison work as needed. The portfolio
+5. Methods proposes distinct signal and allocation studies as needed. The portfolio
    comparison pins the same signal sequence and declared execution assumptions, with a separate account per policy.
    Following required approvals, the Coordinator invokes deterministic main-protocol jobs. It does not delegate
    backtesting to an invented execution agent.
@@ -345,10 +348,9 @@ workbench's filtering and paging requirements.
 
 ### Specialist integration gates
 
-The implemented graph currently injects Data Research and Strategy Engineering only, and its real-model qualification
-gate remains open. Knowledge and Methods have accepted responsibilities but incomplete charters; Experiment Design's
-two-phase record is proposed; Robustness/WFO has pending contract details; Evaluation has only a provisional role;
-ML remains parked. Current tool stewardship labels and legacy identities do not prove these target loops exist.
+Implemented routes depend on the admitted operation. The [package role policy](../../src/trader_agents/docs/roles_and_authority.md)
+identifies the available Coordinator, Data, Methods and Engineering paths. The Methods study remit is a design
+decision. A tool stewardship label or accepted design does not establish operational qualification.
 
 TRD-688 owns role-scoped adapters, exact handoffs and enforcement; TRD-709 owns event-driven Coordinator selection,
 review and continuation; TRD-695 owns reusable component authoring/admission, with the Engineering target extension;

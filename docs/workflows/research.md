@@ -108,7 +108,7 @@ Pass the exact canonical reference, its domain owner, producer, requester, actor
 
 ## Target Orchestrated Supplied-Strategy Workflow
 
-Design records also describe a coordinator delegating to Data and Experiment Design, pausing for approval, running a fixed plan and handing evidence to independent specialists. That account belongs to the [frozen target design](../product_state.md#target-orchestration-position-frozen). The current model-backed runtime has its own registered specialist capabilities and checks returned evidence by identity. The [agent manual](../_packages/trader_agents/docs/architecture.md) explains its current execution boundary. General Robustness and final Evaluation specialist graphs in the target design are not steps a caller can dispatch after a backtest.
+The historical workflow used a coordinator delegating to Data and Experiment Design, pausing for approval, running a fixed plan and handing evidence to independent specialists. That account belongs to the [frozen target design](../product_state.md#target-orchestration-position-frozen). The current model-backed runtime has its own registered specialist capabilities and checks returned evidence by identity. The [agent manual](../_packages/trader_agents/docs/architecture.md) explains its current execution boundary. General Robustness and final Evaluation specialist graphs in the target design are not steps a caller can dispatch after a backtest.
 
 ### Specialist Task And Result Flow
 

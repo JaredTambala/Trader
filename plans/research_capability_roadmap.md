@@ -18,6 +18,10 @@ implemented behavior.
 
 Last reviewed: 2026-09-03.
 
+For new work, use the [accepted research agent responsibilities](agent_designs.md#research-agent-responsibilities).
+The dated work graph and charter-review rows retain the earlier standalone Experiment Design proposal and its
+runtime evidence. Signal and allocation study design now belongs to Quantitative Methods.
+
 ## Roadmap Rules
 
 - Architecture is named by stable responsibility, never by a delivery checkpoint or sequence number.
@@ -348,6 +352,8 @@ At the snapshot date, knowledge-backed authoring, RWFO and Evaluation design cou
 This is a choice of parallel frontiers within the September 2026 slice. The Notion work items record subsequent scheduling decisions.
 
 ## Target Agent Capability Map
+
+This is the migration-era map. Consult the [current design register](agent_designs.md#research-agent-responsibilities) for assignments.
 
 | Agent | Target decisions | Required capability plane | Decision outputs |
 | --- | --- | --- | --- |

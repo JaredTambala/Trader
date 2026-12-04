@@ -26,6 +26,33 @@ This charter owns the design for that handoff. The parent [Agent Designs workboo
 shared principles and design decisions. [Agentic Research Orchestration Redesign](../agentic_orchestration_redesign.md)
 sets the system direction. Assignments and delivery progress are in [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52).
 
+## Designing signal and allocation studies
+
+The Product Owner assigned prospective signal and allocation experiment design to Quantitative Methods on
+1 December 2026. Component authoring and scientific testing can end at different points. A researcher can adopt a
+correct implementation of downside semivariance while its predictive value remains an open question.
+
+1. Establish the intended use with the Coordinator and researcher. For semivariance, distinguish the claim that
+   it predicts future downside risk from the separate proposal to favour stocks with low measured risk. Read the
+   cited equation, identify its threshold and denominator, and record the source or human origin of each rule.
+2. Specify inputs, units, observation cutoff, warmup, missingness and outputs. Freeze independent worked cases
+   that distinguish plausible interpretations. Data Research supplies an exact scope and fitness finding.
+   Engineering receives the human-accepted definition and returns an independently checked implementation.
+3. For a signal study, name the future outcome, horizon, comparator and decision criterion. For an allocation study,
+   fix the dated signal or forecast sequence, starting holdings and comparison constraints. Specify how each
+   policy turns its inputs into positions, what happens to residual cash and which costs enter the comparison.
+   A mean–variance policy also needs an explicit expected-return input or mapping, covariance estimate and constraints.
+4. Before protected results are exposed, return the hypothesis and versioned protocol to the Coordinator. Pin the
+   component and data versions, chronological partitions, benchmark, metrics, allowed search and stopping rules,
+   exposure history, budget and requested approvals. The researcher accepts or revises material choices.
+5. Approved services run the study. Independent review considers uncertainty, failed trials and adverse evidence.
+   The researcher decides whether to use, refine or reject the component. If observed results motivate another
+   design, create a successor protocol, record which evidence was seen and preserve the original result.
+
+This assignment describes target behaviour. The implemented component-authoring grant covers definition and formal
+checks. A prospective study needs its own authorised request, evidence context and approval. Strategy baseline
+execution belongs to the Coordinator and longitudinal challenges to [Robustness & Walk-Forward](robustness_walk_forward.md).
+
 ## Established design constraints
 
 The system-level review has already established these starting constraints:
@@ -39,8 +66,8 @@ The system-level review has already established these starting constraints:
   model memory. They block or branch the brief.
 - Strategy Engineering, not this agent, authors executable code and submits it for independent admission.
 - The implemented Methods tool menu admits scoped component reads, definition proposals and authorised formal checks. The Supervisor owns source investigation. Deterministic services calculate, validate, persist and enforce policy.
-- Source fidelity is not evidence of profitability. Experiment Design, execution, Robustness, walk-forward analysis,
-  and Evaluation retain their own decisions.
+- The implementation brief, conformance check and prospective efficacy protocol answer different questions. Execution,
+  robustness analysis and independent evaluation retain their respective owners.
 
 ## Accepted responsibility boundary
 
@@ -65,10 +92,8 @@ method contract, checking dimensions and units, evaluating a cited reference exa
 equations preserve stated invariants. Those operations support the implementation brief; they are not permission to
 inspect strategy or backtest outcomes.
 
-The responsibilities previously grouped into a second quantitative-analysis mode belong elsewhere:
-
-- Experiment Design selects prospective metrics, statistical tests, optimisation objectives, and multiple-testing
-  controls and records them in the protocol.
+For an authorised study-design assignment, Methods selects prospective metrics, statistical tests, comparison
+objectives and multiple-testing controls and records them in the protocol. Subsequent responsibilities are:
 - Deterministic experiment execution MCP services invoke the protocol-declared calculations and engines.
 - Strategy Engineering and independent admission tooling run implementation fixtures and signal-level conformance
   diagnostics.
