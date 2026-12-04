@@ -11,19 +11,16 @@ from uuid import UUID, uuid4
 from pydantic import ValidationError
 from psycopg.types.json import Jsonb
 
+from ..candidate_execution_contracts import BacktestExecutionConflict, BacktestExecutionStorageUnavailable
 from ..contracts import BacktestDefinition, BacktestExecutionRecord
 from ..named_experiment_contracts import NamedExperiment
 from .backtest_executions_schema import CATALOG_SQL, COLUMNS
-from ..candidate_execution_contracts import BacktestExecutionStorageUnavailable
 from .database import ConsoleDatabase
 from .resources import _row_dicts
 
 
 class BacktestExecutionNotFound(RuntimeError):
     """The requested execution command is absent from the configured scope."""
-
-
-from ..candidate_execution_contracts import BacktestExecutionConflict
 
 
 class BacktestExecutionDefinitionNotFound(RuntimeError):

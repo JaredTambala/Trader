@@ -7,6 +7,8 @@ import os
 
 import psycopg
 
+from ..candidate_execution_contracts import BacktestExecutionStorageUnavailable
+
 
 COLUMNS = {
     "scope_id": "text",
@@ -66,9 +68,6 @@ CREATE TABLE IF NOT EXISTS console_app.backtest_executions (
         REFERENCES console_app.backtest_definitions (scope_id, definition_id, revision)
 )
 """
-
-
-from ..candidate_execution_contracts import BacktestExecutionStorageUnavailable
 
 
 def install_backtest_execution_schema(connection: psycopg.Connection) -> None:

@@ -7,6 +7,8 @@ import os
 
 import psycopg
 
+from ..data_scope_contracts import SavedDataScopeStorageUnavailable
+
 
 COLUMNS = {
     "scope_id": "text",
@@ -43,9 +45,6 @@ CREATE TABLE IF NOT EXISTS console_app.saved_data_scopes (
     UNIQUE (scope_id, idempotency_key)
 )
 """
-
-
-from ..data_scope_contracts import SavedDataScopeStorageUnavailable
 
 
 def install_saved_data_scope_schema(connection: psycopg.Connection) -> None:

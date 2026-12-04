@@ -10,6 +10,7 @@ import psycopg
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
 
 from ..configuration import ConsoleApiSettings
+from ..contracts import ConsoleDatabaseUnavailable
 
 
 class ConsoleConnectionPool(Protocol):
@@ -29,9 +30,6 @@ class ConsoleConnectionPool(Protocol):
 
 
 PoolFactory = Callable[[ConsoleApiSettings], ConsoleConnectionPool]
-
-
-from ..contracts import ConsoleDatabaseUnavailable
 
 
 def create_connection_pool(settings: ConsoleApiSettings) -> AsyncConnectionPool:

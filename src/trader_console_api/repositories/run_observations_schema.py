@@ -7,6 +7,8 @@ import os
 
 import psycopg
 
+from ..run_observation_contracts import RunObservationStorageUnavailable
+
 
 COLUMNS = {
     "scope_id": "text", "observation_id": "uuid", "experiment_id": "uuid",
@@ -36,8 +38,6 @@ CREATE TABLE IF NOT EXISTS console_app.run_observations (
     UNIQUE (scope_id, owner, execution_id, idempotency_key)
 )
 """
-
-from ..run_observation_contracts import RunObservationStorageUnavailable
 
 
 def install_run_observation_schema(connection: psycopg.Connection) -> None:

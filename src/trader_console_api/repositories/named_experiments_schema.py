@@ -7,6 +7,8 @@ import os
 
 import psycopg
 
+from ..named_experiment_contracts import NamedExperimentStorageUnavailable
+
 
 COLUMNS = {
     "scope_id": "text", "experiment_id": "uuid", "owner": "text", "name": "text",
@@ -33,8 +35,6 @@ CREATE TABLE IF NOT EXISTS console_app.named_experiments (
     UNIQUE (scope_id, owner, idempotency_key)
 )
 """
-
-from ..named_experiment_contracts import NamedExperimentStorageUnavailable
 
 
 def install_named_experiment_schema(connection: psycopg.Connection) -> None:
