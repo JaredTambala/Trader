@@ -93,6 +93,7 @@ def _config(root):
             replace(
                 original.tracks[0],
                 track_id=item,
+                ports=(20641, 20642, 20643, 20644) if item == 'a' else (20645, 20646, 20647, 20648),
                 branch=f"codex/{item}",
                 workspace_files=(),
                 checks=checks,

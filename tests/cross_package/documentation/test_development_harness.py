@@ -582,3 +582,24 @@ tracks:
         harness.run_checks(config, "example", "postgres")
     env = harness.check_environment(config, "example", requires_database=False)
     assert "PG_TEST_DB" not in env
+
+
+def test_service_ports_separate_mode_and_reject_other_track_collisions(tmp_path: Path) -> None:
+    """A test Console cannot inherit the development API origin or reserve a peer port."""
+    import yaml
+
+    tracks = yaml.safe_load((ROOT / "plans/development_tracks.yaml").read_text())
+    ports = {"dev_api": 20811, "dev_console": 20812, "test_api": 20813, "test_console": 20814}
+    tracks["tracks"][0]["ports"] = ports
+    manifest = tmp_path / "manifest.yaml"
+    manifest.write_text(yaml.safe_dump(tracks))
+    track = harness.load_config(manifest, ROOT).tracks[0]
+    test = harness._service_environment(track, "test")
+    dev = harness._service_environment(track, "dev")
+    assert dev["PORT"] == "20812" and test["PORT"] == "20814"
+    assert dev["TRADER_CONSOLE_API_ORIGIN"] == "http://127.0.0.1:20811"
+    assert test["TRADER_CONSOLE_API_ORIGIN"] == "http://127.0.0.1:20813"
+    tracks["tracks"][1]["ports"] = dict(ports, dev_api=20815)
+    manifest.write_text(yaml.safe_dump(tracks))
+    with pytest.raises(harness.HarnessError, match="already assigned"):
+        harness.load_config(manifest, ROOT)

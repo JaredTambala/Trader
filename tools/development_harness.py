@@ -163,6 +163,7 @@ class Track:
     checks: tuple[Check, ...]
     evidence: Evidence
     review: Review
+    ports: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -201,6 +202,36 @@ def _relative_file(value: Any, field: str) -> Path:
     if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
         raise HarnessError(f"{field} must be a relative path inside the worktree")
     return path
+
+
+def _service_ports(value: Any, used: set[int]) -> tuple[int, ...]:
+    """Reserve distinct API and Console ports for both modes in the shared manifest."""
+    if value is None:
+        return ()
+    names = ("dev_api", "dev_console", "test_api", "test_console")
+    ports = _mapping(value, "ports")
+    if set(ports) != set(names):
+        raise HarnessError("Declare dev_api, dev_console, test_api and test_console together")
+    resolved = []
+    for name in names:
+        port = ports[name]
+        if type(port) is not int or not 1024 <= port <= 65535 or port in used:
+            raise HarnessError(f"Invalid or already assigned service port for {name}")
+        used.add(port)
+        resolved.append(port)
+    return tuple(resolved)
+
+
+def _service_environment(track: Track, mode: str) -> dict[str, str]:
+    if not track.ports:
+        # Never route a service in an unconfigured item to the default operator API.
+        return {"TRADER_CONSOLE_API_ORIGIN": "http://127.0.0.1:0"}
+    api, web = track.ports[:2] if mode == "dev" else track.ports[2:]
+    return {
+        "UVICORN_HOST": "127.0.0.1", "UVICORN_PORT": str(api), "PORT": str(web),
+        "TRADER_CONSOLE_API_ORIGIN": f"http://127.0.0.1:{api}",
+        "CONSOLE_TEST_WEB_ORIGIN": f"http://127.0.0.1:{web}",
+    }
 
 
 def _intent_references(source: Path, pattern: str, label: str) -> tuple[IntentReference, ...]:
@@ -360,6 +391,7 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
     if not isinstance(raw_tracks, list) or not raw_tracks:
         raise HarnessError("tracks must be a non-empty list")
 
+    used_ports: set[int] = set()
     tracks: list[Track] = []
     ids: set[str] = set()
     branches: set[str] = set()
@@ -435,6 +467,7 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
                 ),
                 scope=_strings(item.get("scope"), f"{track_id}.scope"),
                 branch=branch,
+                ports=_service_ports(item.get("ports"), used_ports),
                 depends_on=_strings(item.get("depends_on", []), f"{track_id}.depends_on"),
                 serves=_strings(item.get("serves"), f"{track_id}.serves"),
                 scenarios=_strings(item.get("scenarios"), f"{track_id}.scenarios"),
@@ -814,6 +847,7 @@ def _environment(config: HarnessConfig, track_id: str, mode: str, database: bool
     env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TERM") if k in os.environ}
     if os.environ.get("UV_NO_SYNC") == "1" and os.environ.get("UV_PROJECT_ENVIRONMENT"):
         env.update(UV_NO_SYNC="1", UV_PROJECT_ENVIRONMENT=os.environ["UV_PROJECT_ENVIRONMENT"])
+    env.update(_service_environment(_track(config, track_id), mode))
     env.update(TRADER_DEV_TRACK_ID=track_id, PYTHONPATH=f"{root / 'src'}:{root}",
                PYTHONNOUSERSITE="1", TZ="UTC")
     for key, leaf in (("HOME", "home"), ("TMPDIR", "tmp"), ("TRADER_DEV_OUTPUT_DIR", "outputs")):
@@ -1438,11 +1472,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command in ("provision-db", "retire-db"):
             tree = _registered_tree(config, _track(config, args.track))
             action = "retire" if args.command == "retire-db" else ("reset" if args.reset else "provision")
-            manage_databases(tree, args.server.absolute(), action)
+            with _exclusive(config, args.track):
+                manage_databases(tree, args.server.absolute(), action)
             print(json.dumps(_database_state(config, _track(config, args.track)), indent=2))
         elif args.command == "run-dev":
             if not args.program:
                 raise HarnessError("Specify the local service command to run")
+            if not _track(config, args.track).ports:
+                raise HarnessError("Declare service ports before running development services")
             environment = development_environment(config, args.track)
             return subprocess.run(args.program, cwd=_worktree(config, _track(config, args.track)),
                                   env=environment, check=False).returncode

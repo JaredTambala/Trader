@@ -102,6 +102,15 @@ raw hidden scratchpad persistence.
 - Give each parallel writer a distinct item, branch, worktree, scope and checks. Use separate disposable
   databases for database checks. Record the handoff in Notion so another session can resume. Integrate shared
   contracts first and recheck dependent work against the combined revision.
+- Use the [shared development server](docs/development_harness.md#run-parallel-work-on-one-local-postgresql-server)
+  for database work. Allocate a private application database and test database per worktree, including
+  integration. Declare distinct ports. Keep test, editor, job and artifact state separate. Stop on an
+  identity mismatch. Never reset operator data or merge working databases.
+- Name one integration owner. Follow the [landing process](docs/development_harness.md#land-a-tested-combination)
+  for every change to local `main`. Rerun each source check and the combined journey on the exact
+  candidate. Test new migrations from empty and from the previous schema with data. Require passing CI
+  and explicit human approval of the candidate before fast-forwarding. Verify the landed journey
+  before another landing or publication. Never record a human decision on the strength of passing tests.
 - Keep commits focused and identify the work item. Permission to implement or commit does not authorise
   integration, a push or a history rewrite. Never bypass the guard. Prepare squashes and resolve conflicts
   off `main`. Record approval, tested source and integration commits before retiring a worktree.

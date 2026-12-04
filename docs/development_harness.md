@@ -50,7 +50,7 @@ the work matters; the work item is the unit that can be started, tested, reviewe
 
 Each work item declares a merge strategy:
 
-- `independent` can merge directly into its target when its evidence is complete.
+- `independent` has no prerequisite. Include it in a landing even when it is the only source.
 - `contract-first` lands a shared contract before dependent work proceeds.
 - `stacked` records an ordered branch relationship; the dependent item is rebased and rechecked after its predecessor.
 - `integration` is used when overlapping changes need one explicit integration branch before landing.
@@ -68,7 +68,7 @@ Retain a recoverable copy before cleanup, but do not use a backup as evidence th
 superseded. Unresolved changes stay visible in Notion with their exact source identity, recovery location, and outstanding
 integration or disposition work. Close a delivered work item only after its tested integration is identified; then retire
 its disposable branch and worktree in the same delivery step. Completion reports identify any retained work and explain
-why it remains. These are delivery responsibilities; the harness does not automate integration or cleanup.
+why it remains. These are delivery responsibilities; the harness advances local `main` only through the landing procedure below.
 
 ## Land a tested combination
 
@@ -85,6 +85,9 @@ the source code before running them. Use the linked checkout's code and leave cr
    consumers. Put at least one check for the combined user journey in the candidate's `journey`
    profile. For schema changes, test a fresh installation and an upgrade with representative data.
    Declare the required CI checks under `ci`. The harness treats each declared profile as required.
+   The owner checks the profile against the repository workflows. The harness cannot tell whether a
+   shell command covers CI or authenticate a human decision. Keep the reviewed plan, command results,
+   base, ordered source SHAs, candidate SHA and decision reference in the Notion handoff.
 2. **Build and assemble.** Start the items and candidate on current `main`. Review each writer's
    commit and run `check ITEM --profile PROFILE` for every profile. In the integration worktree,
    merge each reviewed SHA separately in the declared order using `git merge --no-ff SHA`. Resolve
@@ -278,7 +281,13 @@ worktree gets its own pair. Start from migrations and approved fixtures there. D
    `provision-db ITEM --server PATH` for each work item, substituting its identifier and the server manifest path.
    Repeat the command to verify an existing allocation. `test-env ITEM` checks both connections and prints
    only names. No existing database is adopted on the strength of its name.
-3. Use `run-dev ITEM -- COMMAND` to launch each local service or worker from the item's directory with
+3. Declare `ports` in the item's manifest with four different integers for `dev_api`, `dev_console`,
+   `test_api` and `test_console`. The manifest rejects repeated ports across items. Use one manifest
+   for simultaneous work. This check does not reserve a socket. Services must bind explicitly to
+   loopback on the assigned ports and stop on a conflict. Use `PORT` for the Console, `UVICORN_PORT`
+   for the API and `TRADER_CONSOLE_API_ORIGIN` for its proxy. Give editors and workers their own
+   endpoints and storage. Serialise builds that share a worktree's frontend build directory.
+   Use `run-dev ITEM -- COMMAND` to launch each local service or worker from the item's directory with
    its application login. The Console database URL and synthetic scope, libpq defaults and Trader's `PG_*`
    settings select the same database. Initialise the required schema and configure any additional local
    authentication explicitly. The launcher does not install schemas or import personal service settings.
