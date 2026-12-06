@@ -138,6 +138,17 @@ class PostgresAuthoringHost:
     timeout_seconds: float
     reconciliation_ready: Callable[[AuthoringInvocation], Awaitable[bool]]
 
+    def _channel_timeout(self, context: AuthoringToolContext, decisions: ComponentDecisionService) -> float:
+        """Keep ordinary reads bounded and leave reply time for a granted, check-only call."""
+        if context.retained_candidate is None:
+            return min(self.timeout_seconds, _AUTHORING_MCP_READ_TIMEOUT_SECONDS)
+        if context.role != "strategy_engineering_agent" or context.authorization_receipt_id is None:
+            raise AuthoringToolDenied("A retained check requires the current Engineering grant.")
+        grant = decisions.get_authoring_authority(context.require_working(), context.authorization_receipt_id)
+        if grant.command.budget is None:
+            raise AuthoringToolDenied("There is no execution allowance for this check.")
+        return min(self.timeout_seconds, 600, grant.command.budget.max_wall_time_seconds + 15)
+
     def _guard(self, context: AuthoringToolContext, invocation: AuthoringInvocation,
                conversations: ConversationService, decisions: ComponentDecisionService,
                *, reconciled_revision: int | None = None) -> None:
@@ -247,11 +258,12 @@ class PostgresAuthoringHost:
 
             await guard()
             try:
+                timeout = self._channel_timeout(context, decisions)
                 async with open_authoring_session(environment=self.environment, context_provider=current_context,
                     service_provider=provider, artifact_store_provider=lambda: artifacts,
-                    coding_workspace_service_provider=coding, timeout_seconds=self.timeout_seconds) as session:
+                    coding_workspace_service_provider=coding, timeout_seconds=timeout) as session:
                     yield McpSessionBinding(
-                        session=session, role=role, read_timeout_seconds=self.timeout_seconds, guard=guard,
+                        session=session, role=role, read_timeout_seconds=timeout, guard=guard,
                     )
             finally:
                 artifacts.close()
@@ -335,7 +347,7 @@ async def open_conversation_runtime(
                 # The session ceiling covers accumulated work including replay after
                 # a lost acknowledgement. One unknown call retains its full charge.
                 host = PostgresAuthoringHost(settings, requested_by, environment, conversations, decisions,
-                    min(_AUTHORING_MCP_READ_TIMEOUT_SECONDS, policy.budget.max_duration_seconds), reconciliation_ready)
+                    policy.budget.max_duration_seconds, reconciliation_ready)
                 worker = ConversationAuthoringWorker(conversations=conversations, decisions=decisions,
                     checkpointer=saver, model=chat_model, tool_catalogue=catalogue,
                     programs=registry, model_profiles=profiles, policy=policy, open_mcp=host.open_mcp,

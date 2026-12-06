@@ -464,6 +464,26 @@ def test_rejected_package_recheck_requires_exact_source_refs_and_fresh_single_gr
                     {"admission_passed": True}, {"submission_history": []}):
         with pytest.raises(ValueError):
             check(**changes)
+    retry = ref("implementation_version")
+    retry = ArtifactReference(**{**retry.to_dict(), "uri": retry.uri + "-retry"})
+    later = NS(status="failed", revision=5, pins=pins, operation_key="check:author:package:attempt")
+    worker.decisions.evidence.check = lambda w, i, r, **kw: later if i == retry else prior
+    renewal = NS(**{**vars(fresh), "revision": 6, "receipt_id": "final"})
+    repeated = check(refs=(retry, report), receipts=(fresh, renewal))
+    assert repeated.arguments["expected_revision"] == 6
+    assert repeated.arguments["previous_implementation_ref"] == retry.to_dict()
+    later.operation_key = "check:author:other:attempt"
+    with pytest.raises(ValueError, match="same Engineering package"):
+        check(refs=(retry, report), receipts=(fresh, renewal))
     fresh.command.budget.max_attempts = 2
     with pytest.raises(ValueError, match="single-check"):
         check()
+
+
+def test_saved_check_refuses_a_channel_that_would_shorten_its_deadline():
+    """A short read ceiling must leave the reservation unused instead of clipping its time."""
+    from trader_agents.application.retained_check import _check_seconds
+
+    assert _check_seconds(120, 135) == 120
+    with pytest.raises(ValueError, match="No check was reserved"):
+        _check_seconds(120, 60)

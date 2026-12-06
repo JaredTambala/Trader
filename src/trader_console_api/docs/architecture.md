@@ -1340,8 +1340,12 @@ async with open_postgres_checkpointer(dsn=checkpoint_dsn, setup=False) as saver:
 This `setup=False` keeps ordinary reconnects free of schema effects. The worker recovers the exact admitted invocation
 before graph effects, uses the same database session writer through public reply publication, and releases the
 conversation attempt only after recording the observed outcome. A provider/transport failure is classified for public
-history without exposing raw diagnostics. An MCP request has a 60-second read ceiling, further narrowed by the
-remaining work allowance. The cumulative conversation budget covers multiple operations and recovery. A lost reply
+history without exposing raw diagnostics. Ordinary MCP requests have a 60-second read ceiling, further narrowed by
+the work allowance. A submission-only connection for a retained candidate reads
+the active grant and allows up to fifteen extra seconds for transport. The session
+budget and the 600-second transport ceiling still apply. The dispatcher refuses
+a shorter connection before reserving a check. Transport time does not extend
+the granted execution deadline. The cumulative conversation budget covers multiple operations and recovery. A lost reply
 keeps its full reserved charge. When the original allowance has time left, a fresh process can reconcile the same
 immutable Methods command. Lost source acknowledgements retain their separate source reservation for reconciliation.
 Shutdown closes channels, provider clients, borrowed artifact wrappers and owned connections.

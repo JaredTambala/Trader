@@ -137,11 +137,18 @@ def _failed_package(worker, turn, life, source, delegation, grant, working) -> _
     """Bind a fresh one-check grant to an explicitly selected, previously rejected package."""
     refs = turn.context.evidence_refs
     if (len(refs) != 2 or not life["admission_failed"] or life["admission_passed"]
-            or not life["workspace_destroyed"] or not life.get("numerical_assignment")
-            or [ref.to_dict() for ref in refs] != [life["checked_implementation"], life["checked_report"]]):
+            or not life["workspace_destroyed"] or not life.get("numerical_assignment")):
         raise _CheckUnavailable("Select the exact rejected numerical implementation and its report.")
-    previous = worker.decisions.evidence.check(working, refs[0], refs[1], passed=False)
-    fresh = next((r for r in working.receipts if r.revision == previous.revision + 1), None)
+    original = (ArtifactReference(**life["checked_implementation"]), ArtifactReference(**life["checked_report"]))
+    previous = worker.decisions.evidence.check(working, *original, passed=False)
+    rejected = previous
+    if tuple(refs) != original:
+        rejected = worker.decisions.evidence.check(working, refs[0], refs[1], passed=False)
+        prefix = f"check:{delegation.attempt_id}:{life['package_id']}:"
+        if (rejected.status != "failed" or rejected.pins != previous.pins
+                or rejected.revision <= previous.revision or not rejected.operation_key.startswith(prefix)):
+            raise _CheckUnavailable("The selected rejection is not a later check of the same Engineering package.")
+    fresh = next((r for r in working.receipts if r.revision == rejected.revision + 1), None)
     if (previous.status != "failed" or previous.authorization_receipt_id != grant.receipt_id
             or previous.actor != "agent:" + delegation.attempt_id or previous.pins != grant.pins
             or fresh is None or fresh.command.action != "authorize_work" or fresh.pins != previous.pins
@@ -273,6 +280,12 @@ async def check_saved_candidate(worker: ConversationAuthoringWorker, state: Publ
     return worker.conversations.read(cid)
 
 
+def _check_seconds(seconds: int, channel_seconds: float) -> int:
+    if not 1 <= seconds <= channel_seconds:
+        raise _CheckUnavailable("The connection cannot support the full saved check deadline. No check was reserved.")
+    return seconds
+
+
 async def _dispatch(worker, state, attempt, invocation, submission, operation):
     context = AuthoringToolContext(
         requested_by=state.requested_by, scope_id=state.scope_id, actor="agent:" + attempt.attempt_id,
@@ -282,9 +295,7 @@ async def _dispatch(worker, state, attempt, invocation, submission, operation):
         capabilities=frozenset({"research_submit_python_revision"}), seeds={"python": 0}, retained_candidate=submission.candidate,
     )
     async with worker.open_mcp(context, invocation) as client:
-        seconds = min(submission.arguments["timeout_seconds"], int(client.read_timeout_seconds))
-        if seconds < 1:
-            raise _CheckUnavailable("The check requires at least one second of available execution time.")
+        seconds = _check_seconds(submission.arguments["timeout_seconds"], client.read_timeout_seconds)
         arguments = {**submission.arguments, "operation_key": operation, "timeout_seconds": seconds}
         await check_session_writer()
         worker.conversations.link_execution(state.conversation_id, attempt_id=attempt.attempt_id,

@@ -622,7 +622,10 @@ The [dispatch function](../application/retained_check.py) changes two fields in 
 arguments = {**submission.arguments, "operation_key": operation, "timeout_seconds": seconds}
 ```
 
-The new operation keeps the old package, version and factory. Its deadline fits the current connection. Trader links the operation to the public attempt before dispatch. Reopening a linked turn reads its receipt. If the outcome is uncertain the conversation stays fenced. A terminal result links the checked implementation and independent report to the same turn. Adoption remains a human decision.
+The new operation keeps the old package, version and factory. The full saved deadline must fit the current connection. A short connection
+stops before reservation. If an earlier recheck failed, the operator must select
+that later implementation and report and grant one more check. The worker
+verifies the same original author, package and bytes. Trader links the operation to the public attempt before dispatch. Reopening a linked turn reads its receipt. If the outcome is uncertain the conversation stays fenced. A terminal result links the checked implementation and independent report to the same turn. Adoption remains a human decision.
 
 ### Supervisor source reads in component authoring
 
