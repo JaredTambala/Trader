@@ -129,6 +129,10 @@ def test_formal_check_blocks_when_only_the_proposals_own_input_can_produce_a_sco
     (["10", "20", "40", "80", "160", "20"], None, None),
     (["100", "110", "-1", "108.9", "98.01", "98.01"], None, None),
     (["100", "120", "144", "144", "144", "145.44"], "0.25", "0.0025"),
+    (["1", "1", "1", "1", "1.00000000000000000000000000001", "1.1"],
+     "-0.083333333333", "-0.008333333333"),
+    (["100", "120", "144", "144", "144", "149.7600000002880000000000000000001"],
+     "0.25", "0.010000000001"),
 ])
 def test_price_acf_uses_only_prior_returns_and_full_window_centering(closes, rho, score):
     """The preview and independent reference match hand calculations through both signs and gaps."""

@@ -475,7 +475,11 @@ must provide that authority before a real conversation can dispatch Methods work
 For price windows Methods and Engineering receive the same estimator convention.
 Methods proposes the ordered closes, cutoff and score interpretation. Engineering
 receives the selected expressions only after a coding grant. The research package
-owns the arithmetic and independently derives the expected results.
+owns the arithmetic and independently derives the expected results. Engineering
+is instructed to keep exact fractions through the final rounding step. Converting
+a ratio to a finite decimal first can move a value just above a halfway point
+onto the tie. Scaling the fraction, rounding once to an integer and formatting
+that integer preserves the required half-even result.
 
 For named observations the host pins the acceptable case validators at dispatch. Methods checks the returned formal report against those pins, whether the selected formula uses the hand-worked turnover suite or the general rational reference. A changed validator stops the turn. For a numerical signal, Engineering receives the selected expressions and plain observation interface from the verified brief. When a catalogue comparison permits adaptation or authorship for that numerical contract, the host records authorship and opens the workspace. Engineering writes the candidate for that exact revision. The isolated checker validates the availability of every observation and compares complete raw values, scores and missing outcomes to independently retained answers. The local editor reads the same source and can replay the case set without creating an admission result.
 

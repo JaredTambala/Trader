@@ -152,7 +152,14 @@ def update_component_lifecycle(
             parameters = definition["parameters"]
             choice = next(row for row in parameters["variants"] if row["key"] == parameters["selected"])
             state["numerical_assignment"] = {"selected": choice, "observations": parameters["observations"],
-                "precision": "Use the unrounded raw expression in score and zero checks. Round only the two final outputs independently, half-even to 12 decimal places. Preserve precision in intermediate calculations.",
+                "precision": (
+                    "Use fractions.Fraction(decimal_string) and exact fractions for every intermediate, "
+                    "including raw in score and zero checks. For each final fraction x, compute "
+                    "k = round(x * 10**12) to round half-even exactly once. Format the sign of k "
+                    "and whole, part = divmod(abs(k), 10**12) as fixed point with 12 fractional "
+                    "digits, trimming trailing fractional zeros and the dot. Return '0' for k == 0. "
+                    "Do not convert a fraction to float or Decimal before rounding."
+                ),
                 "candidate_interface": summary["operation_meaning"]["candidate_interface"]}
         state.update(
             component_name=definition["name"],
