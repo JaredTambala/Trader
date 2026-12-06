@@ -1405,6 +1405,13 @@ existing Console pool and the canonical Research services.
 | `POST /conversations/{conversation_id}/turns` | Public intent, expected revision, stable operation key, public text and exact context; answers bind their actual question reference. |
 | `GET /conversations/{conversation_id}/turns` | `after_sequence` and `limit` (1–100); ordered public turns, actual dispatch dispositions, server-derived `question_status` and `next_after_sequence`. |
 
+For a numerical build that exhausted its repair allowance, the operator may
+grant a single new check as the next decision on the same accepted definition.
+Send a `check_retained` turn with that definition selected and the exact rejected
+implementation and report in `context.evidence_refs`, in that order. The worker
+checks the original packaged bytes and retains a new report. A changed selection,
+missing package or mismatched grant blocks the recheck.
+
 Use the `check_retained` turn intent to check the saved package from the selected definition’s last failed build after a pre-dispatch deadline refusal. Send the current conversation revision and exact selected definition. The worker resolves the compiled package and existing human grant. Its public reply carries the independently checked version and report.
 
 For a numerical correction interrupted after writing, the same intent resolves a closed single-file write from the verified Engineering checkpoint. The caller supplies neither a file path nor code. The worker checks the digest, author, predecessor and authority before isolated compilation and submission.

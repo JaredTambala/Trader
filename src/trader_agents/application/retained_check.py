@@ -75,7 +75,7 @@ async def _load_submission(worker, state, turn) -> _Submission:
     if (delegation.delegation_id not in authoring.verified_delegation_ids or len(returns) != 1
             or returns[0].status.value != "failed" or returns[0].attempt_id != delegation.attempt_id
             or delegation.session_id != prior.session_id or returns[0].session_id != prior.session_id
-            or not {"component_deadline_unavailable", "model_call_failed"}.intersection(
+            or not {"component_deadline_unavailable", "model_call_failed", "candidate_repair_exhausted"}.intersection(
                 issue.code for issue in returns[0].blockers)):
         raise _CheckUnavailable("There is no verified failure before dispatch of the saved independent check.")
     saved = await worker.checkpointer.aget_tuple(specialist_thread_config(
@@ -84,10 +84,11 @@ async def _load_submission(worker, state, turn) -> _Submission:
         raise _CheckUnavailable("The original Engineering handoff is unavailable.")
     request = _engineering_request(source, delegation, grant)
     return _sealed_submission(saved.checkpoint["channel_values"], request, source, delegation, returns[0],
-                              parent["session_digest"], grant, working)
+                              parent["session_digest"], grant, working, worker, turn)
 
 
-def _sealed_submission(native, request, source, delegation, returned, session_digest, grant, working) -> _Submission:
+def _sealed_submission(native, request, source, delegation, returned, session_digest, grant, working,
+                       worker, turn) -> _Submission:
     pins = native["pins"]
     role = native["role_state"]
     life = role["lifecycle"]
@@ -100,8 +101,13 @@ def _sealed_submission(native, request, source, delegation, returned, session_di
             or pins["invocation_id"] != engineering_invocation_id(delegation, request)
             or role["invocation_id"] != pins["invocation_id"]
             or life["component_request_digest"] != json_payload_hash(request.model_dump(mode="json"))
-            or life["candidate_attempt_id"] != delegation.attempt_id
-            or life["submission_history"] or life["admission_failed"] or life["admission_passed"]):
+            or life["candidate_attempt_id"] != delegation.attempt_id):
+        raise _CheckUnavailable("The closed build identity does not match.")
+    if "candidate_repair_exhausted" in {issue.code for issue in returned.blockers}:
+        if command is not None:
+            raise _CheckUnavailable("The last build still has an unsettled command.")
+        return _failed_package(worker, turn, life, source, delegation, grant, working)
+    if life["submission_history"] or life["admission_failed"] or life["admission_passed"]:
         raise _CheckUnavailable("The closed build identity or submission history does not match.")
     if "model_call_failed" in {issue.code for issue in returned.blockers}:
         if command is not None or handoff or role["phase"] != "construct":
@@ -125,6 +131,49 @@ def _sealed_submission(native, request, source, delegation, returned, session_di
         raise _CheckUnavailable("The submission changed or its original check already has a reservation.")
     return _Submission(RetainedCandidate(life["package_id"], life["package_source_hash"], delegation.attempt_id),
                        arguments, source)
+
+
+def _failed_package(worker, turn, life, source, delegation, grant, working) -> _Submission:
+    """Bind a fresh one-check grant to an explicitly selected, previously rejected package."""
+    refs = turn.context.evidence_refs
+    if (len(refs) != 2 or not life["admission_failed"] or life["admission_passed"]
+            or not life["workspace_destroyed"] or not life.get("numerical_assignment")
+            or [ref.to_dict() for ref in refs] != [life["checked_implementation"], life["checked_report"]]):
+        raise _CheckUnavailable("Select the exact rejected numerical implementation and its report.")
+    previous = worker.decisions.evidence.check(working, refs[0], refs[1], passed=False)
+    fresh = next((r for r in working.receipts if r.revision == previous.revision + 1), None)
+    if (previous.status != "failed" or previous.authorization_receipt_id != grant.receipt_id
+            or previous.actor != "agent:" + delegation.attempt_id or previous.pins != grant.pins
+            or fresh is None or fresh.command.action != "authorize_work" or fresh.pins != previous.pins
+            or fresh.meaning_receipt_id != grant.meaning_receipt_id or fresh.command.budget.max_attempts != 1):
+        raise _CheckUnavailable("A new single-check grant for the same accepted meaning and cases is required.")
+    record = worker.decisions.artifacts.load_artifact_record(
+        "implementation_version", refs[0].uri.rsplit("/", 1)[-1]).payload
+    history = life.get("submission_history") or []
+    if not history or not life.get("package_id"):
+        raise _CheckUnavailable("The original submitted package is unavailable.")
+    saved = history[-1]
+    args = saved["arguments"]
+    digest = record["source_hash"]
+    if (json_payload_hash(record) != refs[0].metadata["payload_sha256"]
+            or digest != life["package_source_hash"] or digest != saved["source_sha256"]
+            or life["candidate_files"] != {"implementation.py": digest}
+            or args["candidate_package_id"] != life["package_id"]
+            or args["operation_key"] != previous.operation_key
+            or args["implementation_kind"] != "signal"
+            or args["factory_name"] != record["entrypoint"]["factory_name"]):
+        raise _CheckUnavailable("The submitted source or factory differs from the rejected implementation.")
+    candidate = RetainedCandidate(life["package_id"], digest, delegation.attempt_id)
+    arguments = {
+        "candidate_package_id": candidate.package_id, "implementation_kind": "signal",
+        "name": record["name"], "version": "recheck-" + fresh.receipt_id, "factory_name": args["factory_name"],
+        "definition_ref": fresh.pins.definition_ref.to_dict(), "formal_report_ref": fresh.pins.formal_report_ref.to_dict(),
+        "previous_implementation_ref": refs[0].to_dict(), "expected_revision": fresh.revision,
+        "timeout_seconds": fresh.command.budget.max_wall_time_seconds,
+    }
+    return _Submission(candidate, arguments, source.model_copy(update={
+        "working_revision": fresh.revision, "authorization_receipt_id": fresh.receipt_id,
+    }))
 
 
 def _numerical_write(life, source, delegation, grant, working) -> _Submission:

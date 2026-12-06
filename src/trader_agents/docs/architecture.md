@@ -607,6 +607,14 @@ second answer; recovery reuses a retained answer or conservatively charges an un
 
 A check-only Console turn uses the existing conversation writer. The worker opens the last failed build for the selected definition, verifies the Supervisor's closed return and reads Engineering's sealed, pre-dispatch submission. It compares the candidate manifest, definition, reference cases and current human grant before opening a submission-only MCP connection. The source author and checker have distinct attempt identities.
 
+When a numerical build exhausted its repair allowance with a recorded rejection,
+an explicit request can instead identify the failed implementation and its report.
+The immediately following decision must grant one fresh check for the same
+accepted definition and cases. The worker compares the failed reservation, author,
+package, factory and source digest with Engineering's closed submission. It submits
+the original bytes as a successor in the current checking environment. The old
+failure remains visible. No model call or new source write is needed.
+
 The [dispatch function](../application/retained_check.py) changes two fields in the sealed submission.
 
 <!-- verified: source-excerpt ../application/retained_check.py -->

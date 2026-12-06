@@ -420,3 +420,50 @@ def test_methods_question_length_uses_only_the_existing_correction(outcome):
     else:
         assert after.attempts[-1].status is AttemptStatus.FAILED
         assert len(after.turns) == 2
+
+
+def test_rejected_package_recheck_requires_exact_source_refs_and_fresh_single_grant():
+    """Only the closed, explicitly selected numerical submission can use one renewed check."""
+    from types import SimpleNamespace as NS
+
+    from trader_agents.application.retained_check import _failed_package
+    from trader_research.foundation import ArtifactReference, json_payload_hash
+
+    digest = "a" * 64
+    record = {"name": "signal", "source_hash": digest, "entrypoint": {"factory_name": "build_component"}}
+    def ref(kind):
+        return ArtifactReference(artifact_type=kind, uri="research://postgres/" + kind + "/one",
+                                 metadata={"payload_sha256": json_payload_hash(record)})
+
+    impl, report = ref("implementation_version"), ref("implementation_validation_report")
+    pins = NS(definition_ref=ref("component_definition"), formal_report_ref=ref("component_formal_report"))
+    prior = NS(status="failed", authorization_receipt_id="old", actor="agent:author", pins=pins,
+               revision=3, operation_key="submit")
+    grant = NS(receipt_id="old", meaning_receipt_id="accepted", pins=pins)
+    fresh = NS(revision=4, receipt_id="new", meaning_receipt_id="accepted", pins=pins,
+               command=NS(action="authorize_work", budget=NS(max_attempts=1, max_wall_time_seconds=120)))
+    worker = NS(decisions=NS(evidence=NS(check=lambda *a, **kw: prior),
+                             artifacts=NS(load_artifact_record=lambda *a: NS(payload=record))))
+    life = {"admission_failed": True, "admission_passed": False, "workspace_destroyed": True,
+            "numerical_assignment": {"selected": "price"}, "checked_implementation": impl.to_dict(),
+            "checked_report": report.to_dict(), "package_id": "package", "package_source_hash": digest,
+            "candidate_files": {"implementation.py": digest}, "submission_history": [
+                {"source_sha256": digest, "arguments": {"candidate_package_id": "package",
+                 "operation_key": "submit", "implementation_kind": "signal", "factory_name": "build_component"}}]}
+
+    def check(refs=(impl, report), receipts=(fresh,), **changes):
+        return _failed_package(worker, NS(context=NS(evidence_refs=refs)), {**life, **changes},
+                               NS(model_copy=lambda update: NS(**update)), NS(attempt_id="author"),
+                               grant, NS(receipts=receipts))
+
+    accepted = check()
+    assert accepted.candidate.source_hash == digest and accepted.source.authorization_receipt_id == "new"
+    assert accepted.arguments["previous_implementation_ref"] == impl.to_dict()
+    for changes in ({"refs": ()}, {"refs": (report, impl)}, {"receipts": ()},
+                    {"package_source_hash": "b" * 64}, {"workspace_destroyed": False},
+                    {"admission_passed": True}, {"submission_history": []}):
+        with pytest.raises(ValueError):
+            check(**changes)
+    fresh.command.budget.max_attempts = 2
+    with pytest.raises(ValueError, match="single-check"):
+        check()
