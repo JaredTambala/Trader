@@ -330,6 +330,11 @@ class _EngineeringInvocation:
                     continuation = ("Write implementation.py using coding_write_candidate_file. Trader binds this write "
                                     "to the current authorized workspace. Implement the selected expression and the "
                                     "candidate_interface and precision rule in lifecycle.numerical_assignment. "
+                                    "simple_return(a,b)=b/a-1. acf1 takes ordered closes, forms consecutive "
+                                    "simple returns and centers all on their common mean. Divide the sum of "
+                                    "adjacent centered products by the full sum of squares. Missing or nonpositive "
+                                    "prices and zero variance make that function unavailable. Preserve a known "
+                                    "raw value if the score is unavailable. Round only final outputs. "
                                     "For a repair, correct the failed cases while preserving the accepted meaning.")
             if (phase is AgentPhase.CONSTRUCT and life.get("candidate_files", {}).get("implementation.py")
                     not in {None, sha256(b"").hexdigest()} and not life["workspace_destroyed"]):

@@ -363,7 +363,12 @@ class _MethodsInvocation:
             instruction += (" For this numerical form, submit name, purpose, history_sessions, horizon_sessions, "
                 "parameters and _trader_mutation_reason directly. Trader attaches origins, the interface and predecessor. "
                 "Parameters contain observations (name to description), variants (key, label, raw, score), selected and "
-                "examples (label and values). Each example value is a decimal string or null; sign(0) is zero.")
+                "examples (label and values). Each example value is a decimal string or null; sign(0) is zero. "
+                "For price inputs simple_return(a,b) is b/a-1. acf1(a,b,c,d,...) takes 4 to 16 distinct "
+                "named closes oldest first, computes simple returns, subtracts their common mean, then divides "
+                "the sum of adjacent centered products by the sum of ALL centered squares. Missing or nonpositive "
+                "prices or zero variance make that function unavailable. State the window and cutoff. "
+                "Offer proposed conventions for review and mark only unanswered choices unresolved.")
         return ModelTurn(public_context, tuple(visible.values()), instruction,
                          checkpoint_observation=_checkpoint_observation,
                          system_instruction=self.program.system_instruction_for("methods_turn"))
