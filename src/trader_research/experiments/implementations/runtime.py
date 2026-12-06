@@ -20,6 +20,8 @@ from typing import Any, Mapping, Sequence
 from trader.risk import RiskContext, RiskManager
 from trader.strategies import Strategy, StrategyHost
 from .loading import load_module_from_source, load_source_bundle
+from trader_research.foundation.signal_interfaces import NUMERICAL, NUMERICAL_VALIDATOR
+
 from .bundles import PythonSourceBundle, NUMERICAL_PACKAGES
 
 from .domain import ImplementationVersion, PURE_COMPONENT_KINDS
@@ -153,6 +155,13 @@ def _source_safety_blockers(implementation: ImplementationVersion, source: str,
         tree = ast.parse(source)
     except SyntaxError as exc:
         return (f"source code does not compile: {exc}",)
+    if "fractions" in extra_roots:
+        return ("a bundle cannot shadow the fractions module",)
+    named_signal = (
+        implementation.implementation_kind == "signal"
+        and implementation.entrypoint.get("runtime_contract") == NUMERICAL
+        and implementation.runtime_requirements.get("component", {}).get("validator") == NUMERICAL_VALIDATOR
+    )
     allowed_roots = _ALLOWED_IMPORT_ROOTS | extra_roots
     if implementation.implementation_kind == "optimization_objective":
         allowed_roots = _OBJECTIVE_IMPORT_ROOTS
@@ -165,6 +174,9 @@ def _source_safety_blockers(implementation: ImplementationVersion, source: str,
                     blockers.append("broad import is not allowed: trader")
         elif isinstance(node, ast.ImportFrom):
             module = str(node.module or "")
+            if (named_signal and node.level == 0 and module == "fractions" and len(node.names) == 1
+                    and node.names[0].name == "Fraction" and node.names[0].asname is None):
+                continue
             blockers.extend(_import_blockers(module, allowed_roots))
             for alias in node.names:
                 blockers.extend(

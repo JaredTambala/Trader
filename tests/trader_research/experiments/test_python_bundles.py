@@ -260,3 +260,27 @@ def test_shared_logging_source_is_copied_and_pinned_without_unrelated_files(tmp_
     monkeypatch.setattr(bundles.Path, "read_bytes", changed_logging)
     after = bundles.capture_python_environment()["trader_code_digest"]
     assert before != after
+
+
+def test_exact_fraction_import_is_limited_to_the_named_signal_caller():
+    """Allow one exact numeric type while denying other imports, aliases, callers and shadow modules."""
+    from dataclasses import replace
+
+    from trader_research.experiments.implementations.runtime import _source_safety_blockers
+    from trader_research.foundation.signal_interfaces import NUMERICAL, NUMERICAL_VALIDATOR, SESSION
+
+    impl = ImplementationVersion(
+        implementation_version_id="example", implementation_kind="signal", name="price", version="1",
+        source_code="", source_hash="", entrypoint={"runtime_contract": NUMERICAL}, parameter_schema={},
+        runtime_requirements={"component": {"validator": NUMERICAL_VALIDATOR}})
+    statement = "from fractions import Fraction"
+    assert _source_safety_blockers(impl, statement) == ()
+    for rejected in ("import fractions", "from fractions import *", "from fractions import decimal",
+                     statement + " as F", statement + ", decimal", "from .fractions import Fraction",
+                     "from fractions.helper import Fraction", statement + "\nimport os"):
+        assert _source_safety_blockers(impl, rejected)
+    assert _source_safety_blockers(impl, statement, frozenset({"fractions"}))
+    for other in (replace(impl, implementation_kind="strategy"),
+                  replace(impl, entrypoint={"runtime_contract": SESSION}),
+                  replace(impl, runtime_requirements={})):
+        assert _source_safety_blockers(other, statement)

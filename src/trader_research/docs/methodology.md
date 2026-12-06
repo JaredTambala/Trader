@@ -101,7 +101,10 @@ closes and subtract their common mean. Add the products of successive centered r
 and divide by the sum of squares of **all** centered returns. A constant return series
 has zero variance and produces no estimate. The independent evaluator expands the sums
 using gross price ratios. The two calculations agree even when the sample mean is nonzero.
-The named-input limit is sixteen across the whole definition. A 252-session series
+A named-observation signal may import the standard-library type with
+`from fractions import Fraction` to keep price ratios exact. The source check
+requires this caller and its matching validator and rejects a renamed or broader
+import. The named-input limit is sixteen across the whole definition. A 252-session series
 requires a different input contract.
 
 The formal check requires a selected variant, a complete timing contract, attributed fields and at least one available example. The researcher can inspect the independently calculated answers before accepting the meaning and granting Engineering permission to implement it. Earlier meaning-only reports retain their illustrative examples. Run a fresh check to obtain implementation cases for that revision.
