@@ -34,6 +34,7 @@ def definition_file(definition: ComponentDefinition) -> str:
     lines = [
         "# Save to preview in Research review. Trader reads these assignments as data.",
         "# Use observation names, integer ratios, + - * / and sign(). Score can use raw.",
+        "# simple_return(a,b) and acf1(a,b,c,d,...) take named positive closes oldest first.",
     ]
     for key, value in _fields(definition).items():
         rendered = value if key in {"raw", "score"} else pformat(value, width=88, sort_dicts=False)

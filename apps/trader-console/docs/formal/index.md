@@ -89,4 +89,18 @@ individual rule records a claim about that rule. Compare it with the passage you
 unavailable original or unverified citation leaves a gap. Choose **Back to sources** to inspect
 another document or close the window to return to the same revision and examples.
 
+### Read a price-based calculation
+
+Suppose Research review shows `acf1(p0,p1,p2,p3,p4)` as the raw value and
+`raw * simple_return(p4,p5)` as the score. Check the dates first. If p5 is
+today's completed close, the estimate ends yesterday.
+
+For closes of 100, 110, 121, 108.9 and 98.01, the four returns are +10%, +10%,
+-10% and -10%. Their mean is zero. The three adjacent products sum to 0.01
+and the four squares sum to 0.04. The lag-one autocorrelation is 0.25.
+Today's close of 96.0498 gives a return of -2% and a score of -0.005.
+Positive autocorrelation follows today's direction. Here the score points down.
+Negative autocorrelation would point up for the same move. A worked example
+checks the calculation. Predictive value needs a separate study.
+
 The [frontend API reference](api.md) covers the browser request functions and the wire operations used by feature clients. The [Console API reference](../trader_console_api/api.md) gives the server contract, including operations outside this browser integration surface.

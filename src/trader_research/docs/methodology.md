@@ -52,7 +52,7 @@ compiler-error cases. Knowledge candidate interpretation and method-card lifecyc
 
 A numerical draft has two independent representations. Trader reads assignments in `definition.py`
 as data and evaluates the selected raw and score expressions using the numerical review rules.
-Use integer ratios, named observations, arithmetic and `sign()`. A changed calculation flags unchanged
+Use integer ratios, named observations, arithmetic, `sign()`, `simple_return()` and `acf1()`. A changed calculation flags unchanged
 source notes as inherited. Review the interpretation again before attributing a new rule to the original source.
 
 An explicit draft check sends the separate Python candidate and case inputs to a disposable local container.
@@ -89,6 +89,20 @@ raw expression and a score expression. A worked case supplies decimal inputs for
 Arithmetic and the sign function use exact rational values. A zero denominator or missing required operand
 makes its result unavailable. The case's raw value and score are rounded half-even to twelve decimal places
 for display. Selecting another variant preserves the observations so differences in the outputs are inspectable.
+
+For an ordered window of prices, `simple_return(a,b)` measures the change from a to b
+as a fraction of a. `acf1(a,b,c,d,...)` accepts four to sixteen distinct named closes.
+Both functions expect positive prices in chronological order. A missing or nonpositive
+price makes the function unavailable. The caller supplies the dates and a consistent
+price basis through the observation contract. The expression alone cannot verify them.
+
+To calculate sample lag-one autocorrelation, form the simple returns between adjacent
+closes and subtract their common mean. Add the products of successive centered returns
+and divide by the sum of squares of **all** centered returns. A constant return series
+has zero variance and produces no estimate. The independent evaluator expands the sums
+using gross price ratios. The two calculations agree even when the sample mean is nonzero.
+The named-input limit is sixteen across the whole definition. A 252-session series
+requires a different input contract.
 
 The formal check requires a selected variant, a complete timing contract, attributed fields and at least one available example. The researcher can inspect the independently calculated answers before accepting the meaning and granting Engineering permission to implement it. Earlier meaning-only reports retain their illustrative examples. Run a fresh check to obtain implementation cases for that revision.
 

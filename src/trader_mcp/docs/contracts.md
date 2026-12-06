@@ -317,6 +317,11 @@ approval for a formula and permission to implement it are independent of permiss
 
 ## Component authoring ingress, custody and recovery
 
+Numerical expressions can include `simple_return(a,b)` and `acf1(a,b,c,d,...)`
+over distinct named closes ordered oldest first. The latter uses three to fifteen
+simple returns and one common mean. Constant returns cannot yield an estimate.
+The numerical review and reference routines enforce the same price domain.
+
 `research_define_component` accepts a `definition` object derived from the canonical `ComponentDefinition` request
 schema. The adapter does not maintain a second mathematical definition. Ownership, scope, actor and retained IDs are
 excluded and rejected. Signal, composite and allocation semantics are validated by Methodology. The remaining tools

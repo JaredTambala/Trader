@@ -119,3 +119,49 @@ def test_formal_check_blocks_when_only_the_proposals_own_input_can_produce_a_sco
     report = result.data["formal_report"]
     assert any("Independent challenge inputs produced no available score" in blocker for blocker in report["blockers"])
     assert report["reference_cases"] is None
+
+
+@pytest.mark.parametrize(("closes", "rho", "score"), [
+    (["100", "110", "121", "108.9", "98.01", "96.0498"], "0.25", "-0.005"),
+    (["100", "110", "99", "108.9", "98.01", "96.0498"], "-0.75", "0.015"),
+    (["100", "110", "121", "108.9", "98.01", "98.01"], "0.25", "0"),
+    (["100", "110", "121", "108.9", "98.01", "0"], "0.25", None),
+    (["10", "20", "40", "80", "160", "20"], None, None),
+    (["100", "110", "-1", "108.9", "98.01", "98.01"], None, None),
+    (["100", "120", "144", "144", "144", "145.44"], "0.25", "0.0025"),
+])
+def test_price_acf_uses_only_prior_returns_and_full_window_centering(closes, rho, score):
+    """The preview and independent reference match hand calculations through both signs and gaps."""
+    from trader_research.methodology.components import ComponentDefinition
+    from trader_research.methodology.numerical_reference import build_cases
+
+    values = {f"p{i}": price for i, price in enumerate(closes)}
+    fields = {"observations": {key: f"Close {key}" for key in values}, "selected": "direction",
+              "variants": [{"key": "direction", "label": "One session", "raw": "acf1(p0,p1,p2,p3,p4)",
+                            "score": "raw * simple_return(p4,p5)"}],
+              "examples": [{"label": "Window", "values": values}]}
+    review = NumericalReview.model_validate(fields)
+    definition = ComponentDefinition.from_request(definition_payload(operation="numerical_signal_v1",
+        parameters=fields, numeric_policy="rational_half_even_12", missing_policy="required_input_unavailable",
+        input_contract={"kind": "named_observations", "clock": "completed_session_close", "history_sessions": 6,
+                        "horizon_sessions": 1}, output_contract={"kind": "scalar_score", "units": "dimensionless"}),
+        requested_by=OWNER, scope_id=SCOPE)
+    expected = {"raw": rho, "score": score, "status": "available" if score is not None else "unavailable"}
+    row = review.outcomes()["direction"][0]
+    assert {key: row[key] for key in expected} == expected
+    cases = {c["name"]: c["expected"] for c in build_cases(definition, review)["cases"]}
+    assert cases["review_input"] == expected
+    assert cases["missing_p2"]["raw"] is None
+    assert cases["missing_p5"]["raw"] == cases["distinct"]["raw"]
+    assert cases["missing_p5"]["score"] is None
+
+
+@pytest.mark.parametrize("expr", ["acf1(now,prior,ret)", "acf1(now,prior,ret,now)",
+                                  "simple_return(now,1)", "simple_return(now,ret+prior)",
+                                  "simple_return(now,raw)", "eval(now,prior)"])
+def test_price_functions_require_explicit_distinct_named_closes(expr):
+    """An undersized window, invented observation or arbitrary function cannot enter a proposal."""
+    fields = proposal()
+    fields["variants"][0]["score"] = expr
+    with pytest.raises(ValueError):
+        NumericalReview.model_validate(fields)

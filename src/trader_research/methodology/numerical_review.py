@@ -93,8 +93,8 @@ class NumericalReview(ReviewValue):
 
 
 def _parse(expression: str, names: set[str]) -> ast.expr:
-    if not re.fullmatch(r"[a-z0-9_()+*/ \-]+", expression):
-        raise ValueError("Use named observations, small integers, arithmetic and sign(value).")
+    if not re.fullmatch(r"[a-z0-9_,()+*/ \-]+", expression):
+        raise ValueError("Use named observations, small integers, arithmetic, sign, acf1 or simple_return.")
     try:
         tree = ast.parse(expression, mode="eval").body
     except (SyntaxError, ValueError) as exc:
@@ -109,9 +109,15 @@ def _parse(expression: str, names: set[str]) -> ast.expr:
             continue
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "sign" and len(node.args) == 1 and not node.keywords:
             continue
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {"acf1", "simple_return"}:
+            valid_count = 4 <= len(node.args) <= 16 if node.func.id == "acf1" else len(node.args) == 2
+            inputs = [a.id for a in node.args if isinstance(a, ast.Name) and a.id in names and a.id != "raw"]
+            if node.keywords or not valid_count or len(set(inputs)) != len(node.args):
+                raise ValueError("Supply distinct named closes oldest first: 4 to 16 for acf1, two for simple_return.")
+            continue
         if isinstance(node, ast.Name) and node.id in names:
             continue
-        if isinstance(node, ast.Name) and node.id == "sign" and any(isinstance(n, ast.Call) and n.func is node for n in nodes):
+        if isinstance(node, ast.Name) and node.id in {"sign", "acf1", "simple_return"} and any(isinstance(n, ast.Call) and n.func is node for n in nodes):
             continue
         if isinstance(node, ast.Constant) and type(node.value) is int and 0 <= node.value <= 1000:
             continue
@@ -119,6 +125,20 @@ def _parse(expression: str, names: set[str]) -> ast.expr:
             continue
         raise ValueError("Unknown observation or unsupported numerical expression.")
     return tree
+
+
+def _prices(function: str, closes: list[Fraction | None]) -> Fraction | None:
+    prices = [p for p in closes if p is not None and p > 0]
+    if len(prices) != len(closes):
+        return None
+    returns = [b / a - 1 for a, b in zip(prices, prices[1:])]
+    if function == "simple_return":
+        return returns[0]
+    mean = sum(returns, Fraction()) / len(returns)
+    centered = [r - mean for r in returns]
+    squares = sum((r * r for r in centered), Fraction())
+    pairs = sum((a * b for a, b in zip(centered, centered[1:])), Fraction())
+    return pairs / squares if squares else None
 
 
 def _value(node: ast.expr, values: Mapping[str, Fraction | None]) -> Fraction | None:
@@ -130,6 +150,8 @@ def _value(node: ast.expr, values: Mapping[str, Fraction | None]) -> Fraction | 
         value = _value(node.operand, values)
         return None if value is None else -value
     if isinstance(node, ast.Call):
+        if isinstance(node.func, ast.Name) and node.func.id in {"acf1", "simple_return"}:
+            return _prices(node.func.id, [_value(arg, values) for arg in node.args])
         value = _value(node.args[0], values)
         return None if value is None else Fraction((value > 0) - (value < 0))
     if not isinstance(node, ast.BinOp):

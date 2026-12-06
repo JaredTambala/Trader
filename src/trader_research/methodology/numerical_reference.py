@@ -33,6 +33,25 @@ def case_validator_digests() -> tuple[str, ...]:
     return (validator_digest(), *(conformance.validator_digest(suite) for suite in conformance._suites()))
 
 
+def _price_reference(function: str, inputs: list[Fraction | None]) -> Fraction | None:
+    prices: list[Fraction] = []
+    for value in inputs:
+        if value is None or value <= 0:
+            return None
+        prices.append(value)
+    if function == "simple_return":
+        return (prices[1] - prices[0]) / prices[0]
+    # Adding one to every return leaves centered products unchanged. Use gross
+    # ratios and expand the sums independently of the worked-example algorithm.
+    x = [prices[i] / prices[i - 1] for i in range(1, len(prices))]
+    n = len(x)
+    mean = sum(x, Fraction()) / n
+    total = sum((v * v for v in x), Fraction()) - n * mean**2
+    adjacent = sum((x[i - 1] * x[i] for i in range(1, n)), Fraction())
+    numerator = adjacent - (n + 1) * mean**2 + mean * (x[0] + x[-1])
+    return numerator / total if total else None
+
+
 def _calculate(node: ast.expr, operands: Mapping[str, Fraction | None]) -> Fraction | None:
     """Interpret an already validated expression without calling the proposal's worked-example evaluator."""
     if isinstance(node, ast.Name):
@@ -43,6 +62,8 @@ def _calculate(node: ast.expr, operands: Mapping[str, Fraction | None]) -> Fract
         operand = _calculate(node.operand, operands)
         return -operand if operand is not None else None
     if isinstance(node, ast.Call):
+        if isinstance(node.func, ast.Name) and node.func.id in {"acf1", "simple_return"}:
+            return _price_reference(node.func.id, [_calculate(arg, operands) for arg in node.args])
         operand = _calculate(node.args[0], operands)
         return None if operand is None else Fraction((operand > 0) - (operand < 0))
     if not isinstance(node, ast.BinOp) or type(node.op) not in _ARITHMETIC:
