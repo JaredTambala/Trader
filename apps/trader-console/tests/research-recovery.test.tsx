@@ -3,10 +3,11 @@
  * Covers double submission, lost response and remount recovery without claiming DB durability;
  * the real API/browser scenario exercises the same command against PostgreSQL.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ResearchAuthoringWorkspace } from "../src/features/research-authoring/research-authoring-workspace";
-import { executeCommand, loadConversation, loadHistory, type CommandResult } from "../src/features/research-authoring/client";
+import { useResearchWorkspace } from "../src/features/research-authoring/use-research-workspace";
+import { executeCommand, loadConversation, loadDefinition, loadWorking, loadHistory, type CommandResult } from "../src/features/research-authoring/client";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/signals", useSearchParams: () => new URLSearchParams(window.location.search),
@@ -14,7 +15,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("../src/features/connection/client", () => ({ loadAuthentication: async () => ({ authenticated: true, principal_id: "human:ui-test", scope_id: "research" }) }));
 vi.mock("../src/features/research-authoring/client", async importOriginal => ({
-  ...await importOriginal<object>(), executeCommand: vi.fn(), loadConversation: vi.fn(), loadHistory: vi.fn(),
+  ...await importOriginal<object>(), executeCommand: vi.fn(), loadConversation: vi.fn(), loadDefinition: vi.fn(), loadWorking: vi.fn(), loadHistory: vi.fn(),
 }));
 const result: CommandResult = { kind: "conversation", value: {
   receipt: { disposition: "ready", operation_key: "retained", request_sha256: "a".repeat(64), revision: 1, turn_id: "turn-one" },
@@ -61,4 +62,22 @@ it("reopens an uncertain command and retries its identical body without duplicat
   expect(vi.mocked(executeCommand).mock.calls[1]![0]).toEqual(original);
   await waitFor(() => expect(sessionStorage.length).toBe(0));
   expect(screen.queryByText("Research in progress")).not.toBeInTheDocument();
+});
+
+
+it("restores the authoring conversation on an older definition link and preserves the editor view", async () => {
+  const id = "component_1111111111111111";
+  const uri = "research://postgres/component_definition/" + id;
+  vi.mocked(loadDefinition).mockResolvedValue({
+    item: { definition_id: id, lineage_root_id: id, definition_ref: { artifact_type: "component_definition", uri },
+      name: "EMA crossover", purpose: "Review a draft", kind: "signal", created_at: "2026-12-07T00:00:00Z",
+      formal: "passed", technical: "unchecked", human: "undecided", has_successor: false, scientific_status: "unassessed" },
+    definition: {}, formal_blockers: [], technical_blockers: [], independent_numerical_cases: true, originating_conversation_id: "conversation_one",
+  });
+  vi.mocked(loadWorking).mockResolvedValue(null);
+  window.history.replaceState(null, "", "/signals?definition_id=" + id + "&view=code");
+  renderHook(useResearchWorkspace);
+  await waitFor(() => expect(new URLSearchParams(window.location.search).get("conversation_id")).toBe("conversation_one"));
+  expect(new URLSearchParams(window.location.search).get("view")).toBe("code");
+  expect(executeCommand).not.toHaveBeenCalled();
 });

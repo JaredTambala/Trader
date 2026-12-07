@@ -82,9 +82,9 @@ async def repository(dsn, scope=SCOPE):
         yield ComponentLibraryRepository(database, scope), database
 
 
-def define(store, name, *, owner=OWNER, scope=SCOPE, validate=False, **values):
+def define(store, name, *, owner=OWNER, scope=SCOPE, actor="quant_methods_agent", validate=False, **values):
     """Retain actual immutable canonical meaning, optionally running the formal checker."""
-    service = ComponentServices(store, requested_by=owner, scope_id=scope, actor="quant_methods_agent")
+    service = ComponentServices(store, requested_by=owner, scope_id=scope, actor=actor)
     result = service.define(definition_payload(name=name, **values))
     assert result.ok, result.errors
     pin = ArtifactReference(**result.artifacts["definition"])
@@ -386,6 +386,50 @@ def test_human_decision_filter_retains_first_page_visibility(library_database):
             assert len(refreshed.items) == 1 and refreshed.items[0].definition_ref.uri == last.uri
             assert refreshed.items[0].human_implementation_ref.uri == implementation.uri
     asyncio.run(exercise())
+
+
+def test_unchecked_definition_reopens_its_own_methods_workspace(library_database):
+    """Only the exact scoped Methods producer can reconnect a draft to its conversation."""
+    from trader_research.foundation import stable_research_id
+
+    dsn, store = library_database
+    delegation = "specialist_delegation_primary"
+    attempt = stable_research_id("specialist_attempt", {"delegation_id": delegation, "attempt": 1})
+    pin = define(store, "Methods draft", actor=f"agent:{attempt}")
+    identity = pin.uri.rsplit("/", 1)[1]
+
+    async def read():
+        async with repository(dsn) as (repo, _):
+            return await repo.get(OWNER, identity)
+
+    assert asyncio.run(read()).originating_conversation_id is None
+    with psycopg.connect(dsn, autocommit=True) as connection:
+        PostgresConversationStore(connection).ensure_schema()
+
+        def reply(conversation, *, owner=OWNER, scope=SCOPE, role="quant_methods_agent",
+                  delegate=delegation, reference=None):
+            request_id = conversation + "-request"
+            connection.execute("INSERT INTO research_conversations VALUES (%s,%s,%s,1,'{}')",
+                               [conversation, scope, owner])
+            request = {"role": "human"}
+            result = {"role": role, "in_reply_to_turn_id": request_id, "delegation_id": delegate,
+                      "context": {"evidence_refs": [reference or pin.to_dict()]}}
+            connection.execute("INSERT INTO research_conversation_turns "
+                "(conversation_id,sequence,turn_id,payload) VALUES (%s,1,%s,%s),(%s,2,%s,%s)",
+                [conversation, request_id, Jsonb(request), conversation, conversation + "-reply", Jsonb(result)])
+
+        reply("foreign", owner="human:other")
+        reply("another-scope", scope="other")
+        reply("supervisor", role="research_coordinator")
+        reply("later-validation", delegate="specialist_delegation_other")
+        reply("different-revision", reference={**pin.to_dict(), "metadata": {"payload_sha256": "0" * 64}})
+        assert asyncio.run(read()).originating_conversation_id is None
+        reply("author")
+        reopened = asyncio.run(read())
+        assert reopened.originating_conversation_id == "author"
+        assert reopened.checked_workspace_id is None and reopened.item.implementation_ref is None
+        reply("ambiguous")
+        assert asyncio.run(read()).originating_conversation_id is None
 
 
 @pytest.mark.parametrize("role,intent", [("strategy_engineering", "execute"), ("system", "check_retained")])

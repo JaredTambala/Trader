@@ -3447,7 +3447,7 @@ export interface components {
             };
             /**
              * Originating Conversation Id
-             * @description Owner-visible conversation for the adopted check or, before adoption, the latest check. Null when the retained evidence does not identify exactly one conversation.
+             * @description Owner-visible conversation for the adopted check, latest check, or the Methods delegation that authored an unchecked definition. Null when the retained evidence does not identify exactly one conversation.
              */
             originating_conversation_id?: string | null;
             signal_caller?: components["schemas"]["SignalCaller"] | null;

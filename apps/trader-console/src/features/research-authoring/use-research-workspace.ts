@@ -74,6 +74,15 @@ export function useResearchWorkspace() {
   }, [conversationId, refresh]);
 
   const current = loaded?.key === key ? loaded : null;
+  const origin = current?.detail?.originating_conversation_id;
+  useEffect(() => {
+    if (conversationId || !definitionId || !origin) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("definition_id") !== definitionId || params.has("conversation_id")) return;
+    params.set("conversation_id", origin);
+    router.replace(pathname + "?" + params.toString() + window.location.hash, { scroll: false });
+  }, [conversationId, definitionId, origin, pathname, router]);
+
   useEffect(() => {
     if (conversationId && current?.conversation?.conversation_id === conversationId
         && focusAfterSend.current === conversationId && composer.current && !composer.current.disabled) {

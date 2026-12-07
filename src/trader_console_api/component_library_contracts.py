@@ -93,7 +93,7 @@ class ComponentLibraryDetail(BaseModel):
     independent_numerical_cases: bool = False
     numerical_examples: dict[str, list[NumericalExampleResult]] = Field(default_factory=dict)
     originating_conversation_id: str | None = Field(default=None, description=(
-        "Owner-visible conversation for the adopted check or, before adoption, the latest check. "
+        "Owner-visible conversation for the adopted check, latest check, or the Methods delegation that authored an unchecked definition. "
         "Null when the retained evidence does not identify exactly one conversation."
     ))
     checked_workspace_id: str | None = Field(default=None, pattern=r"^coding_workspace_[a-zA-Z0-9_-]+$",

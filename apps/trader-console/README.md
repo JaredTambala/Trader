@@ -796,7 +796,7 @@ substituted for it in this shared surface.
 
 ### Inspect and revise signals and allocation methods
 
-Select a numerical signal version in Library and choose **Open in Signal research**.
+Select a numerical signal version in Library and choose **Open in Signal research**. For a Methods draft, Library reopens the conversation that produced that revision. Choose **Code workspace** to inspect its working `definition.py` before authorizing Engineering.
 When its investigation has a connected local editor and one matching file, **Code workspace** opens
 `implementation.py` directly in code-server. **Saved version** opens the adopted file.
 While Engineering has permission and its work awaits adoption, the workspace opens the Engineering revision.

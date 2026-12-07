@@ -21,7 +21,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from trader_console_api.investigation_editors import InvestigationEditors, editor_key
-from trader_research.foundation import ArtifactReference, json_payload_hash
+from trader_research.foundation import ArtifactReference, json_payload_hash, stable_research_id
 from trader_research.methodology.signal_interfaces import signal_contract
 from trader_research.foundation.artifacts import research_artifact_uri
 from trader_research.governance.artifacts import DOMAIN_OWNER_BY_ARTIFACT_TYPE
@@ -260,18 +260,52 @@ LIMIT 2
 """
 
 
+async def _has_conversation_history(connection: AsyncConnection) -> bool:
+    # Installations that expose only Library evidence have no conversation ledger.
+    cursor = await connection.execute(
+        "SELECT to_regclass('research_conversations') IS NOT NULL "
+        "AND to_regclass('research_conversation_turns') IS NOT NULL"
+    )
+    row = await cursor.fetchone()
+    return bool(row and row[0])
+
+
+async def _draft_conversation(
+    connection: AsyncConnection, owner: str, scope: str, definition: dict[str, Any],
+) -> str | None:
+    actor = definition["actor"]
+    if (definition["producer_tool"] != "research_define_component" or not isinstance(actor, str)
+            or not actor.startswith("agent:specialist_attempt_") or not await _has_conversation_history(connection)):
+        return None
+    cursor = await connection.execute("""
+        SELECT DISTINCT c.conversation_id, result.payload->>'delegation_id'
+        FROM research_conversations c
+        JOIN research_conversation_turns result ON result.conversation_id=c.conversation_id
+        JOIN research_conversation_turns request ON request.conversation_id=c.conversation_id
+          AND request.turn_id=result.payload->>'in_reply_to_turn_id'
+        WHERE c.requested_by=%s AND c.scope_id=%s AND request.payload->>'role'='human'
+          AND result.payload->>'role'='quant_methods_agent'
+          AND result.payload->>'delegation_id' IS NOT NULL
+          AND %s IN (SELECT jsonb_array_elements(result.payload->'context'->'evidence_refs'))
+        """, [owner, scope, Jsonb(_pin(definition))])
+    origin = None
+    async for conversation, delegation in cursor:
+        # The conversational authoring graph issues one attempt per delegation. A later
+        # validation may return the same definition, but has a different producer.
+        attempt = stable_research_id("specialist_attempt", {"delegation_id": delegation, "attempt": 1})
+        if actor == f"agent:{attempt}":
+            if origin is not None and origin != conversation:
+                return None
+            origin = conversation
+    return origin
+
+
 async def _check_conversation(
     connection: AsyncConnection, owner: str, scope: str, command: dict[str, Any],
 ) -> str | None:
     if not command.get("implementation_ref") or not command.get("report_ref"):
         return None
-    # Library evidence can be installed independently of the conversation store.
-    installed = await connection.execute(
-        "SELECT to_regclass('research_conversations') IS NOT NULL "
-        "AND to_regclass('research_conversation_turns') IS NOT NULL"
-    )
-    available = await installed.fetchone()
-    if not available or not available[0]:
+    if not await _has_conversation_history(connection):
         return None
     matches = await connection.execute(_CHECK_CONVERSATIONS, {
         "owner": owner, "scope": scope, "definition": Jsonb(command["definition_ref"]),
@@ -392,6 +426,7 @@ class ComponentLibraryRepository:
             pins = {"definition_ref": _pin(row["definition"]), "implementation_ref": _pin(implementation),
                     "report_ref": _pin(row["technical_record"])}
         else:
+            row["originating_conversation_id"] = await _draft_conversation(connection, owner, self._scope_id, row["definition"])
             return
         origin = await _check_conversation(connection, owner, self._scope_id, pins)
         row["originating_conversation_id"] = origin

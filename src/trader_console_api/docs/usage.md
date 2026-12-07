@@ -1352,7 +1352,7 @@ To reopen an adopted version in its original conversation, pass the detail respo
 same scope. Its Engineering reply or system reply to a saved check identifies the implementation and report named in the adoption receipt.
 If that evidence cannot identify a single conversation, the field is null. The adopted version remains readable.
 
-Before adoption the same lookup uses the latest implementation and report. If `checked_workspace_id` is present, use the originating conversation’s editor port and open `authored/{definition_id}/{checked_workspace_id}/candidate/implementation.py` beneath the container workspace. A null folder means there is no verified editor target. Never substitute the latest attempt folder.
+For an unchecked definition authored by Quantitative Methods, detail returns the conversation whose specialist delegation produced that exact definition. The checked workspace stays empty. A citation or a later validation cannot supply the draft origin. Before adoption a checked revision uses the latest implementation and report. If `checked_workspace_id` is present, use the originating conversation’s editor port and open `authored/{definition_id}/{checked_workspace_id}/candidate/implementation.py` beneath the container workspace. A null folder means there is no verified editor target. Never substitute the latest attempt folder.
 
 `GET /api/library/components/{definition_id}/evidence/{artifact_id}` reads one exact formal report,
 reference-case manifest or implementation validation report, selected by the required `artifact_type` query.
