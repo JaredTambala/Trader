@@ -19,6 +19,7 @@ from langchain_core.language_models import BaseChatModel
 import psycopg
 from psycopg.rows import DictRow, dict_row
 from psycopg.types.json import Jsonb
+from trader_console_api.investigation_editors import editor_key
 from trader_logging import resolve_config
 
 from trader.runtime.operator_control import is_human_operator_principal
@@ -215,9 +216,13 @@ class PostgresAuthoringHost:
                                                             actor=context.actor)
             source_root = self.settings.research_editor_source_root
             sources = None
-            if source_root is not None and invocation.conversation_id in self.settings.research_editor_ports:
+            pool = self.settings.investigation_editors()
+            key = editor_key(invocation.conversation_id, self.requested_by, self.settings.research_editor_ports, pool)
+            if pool and not key and context.role == "strategy_engineering_agent":
+                raise AuthoringToolDenied("No local editor is assigned. Add a private editor slot before coding.")
+            if source_root is not None and key:
                 root = source_root.resolve()
-                sources = root / invocation.conversation_id
+                sources = root / key
                 if sources.parent != root or sources.resolve() != sources:
                     raise AuthoringToolDenied("Investigation source directory is outside its configured root")
             if sources is not None and context.role == "strategy_engineering_agent":

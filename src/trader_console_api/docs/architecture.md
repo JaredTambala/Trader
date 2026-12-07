@@ -1220,6 +1220,14 @@ decision changes between pages, filtering, owner/scope isolation and exact reope
 
 The component read joins the current authorization receipt to its exact definition in the owner’s scope. It subtracts every reservation on that receipt, including unresolved reservations, from the grant. Command responses calculate the same count from the decision ledger. This projection informs the Console. The reservation service enforces the limit again when Engineering submits source.
 
+On a local Linux host an operator can also provision unassigned editors. When the owner starts a
+conversation, the API claims one empty checked-source mount. A host directory lock serialises
+concurrent claims. The binding records scope, owner and conversation on the read-only side of the
+editor. A retry resolves the same binding. Library, the draft service and the worker resolve this
+record on each use. Reads cannot claim space. An interrupted command can leave a reserved mount,
+so the host never recycles it automatically. A conversation can continue without an editor when
+all slots are used. Engineering waits for an available binding.
+
 The local editor exposes a writable numerical draft separately from checked revisions. The service resolves
 the conversation and base under the caller's identity, then reads two bounded regular files from the configured
 directory. The preview identifies both files and the base. Checking uses those captured bytes after the

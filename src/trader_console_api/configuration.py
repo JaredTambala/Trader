@@ -10,6 +10,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
+from .investigation_editors import InvestigationEditors
 from .authentication import LocalAuthenticationSettings
 from .contracts import BrokerAccountBinding, ConsoleEnvironment, ConsoleScope
 
@@ -55,6 +56,7 @@ class ConsoleApiSettings(BaseModel):
     source_review_path: Path | None = None
     book_library_dsn: SecretStr | None = None
     research_editor_ports: dict[str, Annotated[int, Field(strict=True, ge=1024, le=65535)]] = Field(default_factory=dict)
+    research_editor_owner: str | None = None
     research_editor_source_root: Path | None = None
     research_editor_workspaces: dict[str, Path] = Field(default_factory=dict)
     research_draft_image: str | None = None
@@ -78,7 +80,20 @@ class ConsoleApiSettings(BaseModel):
             if any(directory.is_relative_to(root.resolve()) or root.resolve().is_relative_to(directory) for root in roots):
                 raise ValueError("Writable investigation workspaces must be separate from each other and checked sources")
             roots.append(directory)
+        pool = self.investigation_editors()
+        if pool and any(key not in self.research_editor_workspaces for key in pool.slots):
+            raise ValueError("Every pooled editor requires a private writable workspace.")
         return self
+
+    def investigation_editors(self) -> InvestigationEditors | None:
+        """Resolve only explicitly configured local editor slots for the selected scope."""
+        slots = tuple(sorted(key for key in self.research_editor_ports if key.startswith("slot_")))
+        if not slots:
+            return None
+        if not self.research_editor_owner or not self.research_editor_source_root:
+            raise ValueError("Pooled editors require an explicit owner and checked source root.")
+        return InvestigationEditors(self.research_editor_owner, self.scope.scope_id,
+                                    self.research_editor_source_root, slots)
 
     @classmethod
     def from_environment(
@@ -138,6 +153,7 @@ class ConsoleApiSettings(BaseModel):
             book_library_dsn=SecretStr(book_library_dsn) if book_library_dsn else None,
             component_corpus_path=_path(values, "TRADER_MCP_COMPONENT_CORPUS_PATH"),
             source_review_path=_path(values, "TRADER_CONSOLE_SOURCE_REVIEW_PATH"),
+            research_editor_owner=values.get("TRADER_CONSOLE_RESEARCH_EDITOR_OWNER"),
             research_editor_ports=json.loads(values.get("TRADER_CONSOLE_RESEARCH_EDITOR_PORTS") or "{}"),
             research_editor_source_root=_path(values, "TRADER_CONSOLE_RESEARCH_EDITOR_SOURCE_ROOT"),
             research_editor_workspaces=json.loads(values.get("TRADER_CONSOLE_RESEARCH_EDITOR_WORKSPACES") or "{}"),

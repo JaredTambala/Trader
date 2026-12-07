@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+from trader_console_api.investigation_editors import InvestigationEditors, editor_key
 from trader.runtime.operator_control import is_human_operator_principal
 from trader_research.foundation import ApplicationResult, ArtifactReference
 from trader_research.foundation import ResearchArtifactNotFound as ResearchArtifactNotFound
@@ -50,13 +51,14 @@ class ResearchAuthoringService:
 
     def __init__(self, repository: ResearchAuthoringRepository, *, editor_ports: dict[str, int] | None = None,
                  workspaces: dict[str, Path] | None = None, source_root: Path | None = None,
-                 draft_image: str | None = None) -> None:
+                 draft_image: str | None = None, editors: InvestigationEditors | None = None) -> None:
         """Bind the server-owned repository and transactional scope."""
         self._repository = repository
         self._editor_ports = dict(editor_ports or {})
         self._workspaces = dict(workspaces or {})
         self._source_root = source_root
         self._draft_image = draft_image
+        self._editors = editors
         self._draft_check = asyncio.Lock()
 
     async def signal_draft(self, conversation_id: str, request: SignalDraftRequest,
@@ -65,11 +67,14 @@ class ResearchAuthoringService:
         conversation = await self.read_conversation(conversation_id, principal)
         if not conversation.editable_workspace or not self._source_root or not self._draft_image:
             raise ResearchAuthoringInvalid("No writable investigation is configured for this conversation.")
-        trusted = self._source_root / conversation_id
+        key = editor_key(conversation_id, _owner(principal), self._editor_ports, self._editors)
+        if key is None:
+            raise ResearchAuthoringInvalid("The investigation editor is unavailable.")
+        trusted = self._source_root / key
         if trusted.parent != self._source_root:
             raise ResearchAuthoringInvalid("Invalid editor binding.")
         base, initial = await self._repository.execute(_owner(principal), lambda session: draft_base(session, request))
-        args = (self._workspaces[conversation_id], trusted, self._draft_image, request, base, initial)
+        args = (self._workspaces[key], trusted, self._draft_image, request, base, initial)
         try:
             if request.action == "check":
                 if self._draft_check.locked():
@@ -174,16 +179,18 @@ class ResearchAuthoringService:
         owner = _owner(principal)
         def start(session: ResearchAuthoringSession) -> ConversationCommandResponse:
             state, receipt = session.conversations.start(request)
-            return ConversationCommandResponse(receipt=receipt, conversation=self._with_editor(_conversation_view(state)))
+            return ConversationCommandResponse(receipt=receipt, conversation=self._with_editor(_conversation_view(state), owner, reserve=True))
         return await self._repository.execute(owner, start)
 
     async def read_conversation(self, conversation_id: str, principal: TraderPrincipal) -> ConversationView:
         """Read bounded public context without returning the complete transcript."""
-        return self._with_editor(await self._repository.conversation(conversation_id, _owner(principal)))
+        owner = _owner(principal)
+        return self._with_editor(await self._repository.conversation(conversation_id, owner), owner)
 
-    def _with_editor(self, conversation: ConversationView) -> ConversationView:
-        port = self._editor_ports.get(conversation.conversation_id)
-        editable = bool(port and self._draft_image and conversation.conversation_id in self._workspaces)
+    def _with_editor(self, conversation: ConversationView, owner: str, *, reserve: bool = False) -> ConversationView:
+        key = editor_key(conversation.conversation_id, owner, self._editor_ports, self._editors, reserve=reserve)
+        port = self._editor_ports.get(key) if key else None
+        editable = bool(port and self._draft_image and key in self._workspaces)
         return conversation.model_copy(update={"editor_port": port, "editable_workspace": editable})
 
     async def submit_turn(self, conversation_id: str, request: TurnCommand,
@@ -191,9 +198,13 @@ class ResearchAuthoringService:
         """Record exact retry, answer, revision or stop intent without dispatching a model."""
         owner = _owner(principal)
         def submit(session: ResearchAuthoringSession) -> ConversationCommandResponse:
+            if self._editors and request.intent in ("execute", "check_retained"):
+                session.conversations.read(conversation_id)
+                if editor_key(conversation_id, owner, self._editor_ports, self._editors, reserve=True) is None:
+                    raise ResearchAuthoringInvalid("No free investigation editor. Add a private local slot and retry.")
             receipt = session.conversations.submit(conversation_id, request)
             return ConversationCommandResponse(receipt=receipt,
-                conversation=self._with_editor(_conversation_view(session.conversations.read(conversation_id))))
+                conversation=self._with_editor(_conversation_view(session.conversations.read(conversation_id)), owner))
         return await self._repository.execute(owner, submit)
 
     async def conversation_history(self, conversation_id: str, principal: TraderPrincipal, *,

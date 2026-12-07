@@ -20,6 +20,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from trader_console_api.investigation_editors import InvestigationEditors, editor_key
 from trader_research.foundation import ArtifactReference, json_payload_hash
 from trader_research.methodology.signal_interfaces import signal_contract
 from trader_research.foundation.artifacts import research_artifact_uri
@@ -313,11 +314,13 @@ class ComponentLibraryRepository:
 
     def __init__(self, database: ConsoleDatabase, scope_id: str, *, source_root: Path | None = None,
                  corpus_path: Path | None = None,
+                 editors: InvestigationEditors | None = None,
                  editor_conversations: frozenset[str] = frozenset()) -> None:
         """Bind the bounded pool and trusted scope, never a request body identity."""
         self._database, self._scope_id = database, scope_id
         self._source_root = source_root
         self._corpus_path = corpus_path
+        self._editors = editors
         self._editor_conversations = editor_conversations
 
     async def assertions(self, definition: dict[str, Any], review: ComponentSourceCheck,
@@ -420,7 +423,7 @@ class ComponentLibraryRepository:
                 fixture = report["payload"].get("fixture") or {}
                 if fixture.get("runtime_contract") == row["recorded_contract"]:
                     row["caller_check"] = fixture.get("caller_check")
-            if origin in self._editor_conversations:
+            if origin and (self._editors or origin in self._editor_conversations):
                 row["editor_digest"] = payload["source_hash"]
 
     async def list(self, owner: str, query: ComponentLibraryQuery, *, history: str | None = None) -> ComponentLibraryPage:
@@ -443,7 +446,10 @@ class ComponentLibraryRepository:
         detail = _detail(row, owner, self._scope_id)
         origin = detail.originating_conversation_id
         if self._source_root and origin and row.get("editor_digest"):
-            folder = await asyncio.to_thread(_checked_folder, self._source_root, origin, definition_id,
+            key = editor_key(origin, owner, self._editor_conversations, self._editors)
+            if key is None:
+                return detail
+            folder = await asyncio.to_thread(_checked_folder, self._source_root, key, definition_id,
                                              row["editor_digest"])
             return detail.model_copy(update={"checked_workspace_id": folder})
         return detail

@@ -243,6 +243,7 @@ def create_app(
             ComponentLibraryRepository(database, configured_settings.scope.scope_id,
                 source_root=configured_settings.research_editor_source_root,
                 corpus_path=configured_settings.component_corpus_path,
+                editors=configured_settings.investigation_editors(),
                 editor_conversations=frozenset(configured_settings.research_editor_ports)),
             source_review_path=configured_settings.source_review_path,
             corpus_path=configured_settings.component_corpus_path, book_dsn=configured_settings.book_library_dsn,
@@ -250,6 +251,7 @@ def create_app(
         app.state.research_authoring_service = ResearchAuthoringService(
             ResearchAuthoringRepository(database, configured_settings.scope.scope_id,
                                        component_corpus_path=configured_settings.component_corpus_path),
+            editors=configured_settings.investigation_editors(),
             editor_ports=configured_settings.research_editor_ports,
             workspaces=configured_settings.research_editor_workspaces,
             source_root=configured_settings.research_editor_source_root,

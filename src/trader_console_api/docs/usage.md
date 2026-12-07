@@ -1375,6 +1375,20 @@ Real query, authorization and late-commit examples are exercised by
 
 ### Research authoring and public conversation API
 
+To open fresh investigations on a local Linux host, give each spare editor a key such as
+`slot_one`. Set `TRADER_CONSOLE_RESEARCH_EDITOR_OWNER` to the authenticated principal ID.
+In `TRADER_CONSOLE_RESEARCH_EDITOR_PORTS` and `TRADER_CONSOLE_RESEARCH_EDITOR_WORKSPACES`,
+map the key to a unique loopback port and a private writable directory respectively. Mount
+the empty directory `slot_one` beneath `TRADER_CONSOLE_RESEARCH_EDITOR_SOURCE_ROOT` as
+`/workspace/authored` read-only. Use the same settings for the worker and API.
+See the [local setup](../../../docs/environment.md) for editor login and network isolation.
+
+Start a new conversation. Code workspace opens the assigned editor. Reopening the conversation
+uses the same files. Each new conversation consumes one available slot. Keep its mounts,
+`.investigation.json` and port together across restarts. If the pool is full, add another
+empty slot, restart the API and worker, then retry Engineering. Never repoint an occupied slot.
+An editor binding gives the agent no permission to run checks.
+
 For local numerical drafts, configure `TRADER_CONSOLE_RESEARCH_EDITOR_WORKSPACES` as a JSON map from
 conversation ID to the absolute host directory mounted writable at `/workspace`. Use the same IDs as the
 editor ports, keep the authored source root separate and set `TRADER_CONSOLE_RESEARCH_DRAFT_IMAGE` to the
