@@ -90,16 +90,29 @@ editor-home path set in the shell as `RESEARCH_EDITOR_HOME`, run
 once per user-session start. This relays the Windows localhost connection to the Unix socket. A second editor needs
 its own directories, project name, service name and loopback port.
 
-Open `http://127.0.0.1:18843/?folder=/workspace`. The generated login password is in
+For standalone operator access, open `http://127.0.0.1:18843/?folder=/workspace`. The default generated login password is in
 `.config/code-server/config.yaml` under the private editor home. Open **Terminal → New Terminal**. The terminal
 starts in the candidate directory and uses the container's Python. Interactive runs help diagnose the current working
 copy. Independent admission uses a separately identified source snapshot and its fixed cases.
 
 To embed that editor, set the API's `TRADER_CONSOLE_RESEARCH_EDITOR_PORTS` to a JSON object mapping the
-research conversation's exact ID to its editor's loopback port. Give each investigation a distinct port. Open
-the conversation in Signal Research or Capital Allocation on the local Console and select **Code workspace**.
-The conversation stays beside the editor. The editor handles its own login. **Research review** returns to
-the definition. After starting a stopped editor, **Reload editor** reconnects the frame.
+research conversation's exact ID to its editor's loopback port. Give each investigation a distinct port. In the Console web process, set
+`TRADER_EDITOR_CONSOLE_ORIGIN` to the exact browser origin and `TRADER_CONSOLE_API_ORIGIN` to the API origin.
+Both must be local HTTP addresses with an explicit port, such as `http://127.0.0.1:18950` for the web process.
+Set `TRADER_EDITOR_TARGETS` to a JSON map of editor ports to host paths. A single entry looks like
+`{"18843":{"socket":"/home/operator/editors/one/editor.sock","passwordFile":"/home/operator/private/editor-one"}}`.
+The password file contains the existing native editor password. Keep it readable only by the Console operator
+(mode 0600), outside version control and all container mounts. Keep native password authentication enabled.
+Each editor needs an independent password verifier. Provision a separately salted Argon2 hash for each editor
+if supplying a hashed password. Copying a verifier between editors also copies the native session credential.
+
+Sign in to the Console and choose **Code workspace**. The web server checks the conversation through the API,
+then exchanges a single-use, 30-second ticket on the assigned editor host. Only the web process reads the
+password. It signs in through the editor's Unix socket and sets a browser cookie scoped to that editor host
+for one hour. Use a local browser that supports partitioned cookies and resolves `*.localhost` to loopback.
+This setup was verified in Chromium. The ticket exchange runs in one web process, so a restart invalidates
+outstanding tickets. **Editor options → Reload editor** starts a fresh exchange. **Open in new tab** uses
+the same sign-in. Opening an editor does not authorize an Engineering run.
 
 For a live worker, configure the conversation worker with the same port map and set
 `TRADER_CONSOLE_RESEARCH_EDITOR_SOURCE_ROOT` to an absolute directory outside its private coding workspace.

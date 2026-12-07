@@ -28,7 +28,8 @@ shows just the permitted excerpt. See the [researcher guide](docs/formal/index.m
 ## Start the screen
 
 In a research conversation with a [configured investigation editor](../../docs/environment.md#local-code-server-investigation),
-choose **Code workspace** to open the local files and integrated terminal alongside the conversation. Use
+choose **Code workspace** to open the local files and integrated terminal alongside the conversation. Signing in
+to the local Console also opens the assigned editor, including when you choose **Open in new tab**. Use
 **Research review** to return to the definition. Copy the address while the editor is open to return directly to
 that view. A saved conversation without an assigned editor displays a disabled **Code workspace** control and
 explains why. Its research definition remains available.
