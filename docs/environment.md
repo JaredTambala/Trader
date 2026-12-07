@@ -103,13 +103,21 @@ Set `TRADER_EDITOR_TARGETS` to a JSON map of editor ports to host paths. A singl
 `{"18843":{"socket":"/home/operator/editors/one/editor.sock","passwordFile":"/home/operator/private/editor-one"}}`.
 The password file contains the existing native editor password. Keep it readable only by the Console operator
 (mode 0600), outside version control and all container mounts. Keep native password authentication enabled.
-Each editor needs an independent password verifier. Provision a separately salted Argon2 hash for each editor
-if supplying a hashed password. Copying a verifier between editors also copies the native session credential.
+Give each editor its own service password and, if supplying a hashed password, a separately salted Argon2
+verifier. The Console sign-in is a separate credential. A different salt alone cannot protect a shared
+password if an editor discloses it.
+
+Dedicate each running editor, port and workspace to one investigation. When retiring it, stop the editor
+and close its connections. Give the replacement a fresh workspace, service password, verifier and unused port.
+If the port must be reused, first remove its binding and restart the Console web process to invalidate
+outstanding launches. Retire the old editor before exposing the replacement at that port. Changing the
+conversation binding alone leaves existing native editor sessions active.
 
 Sign in to the Console and choose **Code workspace**. The web server checks the conversation through the API,
 then exchanges a single-use, 30-second ticket on the assigned editor host. Only the web process reads the
 password. It signs in through the editor's Unix socket and sets a browser cookie scoped to that editor host
-for one hour. Use a local browser that supports partitioned cookies and resolves `*.localhost` to loopback.
+with a one-hour browser lifetime. Expiry limits how long the browser keeps the cookie. Stopping the old editor
+and replacing its credential also invalidates the old native session when reassigning a port. Use a local browser that supports partitioned cookies and resolves `*.localhost` to loopback.
 This setup was verified in Chromium. The ticket exchange runs in one web process, so a restart invalidates
 outstanding tickets. **Editor options → Reload editor** starts a fresh exchange. **Open in new tab** uses
 the same sign-in. Opening an editor does not authorize an Engineering run.

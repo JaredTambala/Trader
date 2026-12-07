@@ -47,7 +47,7 @@ export function editorDestination(port: number, folder: string, file: string | n
 
 /** Use the native password login over the operator-selected Unix socket, without forwarding browser headers. */
 export async function nativeSession(target: Target): Promise<string> {
-  const password = (await readFile(target.passwordFile, "utf8")).trimEnd();
+  const password = (await readFile(target.passwordFile, "utf8")).replace(/\r?\n$/, "");
   if (!password || password.length > 2048) throw new Error("Editor credential unavailable");
   const form = new URLSearchParams({ password }).toString();
   return await new Promise((resolve, reject) => {

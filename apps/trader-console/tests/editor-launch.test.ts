@@ -40,12 +40,21 @@ describe("opening an investigation editor", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
   it("fails closed when the API denies the lookup or supplies no matching editor binding", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 403 }));
-    expect((await read()).status).toBe(403);
+    for (const status of [401, 403, 404]) {
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status }));
+      expect((await read()).status).toBe(status === 401 ? 401 : 403);
+    }
     for (const invalid of [{ ...owned, conversation_id: "other" }, { ...owned, editor_port: null }]) {
       vi.mocked(fetch).mockResolvedValueOnce(Response.json(invalid));
       expect((await read()).status).toBe(409);
     }
+    expect(nativeSession).not.toHaveBeenCalled();
+  });
+  it.each([429, 503])("offers a retry when the investigation lookup returns %i", async status => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status }));
+    const response = await read();
+    expect(response.status).toBe(503);
+    expect(await response.text()).toContain("Reload the editor");
     expect(nativeSession).not.toHaveBeenCalled();
   });
   it("opens only the assigned editor and file and accepts the launch only once", async () => {

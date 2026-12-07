@@ -28,7 +28,11 @@ export async function GET(request: Request) {
     const lookup = await fetch(new URL(`/api/research/conversations/${id}`, api), {
       headers: { authorization: auth }, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8_000),
     });
-    if (!lookup.ok) return fail("This investigation is unavailable to the signed-in account.", lookup.status === 401 ? 401 : 403);
+    if (lookup.status === 401) return fail("Sign in to the Console, then reopen Code workspace.", 401);
+    if (lookup.status === 403 || lookup.status === 404) {
+      return fail("This investigation is unavailable to the signed-in account.", 403);
+    }
+    if (!lookup.ok) return fail("The research API is unavailable. Reload the editor to try again.", 503);
     const owned = await lookup.json();
     const target = targetForPort(process.env.TRADER_EDITOR_TARGETS, owned.editor_port);
     if (owned.conversation_id !== id || !target) return fail("No editor is configured for this investigation.", 409);
