@@ -1,4 +1,7 @@
 .surface { padding: 24px; min-width: 0; }
+.signIn { margin: clamp(32px, 12vh, 120px) auto 32px; padding: 0 24px; max-width: 440px; }
+.signIn h2 { margin: 0; font-size: 21px; font-weight: 600; }
+.signIn p { margin: 12px 0 20px; color: var(--muted); line-height: 1.55; }
 .draft { margin-bottom: 18px; overflow-wrap: anywhere; }
 .comparison { overflow-x: auto; }
 .comparison table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }

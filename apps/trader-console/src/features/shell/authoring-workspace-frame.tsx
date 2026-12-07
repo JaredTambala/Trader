@@ -5,7 +5,7 @@ import styles from "./authoring-workspace-frame.module.css";
 /** Shared slots; feature owners provide actual definition, conversation and command state. */
 export function AuthoringWorkspaceFrame({ title, selection, actions, children, conversation }: {
   title: string;
-  selection?: ResolvedWorkspaceSelection;
+  selection?: ResolvedWorkspaceSelection | null;
   actions?: ReactNode;
   children: ReactNode;
   conversation?: ReactNode;

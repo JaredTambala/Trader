@@ -43,7 +43,9 @@ To explore the existing local Trader database instead, follow the [real-data API
 before starting this frontend. The frontend calls the Console API over HTTP. The API reads the core-owned `console_read` views under its database role. For protected human workflows, configure the
 [supported local provider](../../src/trader_console_api/docs/usage.md#supported-local-human-authentication), then choose
 **Connection → Sign in**. Enter the configured username suffix and generated private password in the browser's native
-dialog. Connection displays the exact principal/scope. The browser remembers credentials across reloads; close all
+dialog. A direct Signal research or Capital allocation link also offers **Sign in** on the page.
+It uses the same browser challenge, stays at the original address and reloads the authorised
+selection. If you cancel, choose **Sign in** again. Connection displays the exact principal/scope. The browser remembers credentials across reloads; close all
 browser windows to end cached sign-in. No frontend environment variable automatically authenticates a visitor.
 
 <!-- verified: integration:console tests/cross_package/workflows/test_console_browser.py -->

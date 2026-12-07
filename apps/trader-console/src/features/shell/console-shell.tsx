@@ -54,7 +54,7 @@ function CurrentWork({ context, selection }: { context: WorkspaceContext; select
   </section>;
 }
 
-function ShellContent({ children, selection, bounded }: { children: ReactNode; selection?: ResolvedWorkspaceSelection; bounded: boolean }) {
+function ShellContent({ children, selection, bounded }: { children: ReactNode; selection?: ResolvedWorkspaceSelection | null; bounded: boolean }) {
   const pathname = usePathname() ?? "/";
   const context = useWorkspaceContext();
   const workspace = workspaceForPathname(pathname);
@@ -88,14 +88,14 @@ function ShellContent({ children, selection, bounded }: { children: ReactNode; s
       </details>
     </aside>
     <div className={styles.content} id="workspace-content" tabIndex={-1}>
-      <CurrentWork context={context} selection={selection} />
+      {selection !== null && <CurrentWork context={context} selection={selection} />}
       <div className={styles.workspace}>{children}</div>
     </div>
   </div>;
 }
 
 /** One shell and URL subscription for both supported workspaces and the replacement authoring panes. */
-export function ConsoleShell({ children, selection, bounded = false }: { children: ReactNode; selection?: ResolvedWorkspaceSelection; bounded?: boolean }) {
+export function ConsoleShell({ children, selection, bounded = false }: { children: ReactNode; selection?: ResolvedWorkspaceSelection | null; bounded?: boolean }) {
   return <Suspense fallback={<div role="status" className={styles.loading}>Opening workspace…</div>}>
     <ShellContent selection={selection} bounded={bounded}>{children}</ShellContent>
   </Suspense>;

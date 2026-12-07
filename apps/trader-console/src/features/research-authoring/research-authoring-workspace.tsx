@@ -28,6 +28,39 @@ type Props = {
   renderDefinition?: (context: DefinitionWorkspaceContext) => ReactNode;
 };
 
+function ResearchSignIn({ title, refresh }: { title: string; refresh(): void }) {
+  const [waiting, setWaiting] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  async function signIn() {
+    setWaiting(true);
+    setProblem(null);
+    try {
+      // Keep the native /api/ credential challenge, but do not follow its redirect to Connection.
+      const response = await fetch("/api/authentication?sign_in=true", {
+        credentials: "same-origin", redirect: "manual", cache: "no-store",
+      });
+      if (response.type === "opaqueredirect" || response.ok) refresh();
+      else if (response.status === 401 && response.headers.has("www-authenticate"))
+        setProblem("Sign-in was not completed. Try again with your Console account.");
+      else setProblem("Sign-in is unavailable. Check Connection or try again.");
+    } catch {
+      setProblem("Could not complete sign-in. Check your connection and try again.");
+    } finally {
+      setWaiting(false);
+    }
+  }
+  return <AuthoringWorkspaceFrame title={title} selection={null}>
+    <section className={styles.signIn} aria-labelledby="research-sign-in">
+      <h2 id="research-sign-in">Sign in to continue</h2>
+      <p>Use your Trader Console account. Your research will open here.</p>
+      <WorkbenchButton variant="primary" disabled={waiting} onClick={() => void signIn()}>
+        {waiting ? "Signing in…" : "Sign in"}
+      </WorkbenchButton>
+      {problem && <p role="alert">{problem}</p>}
+    </section>
+  </AuthoringWorkspaceFrame>;
+}
+
 function Workspace({ kind, title, renderDefinition }: Props) {
   const state = useResearchWorkspace();
   const [startError, setStartError] = useState<string | null>(null);
@@ -78,6 +111,10 @@ function Workspace({ kind, title, renderDefinition }: Props) {
       setStarting(false);
     }
   }
+  if (state.signedOut) return <ResearchSignIn title={title} refresh={state.refresh} />;
+  if (!state.loaded && !state.error) return <AuthoringWorkspaceFrame title={title} selection={null}>
+    <p className={styles.surface} role="status">Opening research…</p>
+  </AuthoringWorkspaceFrame>;
   const selection = {
     ...(state.conversation ? { conversation: { conversationId: state.conversation.conversation_id, title: "Research conversation" } } : {}),
     ...(detail ? { definition: { definitionId: detail.item.definition_id, name: detail.item.name, kind: detail.item.kind } } : {}),
@@ -92,7 +129,6 @@ function Workspace({ kind, title, renderDefinition }: Props) {
       {state.error && <div role="alert" className={styles.error}><p>{state.error}</p><WorkbenchButton disabled={state.busy} onClick={state.refresh}>Refresh saved state</WorkbenchButton></div>}
       {state.pending && !state.busy && <div className={styles.recovery} role="status"><p>A saved command needs its original receipt. Retrying uses the same request.</p><WorkbenchButton variant="primary" onClick={() => void state.run(state.pending!, true)}>Retry saved command</WorkbenchButton></div>}
       {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
-      {!state.loaded && !state.error && <p role="status">Opening research…</p>}
       {state.loaded && !matchingKind && <p>This definition belongs to {detail!.item.kind === "allocation" ? "capital allocation" : "signal research"}. <Link href={workspaceHref(detail!.item.kind === "allocation" ? "allocation" : "signals", state.context)}>Open its workspace</Link>.</p>}
       {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={`${state.conversation?.conversation_id}:${detail?.item.definition_id}`} conversation={state.conversation ?? null} numericalRevision={detail?.independent_numerical_cases ? detail.item.definition_id : undefined}
         draft={state.conversation?.editable_workspace && detail?.definition.operation === "numerical_signal_v1" && working

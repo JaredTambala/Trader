@@ -24,7 +24,7 @@ The same distinction matters during comparison. The server determines which sele
 
 ## Functions
 
-1. **Establish context.** Open **Connection** to identify the environment, principal and database readiness. A live process can still have an unavailable database. A ready environment can legitimately have no datasets. Sign in when an operation requires an owner.
+1. **Establish context.** Open **Connection** to identify the environment, principal and database readiness. A live process can still have an unavailable database. A ready environment can legitimately have no datasets. If you open a saved link to Signal research or Capital allocation, choose **Sign in** there. The Console opens the same conversation, version and view after sign-in.
 2. **Fix the sample.** In **Data**, qualify the intended equity capture and reopen the resulting saved scope. If qualification fails, inspect its command and blockers. Shrinking the chart window does not repair the submitted scope.
 3. **Describe the test.** In **Experiments**, create or reopen the question. Choose the saved scope and inputs in run setup, inspect preflight, then save the definition revision. A successful preflight says that the proposed inputs pass those checks. It says nothing yet about performance.
 4. **Follow the request into evidence.** Submit the revision, retain its execution identity and reopen **Execution details**. Compare the reported command state with the actual run identity. A warning about final experiment membership can coexist with an available producer result.

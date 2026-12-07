@@ -20,7 +20,11 @@ test.use({ trace: "off", httpCredentials: credentials });
 test.beforeEach(async ({ page }) => {
   test.skip(!runtime, "Requires the isolated real research API fixture");
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/api/authentication?sign_in=true");
+  const selection = `/signals?definition_id=${fixture!.signal_id}`;
+  await page.goto(selection);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(selection);
 });
 
 test("dialogue retains exact ordered Library ingredients after removal and refresh", async ({ page }) => {

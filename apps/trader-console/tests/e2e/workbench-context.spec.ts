@@ -20,7 +20,9 @@ test("direct links, refresh and history retain the same investigation and exact 
   await page.goto(`/signals${query}`);
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav.getByRole("link", { name: "Signal research" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Sign in through Connection to open research.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByText("Details not loaded", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Message")).toHaveCount(0);
   await nav.getByRole("link", { name: "Capital allocation" }).click();
   await expect(page).toHaveURL(`/allocation${query}`);
   await expect(nav.getByRole("link", { name: "Capital allocation" })).toHaveAttribute("aria-current", "page");
@@ -44,11 +46,7 @@ test("same-route version changes update navigation and bounded context stays rea
   await mkdir(artifactDir, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/signals?conversation_id=conversation-ui&definition_id=component_1111111111111111");
-  // Exercise a React control before changing history, rather than racing initial hydration.
-  await page.getByText("Inspect exact identity", { exact: true }).click();
-  await page.getByRole("button", { name: "Copy", exact: true }).first().click();
-  await expect(page.getByRole("button", { name: "Copied", exact: true }).or(page.getByText(/Could not copy/))).toBeVisible();
-  await page.getByText("Inspect exact identity", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await page.evaluate(() => history.pushState(null, "", "?conversation_id=conversation-ui&definition_id=component_2222222222222222"));
   const allocation = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Capital allocation" });
   await expect(allocation).toHaveAttribute("href", "/allocation?conversation_id=conversation-ui&definition_id=component_2222222222222222");
@@ -72,8 +70,27 @@ test("same-route version changes update navigation and bounded context stays rea
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
   await page.getByText("Inspect exact identity", { exact: true }).click();
+  await page.getByRole("button", { name: "Copy", exact: true }).first().click();
+  await expect(page.getByRole("button", { name: "Copied", exact: true }).or(page.getByText(/Could not copy/))).toBeVisible();
+  await page.getByText("Inspect exact identity", { exact: true }).click();
+  await page.getByText("Inspect exact identity", { exact: true }).click();
   await expect(page.getByText("component_3333333333333333", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
   await page.screenshot({ path: path.join(artifactDir, "shell-mobile.png") });
+});
+
+test("cancelling a sign-in keeps the exact research link and allows another attempt", async ({ page }) => {
+  const address = "/signals?conversation_id=conversation-ui&definition_id=component_1111111111111111&view=code";
+  // Supply the browser's final response after a cancelled challenge.
+  await page.route("**/api/authentication?sign_in=true", route => route.fulfill({
+    status: 401, headers: { "www-authenticate": 'Basic realm="Trader"' },
+  }));
+  await page.goto(address);
+  const signIn = page.getByRole("button", { name: "Sign in", exact: true });
+  await signIn.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Sign-in was not completed" })).toBeVisible();
+  await expect(signIn).toBeEnabled();
+  await expect(page).toHaveURL(address);
+  await expect(page.getByLabel("Public conversation turns")).toHaveCount(0);
 });

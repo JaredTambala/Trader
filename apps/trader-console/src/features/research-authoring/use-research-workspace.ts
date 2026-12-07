@@ -18,6 +18,7 @@ export function useResearchWorkspace() {
   const key = `${context.definitionId ?? ""}:${context.conversationId ?? ""}`;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
   const [pending, setPending] = useState<ResearchCommand | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,7 +37,17 @@ export function useResearchWorkspace() {
     async function read() {
       try {
         const authentication = await loadAuthentication(controller.signal);
-        if (!authentication.authenticated || !authentication.principal_id || !authentication.scope_id) throw new Error("Sign in through Connection to open research.");
+        if (!live) return;
+        if (!authentication.authenticated || !authentication.principal_id || !authentication.scope_id) {
+          setLoaded(null);
+          setPending(null);
+          setNotice(null);
+          setReadError(null);
+          setError(null);
+          setSignedOut(true);
+          return;
+        }
+        setSignedOut(false);
         const recovery = recoveryKey(authentication.principal_id, authentication.scope_id);
         const [detail, conversation] = await Promise.all([
           definitionId ? loadDefinition(definitionId, controller.signal) : null,
@@ -126,5 +137,5 @@ export function useResearchWorkspace() {
     }
   }
 
-  return { context, composer, ...current, loaded: Boolean(current), unavailable: Boolean(readError), error: error ?? readError, notice, pending, busy, refresh, run, navigate };
+  return { context, composer, signedOut, ...current, loaded: Boolean(current), unavailable: Boolean(readError), error: error ?? readError, notice, pending, busy, refresh, run, navigate };
 }
