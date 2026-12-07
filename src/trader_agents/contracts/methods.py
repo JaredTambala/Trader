@@ -55,8 +55,12 @@ class NumericalProposal(ReviewValue):
 
     name: str = Field(min_length=1, max_length=120)
     purpose: str = Field(min_length=1, max_length=1500)
-    history_sessions: int = Field(ge=1, le=4096)
-    horizon_sessions: int = Field(ge=1, le=4096)
+    history_sessions: int = Field(ge=1, le=4096, description=(
+        "Number of completed sessions of input history, including the latest close. "
+        "Distinguish supplied indicator observations from their upstream warm-up."))
+    horizon_sessions: int = Field(ge=1, le=4096, description=(
+        "Forward horizon of the score in sessions. For next-session use propose 1, "
+        "even when the score is computed at today's close. No future inputs."))
     parameters: NumericalReview
     mutation_reason: str = Field(alias="_trader_mutation_reason", min_length=1, max_length=500)
 

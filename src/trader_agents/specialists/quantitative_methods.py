@@ -335,7 +335,7 @@ class _MethodsInvocation:
                 "args_schema": NumericalProposal.model_json_schema(), "description": (
                     "Save the proposed name, purpose, observation descriptions, calculation variants and illustrative "
                     "inputs. Return ratios as decimal strings in examples. Supply raw and score as arithmetic strings; "
-                    "use sign(raw) for direction. Use null for missing values. Trader binds scope, origin, contract and timing."
+                    "use sign(raw) for direction. Use null for missing values. Supply both session counts. Trader binds the clock, scope and origins."
                 )})
         public_context = {
             "request_id": self.pins.invocation_id,
@@ -362,6 +362,10 @@ class _MethodsInvocation:
         if self.request.interface_contract.input_kind == "named_observations":
             instruction += (" For this numerical form, submit name, purpose, history_sessions, horizon_sessions, "
                 "parameters and _trader_mutation_reason directly. Trader attaches origins, the interface and predecessor. "
+                "Both session counts are integers from 1 to 4096. History counts the completed sessions "
+                "used as inputs. Horizon is forward-looking: for next-session use propose 1, even if the "
+                "score is calculated at today's close. Never read future prices. Respect explicit timing, "
+                "label proposals, and ask if a requested convention cannot be represented. "
                 "Parameters contain observations (name to description), variants (key, label, raw, score), selected and "
                 "examples (label and values). Each example value is a decimal string or null; sign(0) is zero. "
                 "For price inputs simple_return(a,b) is b/a-1. acf1(a,b,c,d,...) takes 4 to 16 distinct "

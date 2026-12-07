@@ -130,7 +130,8 @@ def test_actual_proposal_formal_cases_return_for_human_acceptance():
 
 
 @pytest.mark.parametrize("admit_reference", [True, False], ids=["pinned-reference", "unknown-reference"])
-def test_numerical_provider_binding_retains_mutation_reason_and_returns_worked_cases(admit_reference):
+@pytest.mark.parametrize("rejected", [None, {"horizon_sessions": 0}, {"history_sessions": 4097}])
+def test_numerical_provider_binding_retains_mutation_reason_and_returns_worked_cases(admit_reference, rejected):
     """A compact provider call retains its reason and receives independent cases for the selected formula."""
     from trader_research.methodology.numerical_reference import case_validator_digests
     from trader_research.methodology.numerical_review import review_validator_digest
@@ -153,6 +154,8 @@ def test_numerical_provider_binding_retains_mutation_reason_and_returns_worked_c
     }
     actions = authoring(request)
     actions[0] = call("research_define_component", compact)
+    if rejected:
+        actions.insert(0, call("research_define_component", {**compact, **rejected}))
     outcome, script = anyio.run(run, (canonical, catalogue, session, request, transport), [*actions, result()])
     if not admit_reference:
         assert outcome.status.value == "blocked"

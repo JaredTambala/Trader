@@ -319,7 +319,13 @@ the human idea and unresolved choices instead of an already accepted implementat
 For numerical signals, the agent contract draws its review fields, operation and expected case validator from
 the public Research methodology interface. Methods supplies the calculation and examples. Trader binds the
 admitted inputs and saved operator decisions before MCP creates the definition and requests the formal check.
-A proposal alone cannot serve as evidence that a check passed.
+Methods also supplies two session counts. History covers the completed observations used in
+the calculation. The horizon describes the intended forward use of the score. A score for the
+next session has a horizon of one even when calculated at today's close. Both counts range
+from 1 to 4,096. Before saving a numerical draft, an out-of-range count can return to Methods
+under its existing correction budget. The correction must preserve any agreed timing or ask
+the researcher. No value is filled in automatically. A proposal alone cannot serve as evidence
+that a check passed.
 
 ### Preparing the first Engineering choice
 

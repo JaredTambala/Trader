@@ -782,6 +782,17 @@ def _validate_tool_arguments(tool: BaseTool, arguments: dict[str, Any]) -> None:
         details: dict[str, None] = {}
         structural = True
         for issue in validator.iter_errors(arguments):
+            if (tool.name == "research_define_component" and schema.get("title") == "NumericalProposal"
+                    and tuple(issue.path) in (("history_sessions",), ("horizon_sessions",))
+                    and issue.validator in ("minimum", "maximum")):
+                field = issue.path[0]
+                if len(details) < 4:
+                    details.setdefault(
+                        f"{field} must be an integer from 1 to 4096. History counts completed input "
+                        "sessions. Horizon counts forward sessions. Keep agreed timing or ask for clarification",
+                        None,
+                    )
+                continue
             code = _JSON_SCHEMA_REPAIR_CODES.get(issue.validator)
             if code is None:
                 structural = False
