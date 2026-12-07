@@ -1466,6 +1466,12 @@ For a textbook discussion, set `TRADER_CONSOLE_BOOK_LIBRARY_DSN` on the worker t
 database and configure the matching query embedding provider in its MCP environment file. Point
 `TRADER_MCP_COMPONENT_CORPUS_PATH` there at an operator-managed grant with `purpose` set to
 `exploratory_book`, the exact `conversation_id`, `requested_by`, `scope_id`, and `sources`.
+To reuse those editions in fresh conversations, explicitly select `researcher_book_library` as the
+purpose and omit `conversation_id`. Keep the exact owner, scope and sources. Removing the conversation
+from an `exploratory_book` grant alone fails validation. Use the same grant and library connection on
+the API so Source check can revalidate each citation. Book readings supply context. The researcher
+still reviews the formula and its interpretation separately.
+
 Each source entry carries `source_id`, `file_sha256` and `generation_sha256`. In that conversation, ask the
 Supervisor to locate a passage, read it and cite its PDF page. The researcher's subsequent meaning and coding
 decisions belong to the component workflow.

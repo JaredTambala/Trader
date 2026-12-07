@@ -1285,7 +1285,7 @@ fixture. Their authentication provider is an explicit test substitute; deployed 
 Console authentication composition.
 
 The conversation worker can open a separate read-only PostgreSQL connection to the preloaded book library.
-The MCP service opens it for an exact exploratory conversation grant. Search and passage reading use the
+The MCP service opens it for a conversation grant or an explicit library grant for the same owner and scope. Both require an active conversation identity and exact edition pins. Search and passage reading use the
 library connection. Conversation turns, approvals and candidate evidence continue to use the review database.
 
 ### Conversation execution host

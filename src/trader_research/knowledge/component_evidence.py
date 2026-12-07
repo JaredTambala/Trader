@@ -242,14 +242,19 @@ def component_source_grant(grant_path: Path | None, requested_by: str, scope_id:
         raise ValueError("The component corpus grant exceeds its size limit.")
     grant = json.loads(raw)
     fields = {"requested_by", "scope_id", "sources"}
-    if not isinstance(grant, dict) or set(grant) not in (fields, fields | {"purpose", "conversation_id"}):
+    if not isinstance(grant, dict) or set(grant) not in (fields, fields | {"purpose"}, fields | {"purpose", "conversation_id"}):
         raise ValueError("Invalid owner-scoped component corpus grant.")
     if (grant["requested_by"], grant["scope_id"]) != (requested_by, scope_id):
         return None
     if not isinstance(grant["sources"], list) or not 1 <= len(grant["sources"]) <= 16:
         raise ValueError("A component corpus grant selects one to sixteen exact source pins.")
     pins = tuple(ComponentSourcePin(**item) for item in grant["sources"])
-    if "purpose" in grant:
+    if set(grant) == fields | {"purpose"}:
+        if grant["purpose"] != "researcher_book_library":
+            raise ValueError("Reusable book access requires the researcher_book_library purpose.")
+        if not conversation_id or not conversation_id.strip():
+            return None
+    elif "purpose" in grant:
         if grant["purpose"] != "exploratory_book" or not isinstance(grant["conversation_id"], str) or not grant["conversation_id"]:
             raise ValueError("Exploratory reading requires an explicit conversation and purpose.")
         if conversation_id != grant["conversation_id"]:

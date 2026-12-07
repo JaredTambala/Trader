@@ -310,7 +310,7 @@ before repeating effects. Fixture-derived evidence is labelled and cannot grant 
 
 A newly checked named-observation definition returns its pinned independent case summary, representative inputs, complete expected outputs and rejection outcomes. For a formula checked by the general rational reference, `provenance` records the origin of the inputs, comparison policy and invariants. The turnover suite retains its separately worked answers. An earlier meaning-only brief has `worked_examples` and `implementation_check_available=false`. The researcher can request a fresh formal check before granting coding authority.
 
-A conversation-bound exploratory book grant admits the existing search and read tools over a pinned
+An exploratory book grant for one conversation or an explicit researcher library grant admits the existing search and read tools over a pinned
 textbook generation. A successful book search reports `retrieval_mode=hybrid` and `embedding_calls=1`.
 An exact read returns the PDF page, `exploratory_book=true` and an empty field-binding map. Researcher
 approval for a formula and permission to implement it are independent of permission to read the book.

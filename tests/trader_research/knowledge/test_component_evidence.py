@@ -171,6 +171,20 @@ def test_exploratory_book_is_scoped_and_cannot_prove_a_component_field(tmp_path)
             conversation_id=conversation, open_book_library=lambda: (store, embeddings))
 
     assert scoped("other") is None
+    reusable = {key: value for key, value in grant.items() if key != "conversation_id"}
+    grant_path.write_text(json.dumps(reusable))
+    with pytest.raises(ValueError, match="purpose"):
+        scoped("other")
+    reusable["purpose"] = "researcher_book_library"
+    grant_path.write_text(json.dumps(reusable))
+    assert scoped(None) is None
+    for owner, scope in (("foreign", "workspace"), ("researcher", "foreign")):
+        assert configured_component_evidence(grant_path, store, requested_by=owner,
+                                             scope_id=scope, conversation_id="other") is None
+    assert scoped("other").read(source.source_id, [chunk.chunk_id]).ok
+    grant_path.write_text(json.dumps(grant))
+    assert scoped("other") is None
+    grant_path.write_text(json.dumps(reusable))
     reader = scoped("volume")
     report = reader.search("parameters", top_k=1).data["evidence_retrieval_report"]
     assert report["retrieval_mode"] == "hybrid" and report["embedding_calls"] == 1
