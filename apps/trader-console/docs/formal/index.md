@@ -64,7 +64,7 @@ If Engineering is authorized and its work awaits adoption, you see **Engineering
 2. What does the code return? Choose **Run checks**. If the Python still uses 30%, the row shows 103 alongside the expected 102. Update `implementation.py` and check again, or leave the implementation to Engineering. For a historical series, yesterday's EMA must also have been computed with the revised weight.
 3. Do you want to keep the change? Give a reason and choose **Save as new revision**. Accept its meaning and authorize Engineering when ready. Engineering starts with your edited Python if you supplied it. The earlier version retains its original decisions.
 
-Switch between **Code workspace** and **Research review** to see the same draft as code or worked examples. An editor save updates the draft only. Select **Saved version** from the version menu to inspect the adopted rule or choose **Propose a change** in the conversation to ask about another source. Your saved draft remains available. To reload the editor or open it in a separate tab, use **Editor options** (⋯) beside the version menu.
+Switch between **Code workspace** and **Research review** to see the same draft as code or worked examples. Your existing local Console sign-in opens the editor. Saving a file updates the working draft only. Select **Saved version** from the version menu to inspect the adopted rule or choose **Propose a change** in the conversation to ask about another source. Your saved draft remains available. To reload the editor or open it in a separate tab, use **Editor options** (⋯) beside the version menu.
 
 ### Check where a rule came from
 

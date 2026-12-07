@@ -43,7 +43,7 @@ function EditorOptions({ href, reload }: { href: string; reload(): void }) {
   </>;
 }
 
-/** The API selects the conversation's port after ownership checks. The editor handles its own login. */
+/** The API selects the conversation's port after ownership checks. The Console opens its isolated native session. */
 export function InvestigationEditor({ conversation, children, review, detail, numericalRevision, engineeringAuthorized = false, engineeringStatus, draft }: {
   detail?: DefinitionDetail;
   draft?: DraftContext;
@@ -64,8 +64,13 @@ export function InvestigationEditor({ conversation, children, review, detail, nu
 
   const port = conversation?.editor_port;
   const location = typeof window === "undefined" ? null : window.location;
-  const editor = port && location ? new URL(`${location.protocol}//${location.hostname}:${port}/?folder=/workspace`) : null;
-  const localEditor = editor && ["127.0.0.1", "localhost"].includes(editor.hostname) && editor.origin !== location?.origin;
+  const editor = port && location && conversation?.conversation_id ? new URL("/api/investigation-editor", location.origin) : null;
+  if (editor && conversation?.conversation_id) {
+    editor.searchParams.set("conversation", conversation.conversation_id);
+    editor.searchParams.set("folder", "/workspace");
+  }
+  const editorOrigin = `http://ide-${port}.localhost:${port}`;
+  const localEditor = editor && location?.protocol === "http:" && ["127.0.0.1", "localhost"].includes(editor.hostname);
   const opened = Boolean(localEditor && search?.get("view") === "code");
   const editable = localEditor && draft && hasSelectedCalculation(draft.detail);
   const checked = detail?.originating_conversation_id && detail.originating_conversation_id === conversation?.conversation_id
@@ -83,7 +88,7 @@ export function InvestigationEditor({ conversation, children, review, detail, nu
   const file = drafting ? "definition.py" : `${checked}/candidate/implementation.py`;
   if (directory && editor) {
     editor.searchParams.set("folder", directory);
-    editor.searchParams.set("payload", JSON.stringify([["openFile", `vscode-remote://${editor.host}${directory}/${file}`]]));
+    editor.searchParams.set("file", file);
   }
 
   function selectView(code: boolean) {
@@ -141,6 +146,6 @@ export function InvestigationEditor({ conversation, children, review, detail, nu
     </section>}
     </>}
     {editorReady && (opened || drafting) && editor && <div hidden={!opened}><iframe key={revision} title="Investigation code workspace" className={styles.editor}
-      src={editor.href} allow={`clipboard-read ${editor.origin}; clipboard-write ${editor.origin}`} referrerPolicy="no-referrer" /></div>}
+      src={editor.href} allow={`clipboard-read ${editorOrigin}; clipboard-write ${editorOrigin}`} referrerPolicy="no-referrer" /></div>}
   </>;
 }

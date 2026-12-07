@@ -61,14 +61,12 @@ it("opens the adopted file first, keeps the chosen draft in review and invalidat
   view.rerender(editor());
   const url = new URL((screen.getByTitle("Investigation code workspace") as HTMLIFrameElement).src);
   expect(url.searchParams.get("folder")).toBe("/workspace/authored/component_one");
-  expect(JSON.parse(url.searchParams.get("payload")!)).toEqual([
-    ["openFile", `vscode-remote://${url.host}/workspace/authored/component_one/coding_workspace_exact/candidate/implementation.py`],
-  ]);
+  expect(url.searchParams.get("file")).toBe("coding_workspace_exact/candidate/implementation.py");
   fireEvent.change(screen.getByRole("combobox", {name: "Version"}), {target: {value: "draft"}});
   fireEvent.click(await screen.findByText("Run checks"));
   const frame = screen.getByTitle("Investigation code workspace") as HTMLIFrameElement;
   expect(new URL(frame.src).searchParams.get("folder")).toBe("/workspace/draft_one");
-  expect(new URL(frame.src).searchParams.get("payload")).toContain("/draft_one/definition.py");
+  expect(new URL(frame.src).searchParams.get("file")).toBe("definition.py");
   fireEvent.click(screen.getByText("Research review"));
   view.rerender(editor());
   expect(screen.getByTitle("Investigation code workspace")).toBe(frame);
@@ -100,7 +98,7 @@ it("keeps the authorized Engineering revision visible on direct entry until the 
   const context = { detail: {...detail, definition: meaning}, working, busy: false,
     conversationId: "conversation_one", saveDefinition: vi.fn() };
   render(<InvestigationEditor draft={context} numericalRevision="component_one" engineeringAuthorized
-    conversation={{editor_port: 18843}}>Definition</InvestigationEditor>);
+    conversation={{editor_port: 18843, conversation_id: "conversation_one"}}>Definition</InvestigationEditor>);
   expect(screen.getByRole("combobox", {name: "Version"})).toHaveDisplayValue("Engineering revision");
   expect(screen.getByText("authored/component_one/")).toBeVisible();
   expect(localDraft).not.toHaveBeenCalled();
@@ -228,7 +226,7 @@ describe("Shared exact component review", () => {
     const start = vi.fn();
     const get = vi.spyOn(client, "GET");
     const page = (items: History["items"]) => ({ data: {items, next_after_sequence: null}, response: new Response() });
-    const editor = (c: Conversation) => <InvestigationEditor conversation={{ editor_port: 18843 }}
+    const editor = (c: Conversation) => <InvestigationEditor conversation={{ editor_port: 18843, conversation_id: c.conversation_id }}
       engineeringStatus={<EngineeringStatus conversation={c} working={granted} detail={detail} submitting={false} busy={false} start={start} />}>
       Definition
     </InvestigationEditor>;

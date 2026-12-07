@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: (url: string) => window.history.replaceState(null, "", url) }),
 }));
 
-const bound = { editor_port: 18843 };
+const bound = { editor_port: 18843, conversation_id: "pilot" };
 
 describe("investigation editor", () => {
   beforeEach(() => window.history.replaceState(null, "", "/signals?conversation_id=pilot"));
@@ -20,7 +20,7 @@ describe("investigation editor", () => {
     expect(window.location.search).toBe("?conversation_id=pilot&view=code");
     view.rerender(<InvestigationEditor conversation={bound}>Definition</InvestigationEditor>);
     const frame = screen.getByTitle("Investigation code workspace") as HTMLIFrameElement;
-    expect(frame.getAttribute("allow")).toBe(`clipboard-read ${new URL(frame.src).origin}; clipboard-write ${new URL(frame.src).origin}`);
+    expect(frame.getAttribute("allow")).toBe("clipboard-read http://ide-18843.localhost:18843; clipboard-write http://ide-18843.localhost:18843");
     expect(screen.getByRole("button", { name: "Code workspace", pressed: true })).toBeVisible();
     const options = screen.getByRole("button", { name: "Editor options" });
     const menu = document.getElementById(options.getAttribute("popovertarget")!);
@@ -28,7 +28,7 @@ describe("investigation editor", () => {
     expect(menu).toContainElement(screen.getByText("Open in new tab"));
     expect(screen.getByText("Open in new tab")).toHaveAttribute("href", frame.src);
     expect(menu).toContainElement(screen.getByText("Reload editor"));
-    expect(frame.src).toBe(`http://${window.location.hostname}:18843/?folder=/workspace`);
+    expect(frame.src).toBe(`${window.location.origin}/api/investigation-editor?conversation=pilot&folder=%2Fworkspace`);
     fireEvent.click(screen.getByRole("button", { name: "Research review" }));
     expect(window.location.search).toBe("?conversation_id=pilot");
     view.rerender(<InvestigationEditor conversation={bound}>Definition</InvestigationEditor>);
