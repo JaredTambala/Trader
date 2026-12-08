@@ -1276,6 +1276,8 @@ The working view exposes `accepted_formal_report_sha256` from the current meanin
 
 The component working view includes `remaining_checks`. A null value means Trader cannot confirm a grant for this definition. A positive value counts unused checks under that grant. A failed check still consumes a slot. Consult the attempt history to compare submissions before making a separate adoption decision.
 
+New coding grants and adoption decisions for signals require a definition over completed OHLCV bars. Request a Methods successor for a saved definition with precomputed inputs. The existing definition, receipts, and results can still be read from Library.
+
 The `independent_numerical_cases` flag identifies a revision whose passed formal report used the independent numerical suite. A researcher can request a new formal check on an existing definition and accept that evidence before authorizing Engineering. Starting Engineering queues an execute turn with the exact selected reference and current authorization. Each history item includes the latest attempt status for its own turn. When an execute turn fails before any source check, the Console can retry under the same grant using a new request key derived from the failed turn. Concurrent retries share that key.
 
 The detail response for a numerical signal includes `numerical_examples` keyed by calculation variant. Each row

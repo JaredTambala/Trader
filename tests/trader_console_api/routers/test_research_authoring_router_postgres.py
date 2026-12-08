@@ -57,6 +57,34 @@ async def create(client, *, payload=None):
     return response.json()
 
 
+@pytest.mark.parametrize("bar", [True, False], ids=["core-bars", "retained-session-ranking"])
+def test_console_authorizes_only_an_accepted_core_signal(authoring_database, bar):
+    """The HTTP grant enforces the reviewed input contract and preserves the prior meaning decision."""
+    from tests.trader_research.experiments.support.component_authoring import bar_payload
+
+    async def exercise():
+        async with repository(authoring_database) as (repo, _):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app_for(repo)), base_url="http://test") as client:
+                created = await create(client, payload=bar_payload() if bar else definition_payload("signal"))
+                base = f"{PREFIX}/components/{created['working_id']}"
+                pin = created["definition_ref"]
+                checked = await client.post(base + "/formal-checks", json={"definition_ref": pin})
+                assert checked.status_code == 200, checked.text
+                accepted = await client.post(base + "/decisions", json={"action": "accept_meaning",
+                    "definition_ref": pin, "formal_report_ref": checked.json()["formal_report_ref"],
+                    "expected_revision": 0, "operation_key": "meaning", "rationale": "Reviewed the exact calculation"})
+                assert accepted.status_code == 200, accepted.text
+                grant = await client.post(base + "/decisions", json={"action": "authorize_work", "definition_ref": pin,
+                    "expected_revision": 1, "operation_key": "work", "rationale": "Check the exact factory",
+                    "budget": {"max_attempts": 1, "max_wall_time_seconds": 120}})
+                assert grant.status_code == (200 if bar else 409), grant.text
+                if bar:
+                    assert grant.json()["working"]["authorization_receipt_id"]
+                else:
+                    assert "OHLCV" in grant.text
+    asyncio.run(exercise())
+
+
 def test_human_acceptance_and_manual_successor_are_atomic_and_retryable(authoring_database):
     """The real API separates formal checks, human meaning and bounded authoring, then invalidates old grants on edit."""
     async def exercise():

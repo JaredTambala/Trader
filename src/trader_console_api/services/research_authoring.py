@@ -158,6 +158,10 @@ class ResearchAuthoringService:
         """Use the sole human decision owner for accept, authorize, adopt, reject and selection."""
         owner = _owner(principal)
         def decide(session: ResearchAuthoringSession) -> ComponentDecisionResponse:
+            if request.action in {"authorize_work", "adopt"}:
+                state = session.decisions.read(working_id)
+                if not any(receipt.command.operation_key == request.operation_key for receipt in state.receipts):
+                    _require_runtime_signal(session, request.definition_ref)
             receipt = session.decisions.decide(working_id, request)
             return ComponentDecisionResponse(receipt=receipt, working=_working_view(session, session.decisions.read(working_id)))
         return await self._repository.execute(owner, decide)
@@ -198,6 +202,10 @@ class ResearchAuthoringService:
         """Record exact retry, answer, revision or stop intent without dispatching a model."""
         owner = _owner(principal)
         def submit(session: ResearchAuthoringSession) -> ConversationCommandResponse:
+            if request.intent == "execute" and request.context.selected_ref is not None:
+                state = session.conversations.read(conversation_id)
+                if not any(turn.operation_key == request.operation_key for turn in state.turns):
+                    _require_runtime_signal(session, request.context.selected_ref)
             if self._editors and request.intent in ("execute", "check_retained"):
                 session.conversations.read(conversation_id)
                 if editor_key(conversation_id, owner, self._editor_ports, self._editors, reserve=True) is None:
@@ -212,6 +220,14 @@ class ResearchAuthoringService:
         """Reopen a page of deliberate public turns and actual dispatch dispositions."""
         _page(after_sequence, limit)
         return await self._repository.history(conversation_id, _owner(principal), after_sequence, limit)
+
+
+def _require_runtime_signal(session: ResearchAuthoringSession, ref: ArtifactReference) -> None:
+    """Only an accepted bar contract can become a new Console runtime signal."""
+    if ref.artifact_type == "component_definition":
+        definition = session.decisions.evidence.get_definition(ref)
+        if definition.kind == "signal" and definition.to_dict()["operation"] != "bar_signal_v1":
+            raise ComponentDecisionDenied("Ask Methods to propose a revision over completed OHLCV bars before authorizing a Trader Signal.")
 
 
 def _owner(principal: TraderPrincipal) -> str:
