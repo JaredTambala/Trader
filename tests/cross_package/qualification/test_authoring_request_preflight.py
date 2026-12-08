@@ -1,6 +1,6 @@
 """Exercise the single-signal authoring budget before any hosted inference.
 
-Subject: The accepted momentum turn and its supervised Nemotron handoff.
+Subject: The accepted two-close price-change turn and its supervised Nemotron handoff.
 Level: Application and SDK wire integration.
 Collaborators: Real research services, MCP, role graphs and provider adapter,
     with an in-memory store and HTTPX responses in place of hosted inference.
@@ -99,7 +99,7 @@ def test_single_signal_budget_stops_before_unfunded_engineering(tmp_path, monkey
     async def exercise():
         async with open_chat_model(profile, environment={"TRADER_AGENTS_LLM_API_KEY": "offline-fixture"},
                 transport=httpx.MockTransport(reply)) as model:
-            worker, canonical, conversation, mcp_calls, _ = campaign.compose(tmp_path, "supervised", model, {
+            worker, canonical, conversation, mcp_calls, _ = campaign.compose_close_change(tmp_path, "supervised", model, {
                 "profile": profile.to_dict(), "repository": str(campaign.ROOT), "source": {},
                 "image": "test@sha256:" + "a" * 64})
             result = await worker.run_pending(conversation.conversation_id)

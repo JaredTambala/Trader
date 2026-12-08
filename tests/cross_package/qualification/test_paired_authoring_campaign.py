@@ -47,7 +47,7 @@ def test_paired_workspace_advertised_check_reaches_pinned_runner(tmp_path, monke
     profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
     image = "test@sha256:" + "a" * 64
     model = ScriptedChatModel(model_name=profile.model, steps=[])
-    paired.compose(tmp_path, "supervised", model, {
+    paired.compose_close_change(tmp_path, "supervised", model, {
         "profile": profile.to_dict(), "repository": str(paired.ROOT), "source": {}, "image": image,
     })
     service, = services
@@ -89,7 +89,7 @@ def test_both_arms_reach_real_specialist_under_identical_authority(tmp_path, arm
     profile = development_model_profiles().get(profile_id)
     model = ScriptedChatModel(model_name=profile.model, steps=[choose] * 6)
     manifest = {"profile": profile.to_dict(), "repository": str(paired.ROOT), "source": {}, "image": "test@sha256:" + "a" * 64}
-    worker, canonical, conversation, calls, events = paired.compose(tmp_path, arm, model, manifest)
+    worker, canonical, conversation, calls, events = paired.compose_close_change(tmp_path, arm, model, manifest)
     if arm == "direct":
         outcome = asyncio.run(paired.run_direct(worker, conversation))
         assert outcome["status"] == "blocked"
@@ -190,7 +190,7 @@ def test_unsupported_prerequisite_claim_cannot_trigger_repeated_engineering(tmp_
     profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
     model = ScriptedChatModel(model_name=profile.model, steps=[choose] * 6)
     manifest = {"profile": profile.to_dict(), "repository": str(paired.ROOT), "source": {}, "image": "test@sha256:" + "a" * 64}
-    worker, canonical, conversation, calls, events = paired.compose(tmp_path, "supervised", model, manifest)
+    worker, canonical, conversation, calls, events = paired.compose_close_change(tmp_path, "supervised", model, manifest)
     result = asyncio.run(worker.run_pending(conversation.conversation_id))
     assert len(engineering) == 1
     assert "Authorised work remains" in result.turns[-1].text
@@ -227,7 +227,7 @@ def test_repeated_candidate_read_returns_to_review_without_a_new_build(tmp_path)
 
     profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
     model = ScriptedChatModel(model_name=profile.model, steps=[choose] * 12)
-    worker, canonical, conversation, calls, _ = paired.compose(tmp_path, "supervised", model, {
+    worker, canonical, conversation, calls, _ = paired.compose_close_change(tmp_path, "supervised", model, {
         "profile": profile.to_dict(), "repository": str(paired.ROOT), "source": {}, "image": "test@sha256:" + "a" * 64,
     })
     result = asyncio.run(worker.run_pending(conversation.conversation_id))
@@ -249,7 +249,7 @@ def test_redundant_question_correction_stops_without_delegating(tmp_path, mixed_
     if mixed_error:
         fields["authorization_receipt_id"] = "invented"
     model = ScriptedChatModel(model_name=profile.model, steps=[assignment, assignment])
-    worker, canonical, conversation, _, _ = paired.compose(tmp_path, "supervised", model, {
+    worker, canonical, conversation, _, _ = paired.compose_close_change(tmp_path, "supervised", model, {
         "profile": profile.to_dict(), "repository": str(paired.ROOT), "source": {}, "image": "test@sha256:" + "a" * 64,
     })
     result = asyncio.run(worker.run_pending(conversation.conversation_id))

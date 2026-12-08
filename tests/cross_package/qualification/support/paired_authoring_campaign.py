@@ -45,7 +45,7 @@ from tests.cross_package.qualification.support.campaign_control import (
 )
 from tests.cross_package.qualification.support.model_budget import qualification_budget, qualification_transport
 from tests.cross_package.qualification.support.source_identity import source_inventory
-from tests.trader_research.experiments.support.component_authoring import OWNER, SCOPE, _setup
+from tests.trader_research.experiments.support.component_authoring import OWNER, SCOPE, _setup, bar_context
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -59,6 +59,13 @@ BRIEF = (
     "pure-component interface and actual coding workspace to author and independently submit one implementation. "
     "Return the actual checked result for review. Do not alter meaning, change the oracle, repair a rejected "
     "candidate, acquire market data, run a backtest or adopt the implementation."
+)
+
+
+CLOSE_CHANGE_BRIEF = (
+    "Implement the accepted two-session change in closing price as a Trader Signal. "
+    "Evaluate the latest completed close minus the preceding completed close. "
+    "Use the reviewed examples and short-history rule. Return the checked implementation for human review."
 )
 
 
@@ -105,9 +112,13 @@ def prepare(directory: Path, *, image: str, model_profile: str, authorization: s
         attempt_max_tokens=768_000, attempt_max_seconds=600))
 
 
-def compose(directory: Path, arm: str, model, manifest: dict):
+def compose_close_change(directory: Path, arm: str, model, manifest: dict):
+    """Exercise current authoring with a reviewed OHLCV definition for both arms."""
+    return compose(directory, arm, model, manifest, canonical=bar_context(with_grant=False), brief=CLOSE_CHANGE_BRIEF)
+
+
+def compose(directory: Path, arm: str, model, manifest: dict, *, canonical, brief: str):
     """Create identical accepted meaning, real services and human authority in isolation."""
-    canonical = _setup("momentum", authorize=False)
     human = canonical["human"]
     for operation, action in (("meaning", "accept_meaning"), ("work", "authorize_work")):
         state = human.read(canonical["working_id"])
@@ -163,11 +174,11 @@ def compose(directory: Path, arm: str, model, manifest: dict):
     context = ConversationContext(selected_ref=canonical["definition"], evidence_refs=(
         authority.pins.definition_ref, authority.pins.formal_report_ref, authority.pins.case_set_ref))
     conversation, _ = service.start(TurnCommand(operation_key="implement", expected_revision=0,
-        intent=PublicIntent.PROPOSE, text=BRIEF, context=context))
+        intent=PublicIntent.PROPOSE, text=brief, context=context))
     return worker, canonical, conversation, calls, events
 
 
-async def run_direct(worker, conversation):
+async def run_direct(worker, conversation, *, task_id="implement-accepted-signal"):
     """Invoke the existing Engineering graph through the normal bound authority adapter."""
     turn = conversation.turns[-1]
     writer = stable_research_id("conversation_writer", {"conversation_id": conversation.conversation_id, "turn_id": turn.turn_id})
@@ -176,7 +187,7 @@ async def run_direct(worker, conversation):
     invocation = worker._invocation(worker.conversations.read(conversation.conversation_id), turn, attempt.attempt_id, writer)
     session = worker._session(invocation)
     binding = BoundAuthoringExecution(invocation, worker.conversations, worker.decisions, worker)
-    task = EngineeringAuthoringTask(task_id="implement-momentum", role="strategy_engineering", work_kind="construct",
+    task = EngineeringAuthoringTask(task_id=task_id, role="strategy_engineering", work_kind="construct",
         required_evidence=["implementation_version", "implementation_validation_report"],
         expected_information_gain="Whether this accepted rule has a conforming reusable implementation")
     choice = AuthoringDelegationChoice(task=task)
@@ -214,11 +225,12 @@ async def run_arm(directory: Path, arm: str) -> None:
     report = {"arm": arm, "status": "retained_for_review", "profile": profile.to_dict(), "budget": BUDGET.to_dict()}
     started = perf_counter()
     async with open_chat_model(profile, environment={"TRADER_AGENTS_LLM_API_KEY": key}, transport=transport) as model:
-        worker, canonical, conversation, calls, events = compose(directory, arm, model, manifest)
+        worker, canonical, conversation, calls, events = compose(
+            directory, arm, model, manifest, canonical=_setup("momentum", authorize=False), brief=manifest["brief"])
         bind_authoring_grant(journal, canonical["human"].read(canonical["working_id"]).model_dump(mode="json"))
         try:
             async with asyncio.timeout(600):
-                outcome = (await run_direct(worker, conversation) if arm == "direct" else
+                outcome = (await run_direct(worker, conversation, task_id="implement-momentum") if arm == "direct" else
                            (await worker.run_pending(conversation.conversation_id)).model_dump(mode="json"))
             report["outcome"] = outcome
         except Exception as error:
