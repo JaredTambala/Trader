@@ -171,8 +171,8 @@ describe("Shared exact component review", () => {
     expect(run.mock.calls[0]![0].body.budget).toEqual({ max_attempts: 2, max_wall_time_seconds: 120 });
   });
 
-  it("starts Engineering only after the grant is saved for the accepted numerical revision", async () => {
-    const numerical = { ...detail, independent_numerical_cases: true, definition: { operation: "numerical_signal_v1" } };
+  it("starts Engineering only after the grant is saved for the accepted bar signal revision", async () => {
+    const numerical = { ...detail, independent_numerical_cases: true, definition: { operation: "bar_signal_v1" } };
     const run = vi.fn().mockResolvedValue(true);
     const start = vi.fn().mockResolvedValue(true);
     const view = render(<ComponentReview detail={numerical} working={working} busy={false} run={run} startEngineering={start} />);
@@ -196,6 +196,14 @@ describe("Shared exact component review", () => {
     fireEvent.click(authorize);
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
     expect(run.mock.calls[2]![0].body).toMatchObject({ action: "authorize_work", definition_ref: definition, expected_revision: 3, rationale: "Implement the accepted Composite momentum revision and run its independent checks.", budget: { max_attempts: 2, max_wall_time_seconds: 120 } });
+  });
+
+  it("keeps a named-input calculation visible and directs the researcher to a bar revision", () => {
+    render(<ComponentReview detail={{ ...detail, item: { ...detail.item, kind: "signal" }, definition: { operation: "numerical_signal_v1" } }}
+      working={{ ...working, meaning_receipt_id: "meaning", accepted_formal_report_sha256: "a".repeat(64) }}
+      busy={false} run={vi.fn()} startEngineering={vi.fn()} />);
+    expect(screen.getByText(/ask Methods for a bar-based revision/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Authorize Engineering and start" })).toBeNull();
   });
 
   it("shows success only for a matching grant, implementation and passing report", () => {

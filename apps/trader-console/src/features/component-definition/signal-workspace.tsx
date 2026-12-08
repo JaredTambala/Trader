@@ -65,6 +65,22 @@ export function SignalDefinition({ context }: { context: DefinitionWorkspaceCont
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [childKey]);
   if (!detail) return <section className={styles.definition}><h2>Start with a signal idea</h2><p className={styles.purpose}>Describe the relationship you want to investigate in the conversation. Its proposed meaning, constituent signals and examples will appear here.</p></section>;
+  if (definition.operation === "bar_signal_v1") {
+    const parameters = record(definition.parameters);
+    const examples = Array.isArray(parameters.examples) ? parameters.examples.map(record) : [];
+    return <section className={styles.definition}>
+      <h2>{detail.item.name}</h2><p>{detail.item.purpose}</p>
+      <h3>Calculation</h3><p>{String(parameters.calculation ?? "")}</p>
+      <p>Trader supplies {String(record(definition.input_contract).history_sessions)} completed OHLCV bars, latest first.
+        The signal returns a SignalEvaluation in {String(record(definition.output_contract).units)} units.</p>
+      <h3>Worked examples</h3>{examples.map(example => <details key={String(example.label)}>
+        <summary>{String(example.label)} · expected score {String(example.expected)}</summary>
+        <table><caption>Completed bars, oldest first</caption><thead><tr>{["Open", "High", "Low", "Close", "Volume"].map(field => <th key={field}>{field}</th>)}</tr></thead>
+          <tbody>{Array.isArray(example.bars) && example.bars.map((row, index) => <tr key={index}>{Array.isArray(row) && row.map((value, field) => <td key={field}>{String(value)}</td>)}</tr>)}</tbody>
+        </table></details>)}
+      <DefinitionEvidence key={detail.item.definition_id} item={detail.item} />
+    </section>;
+  }
   if (definition.operation === "numerical_signal_v1") return <NumericalSignalReview key={`${detail.item.definition_id}:${context.editing}`} context={context} />;
   if (context.editing) return <DefinitionEditor key={detail.item.definition_id} context={context} childNames={childNames} />;
   const input = record(definition.input_contract);

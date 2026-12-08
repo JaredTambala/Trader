@@ -1087,6 +1087,8 @@ and gates are recorded in the
 
 ## Console component authoring evidence
 
+New runtime signal authoring uses the core bar interface. Engineering receives installed source for the input, base class, result and caller before writing. The independent check requires concrete inheritance and compares scores on reviewed bar histories through the standard caller. Earlier named-input and cross-sectional definitions retain their original evidence. Moving one into the bar runtime requires a reviewed successor and a new coding grant.
+
 Source check shows where the rules of a saved definition came from. A reading linked to a
 research note supplies context. A new draft can also retain bookmarks selected from actual
 textbook reads. With the original and the conversation grant available, the researcher can

@@ -843,6 +843,8 @@ implementation or adopted result. The conversational worker can consume that gra
 Only its retained independent checked implementation/report can later enter a distinct `adopt` or `reject` decision.
 The HTTP boundary cannot launch source code, fabricate a check or turn a conversation reply into approval.
 
+For a deployable signal, ask Methods to show the calculation from completed OHLCV bars. Check the history length and the expected scores in **Research review**. After you accept that revision and authorize Engineering, open **Code workspace** to inspect its `Signal` subclass. The implementation check exercises the actual Trader caller. On an older definition with precomputed inputs, ask Methods in the same conversation for a bar-based revision before authorizing work.
+
 To revisit the code, select the exact signal version in **Library** and choose **Open in Signal research**. A matching file opens in the connected local editor. Choose **Research review** to see the definition and results. Without a verified editor target, the drill-down starts in review.
 
 Before accepting a calculation, open **Source check** in Research review. Suppose you chose a 20%

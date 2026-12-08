@@ -97,6 +97,8 @@ function Workspace({ kind, title, renderDefinition }: Props) {
         operation_key: operationKey, expected_revision: conversation.revision,
         intent: retained ? "check_retained" : "execute", text: retained
           ? "Verify the saved Engineering correction for this revision and run the independent checks without rewriting or adopting it."
+          : detail.definition.operation === "bar_signal_v1"
+          ? "Implement the accepted core Trader Signal revision. Follow the reviewed OHLCV rule and window, then run the independent bar checks. Stop before adoption."
           : repair
           ? `Have Strategy Engineering correct failed check ${repair} for this exact numerical signal under its remaining grant. Read the failed cases. Use full precision for intermediate values, rounding raw and score only for output. Write a new candidate and rerun every independent case. Stop before adoption.`
           : "Have Strategy Engineering implement this exact accepted numerical signal in the local workspace and run its independent checks.",
@@ -130,17 +132,17 @@ function Workspace({ kind, title, renderDefinition }: Props) {
       {state.pending && !state.busy && <div className={styles.recovery} role="status"><p>A saved command needs its original receipt. Retrying uses the same request.</p><WorkbenchButton variant="primary" onClick={() => void state.run(state.pending!, true)}>Retry saved command</WorkbenchButton></div>}
       {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
       {state.loaded && !matchingKind && <p>This definition belongs to {detail!.item.kind === "allocation" ? "capital allocation" : "signal research"}. <Link href={workspaceHref(detail!.item.kind === "allocation" ? "allocation" : "signals", state.context)}>Open its workspace</Link>.</p>}
-      {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={`${state.conversation?.conversation_id}:${detail?.item.definition_id}`} conversation={state.conversation ?? null} numericalRevision={detail?.independent_numerical_cases ? detail.item.definition_id : undefined}
+      {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={`${state.conversation?.conversation_id}:${detail?.item.definition_id}`} conversation={state.conversation ?? null} numericalRevision={detail && (detail.independent_numerical_cases || detail.definition.operation === "bar_signal_v1") ? detail.item.definition_id : undefined}
         draft={state.conversation?.editable_workspace && detail?.definition.operation === "numerical_signal_v1" && working
           && sameReference(working.definition_ref, detail.item.definition_ref)
           ? { conversationId: state.conversation.conversation_id, detail, working, saveDefinition, busy: disabled } : undefined}
         detail={detail ?? undefined}
         engineeringAuthorized={Boolean(detail && acceptedCurrentMeaning(detail, working) && working?.authorization_receipt_id)}
-        engineeringStatus={detail?.independent_numerical_cases && state.conversation && working?.authorization_receipt_id
+        engineeringStatus={detail?.definition.operation === "bar_signal_v1" && state.conversation && working?.authorization_receipt_id
           && !working.adoption_receipt_id && acceptedCurrentMeaning(detail, working)
           && <EngineeringStatus key={working.authorization_receipt_id} conversation={state.conversation}
             working={working} detail={detail} submitting={starting} busy={disabled} start={startEngineering} />}
-        review={detail && !editing && <ComponentReview key={detail.item.definition_id} detail={detail} working={working} busy={disabled} run={state.run} startEngineering={state.conversation ? startEngineering : undefined} edit={renderDefinition ? () => setEditingId(detail.item.definition_id) : undefined} evidence={<CheckEvidence detail={detail} />} />}>
+        review={detail && !editing && <ComponentReview key={detail.item.definition_id} detail={detail} working={working} busy={disabled} run={state.run} startEngineering={state.conversation ? startEngineering : undefined} edit={renderDefinition && detail.definition.operation !== "bar_signal_v1" ? () => setEditingId(detail.item.definition_id) : undefined} evidence={<CheckEvidence detail={detail} />} />}>
         {renderDefinition ? renderDefinition({ detail, working, editing, busy: disabled, saveDefinition, cancelEdit: () => setEditingId(null) })
           : detail ? <section className={styles.meaning}><h2>{detail.item.name}</h2><p>{detail.item.purpose}</p></section>
           : <section className={styles.start}><h2>Start with a research idea</h2><p>Use the conversation to develop {kind === "signal" ? "a signal" : "an allocation method"}. Review the proposed definition here before authorizing its implementation.</p></section>}

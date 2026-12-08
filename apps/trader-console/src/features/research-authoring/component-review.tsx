@@ -10,9 +10,12 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
   edit?: () => void; evidence?: ReactNode; startEngineering?: () => Promise<boolean>;
 }) {
   const numerical = detail.definition.operation === "numerical_signal_v1";
+  const barSignal = detail.definition.operation === "bar_signal_v1";
+  const canStart = barSignal;
+  const researchSignal = detail.item.kind === "signal" && !barSignal;
   const [note, setNote] = useState("");
-  const [attempts, setAttempts] = useState(numerical ? 2 : 1);
-  const [seconds, setSeconds] = useState(numerical ? 120 : 60);
+  const [attempts, setAttempts] = useState(canStart ? 2 : 1);
+  const [seconds, setSeconds] = useState(canStart ? 120 : 60);
   const [openError, setOpenError] = useState<string | null>(null);
   const item = detail.item;
   const caller = detail.signal_caller;
@@ -24,7 +27,7 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
   const authorized = accepted && Boolean(working?.authorization_receipt_id);
   const adopted = isCurrent && Boolean(working?.adoption_receipt_id);
   const attempt = isCurrent ? working?.latest_attempt : null;
-  const grantingEngineering = Boolean(numerical && startEngineering && accepted && !meaningReviewOnly && !authorized && !adopted);
+  const grantingEngineering = Boolean(canStart && startEngineering && accepted && !meaningReviewOnly && !authorized && !adopted);
   const grantNote = `Implement the accepted ${item.name} revision and run its independent checks.`;
   const [codingNote, setCodingNote] = useState(grantNote);
 
@@ -39,7 +42,7 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
     void run({ kind: "decision", workingId: working.working_id, body }).then(async saved => {
       if (!saved) return;
       setNote("");
-      if (action === "authorize_work" && numerical && startEngineering) await startEngineering();
+      if (action === "authorize_work" && canStart && startEngineering) await startEngineering();
     });
   }
 
@@ -60,9 +63,9 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
       <div><dt>Your decision</dt><dd>{incompatible && item.human === "adopted" ? "Adoption retained" : adopted ? "Adopted for reuse" : item.human === "rejected" ? "Latest reviewed implementation rejected" : item.human === "adopted" ? "A checked implementation was adopted; current applicability requires review" : "Not adopted"}</dd></div>
     </dl>
     {caller && <section aria-label="Signal interface">
-      <strong>{numerical ? "Research calculation" : "Session signal"} · <code>{caller.required.split(".").at(-1)}</code></strong>
-      <p>{numerical
-        ? "The caller supplies named observations available by the cutoff. The calculation returns a raw value, score and availability. A strategy still needs an adapter to supply those observations."
+      <strong>{barSignal ? "Core bar signal" : numerical ? "Research calculation" : "Session signal"} · <code>{caller.required.split(".").at(-1)}</code></strong>
+      <p>{barSignal ? "Trader calls a concrete Signal subclass with completed OHLCV bars, latest first, and expects a SignalEvaluation." : numerical
+        ? "The caller supplies named observations available by the cutoff. The calculation returns a raw value, score and availability. Runtime signal authoring requires a new definition over OHLCV bars."
         : "The caller supplies completed session data for the full universe. It receives a ScoreSnapshot with scores across instruments or a reason they are unavailable."}</p>
       {incompatible ? <p className={styles.stale}>The saved implementation records {caller.recorded?.split(".").at(-1) ?? "no interface"}. Its original results remain available. Managed execution requires a newly checked revision with the correct interface.</p>
         : caller.check ? <p>Caller check {caller.check} for the {item.human === "adopted" ? "adopted" : "latest checked"} implementation.</p>
@@ -73,6 +76,7 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
       <strong>{attempt.status === "reserved" ? "Checks reserved; completion not yet recorded" : attempt.status === "ambiguous" ? "Check outcome uncertain — recovery required" : attempt.status === "failed" ? "Latest check failed" : "Latest check completed"}</strong>
       {attempt.reason && <p>{attempt.reason}</p>}
     </div>}
+    {researchSignal && <p>To build a Trader Signal, ask Methods for a bar-based revision in this conversation. Its rule must derive its inputs from completed OHLCV bars.</p>}
     {evidence}
     {openError && <p role="alert">{openError}</p>}
     {!working ? <WorkbenchButton variant="primary" disabled={busy} onClick={() => void open()}>Open for review</WorkbenchButton> : <>
@@ -84,7 +88,7 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
       {isCurrent && accepted && meaningReviewOnly && <p>Meaning accepted. Independent implementation cases are required before Engineering can start.</p>}
       {numerical && detail.independent_numerical_cases && <p>Independent cases are available for this exact calculation. Engineering will be checked against their saved answers.</p>}
       {grantingEngineering && <p>Meaning accepted. Review the coding note and limits, then authorize Engineering. This click saves your permission and requests implementation.</p>}
-      {isCurrent && accepted && !meaningReviewOnly && !authorized && !adopted && <div className={styles.budget}>
+      {isCurrent && accepted && !researchSignal && !meaningReviewOnly && !authorized && !adopted && <div className={styles.budget}>
         <WorkbenchField label="Maximum attempts"><input type="number" min={1} max={32} step={1} value={attempts} onChange={event => setAttempts(event.target.valueAsNumber)} /></WorkbenchField>
         <WorkbenchField label="Seconds per attempt"><input type="number" min={1} max={3600} step={1} value={seconds} onChange={event => setSeconds(event.target.valueAsNumber)} /></WorkbenchField>
       </div>}
@@ -92,12 +96,12 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
         {!isCurrent ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("select_version")}>Make this version current</WorkbenchButton>
           : item.formal !== "passed" ? <WorkbenchButton variant="primary" disabled={busy} onClick={() => void run({ kind: "check", workingId: working.working_id, body: { definition_ref: item.definition_ref } })}>Check definition</WorkbenchButton>
           : !accepted ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("accept_meaning")}>Accept meaning</WorkbenchButton>
-          : !meaningReviewOnly && !authorized && !adopted ? <WorkbenchButton variant="primary" disabled={busy || !(grantingEngineering ? codingNote.trim() : note.trim()) || !Number.isInteger(attempts) || attempts < 1 || attempts > 32 || !Number.isInteger(seconds) || seconds < 1 || seconds > 3600} onClick={() => decision("authorize_work")}>{numerical && startEngineering ? "Authorize Engineering and start" : "Authorize checks"}</WorkbenchButton>
-          : !adopted && !incompatible && item.technical === "passed" && item.implementation_ref && item.technical_report_ref ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("adopt")}>Adopt checked version</WorkbenchButton> : null}
+          : !researchSignal && !meaningReviewOnly && !authorized && !adopted ? <WorkbenchButton variant="primary" disabled={busy || !(grantingEngineering ? codingNote.trim() : note.trim()) || !Number.isInteger(attempts) || attempts < 1 || attempts > 32 || !Number.isInteger(seconds) || seconds < 1 || seconds > 3600} onClick={() => decision("authorize_work")}>{canStart && startEngineering ? "Authorize Engineering and start" : "Authorize checks"}</WorkbenchButton>
+          : !researchSignal && !adopted && !incompatible && item.technical === "passed" && item.implementation_ref && item.technical_report_ref ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("adopt")}>Adopt checked version</WorkbenchButton> : null}
         {isCurrent && !adopted && item.implementation_ref && item.technical_report_ref && <WorkbenchButton disabled={!canDecide} onClick={() => decision("reject")}>Reject implementation</WorkbenchButton>}
         {authorized && !adopted && <WorkbenchButton disabled={!canDecide} onClick={() => decision("revoke_authority")}>Revoke permission</WorkbenchButton>}
       </div>
-      {authorized && !numerical && !attempt && !adopted && <p>Checks are authorized. Use “Run authorized work” in the conversation to request execution.</p>}
+      {authorized && !canStart && !researchSignal && !attempt && !adopted && <p>Checks are authorized. Use “Run authorized work” in the conversation to request execution.</p>}
       {adopted && <p>Available for reuse. Predictive value and portfolio performance remain unassessed.</p>}
     </>}
   </section>;
