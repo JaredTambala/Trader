@@ -10,6 +10,7 @@ import tempfile
 
 from trader_research.experiments.implementations.isolation import bar_signal, named_signal
 from trader_research.foundation.signal_callers import BAR_VALIDATOR
+from trader_research.foundation import bar_scores
 from trader_research.governance.orchestration.component_decisions import ComponentBrief
 from trader_research.methodology.numerical_conformance import VALIDATOR
 
@@ -35,11 +36,13 @@ def editor_revision(root: Path, brief: ComponentBrief) -> Path:
     evidence.update(pins=brief.pins.model_dump(mode="json"), parameters=brief.definition.to_dict()["parameters"])
     bar = manifest["validator"] == BAR_VALIDATOR
     if bar:
-        evidence.update(validator=BAR_VALIDATOR, parameters={"window": brief.definition.to_dict()["input_contract"]["history_sessions"]})
+        evidence.update(validator=BAR_VALIDATOR, score_comparison=manifest["score_comparison"], parameters={"window": brief.definition.to_dict()["input_contract"]["history_sessions"]})
     adapter_path = Path(bar_signal.__file__) if bar else Path(named_signal.__file__)
     files = {"review.json": json.dumps(evidence, sort_keys=True, indent=2).encode(),
              adapter_path.name: adapter_path.read_bytes(),
              "rerun.py": Path(__file__).with_name("rerun_numerical.py").read_bytes()}
+    if bar:
+        files["bar_scores.py"] = Path(bar_scores.__file__).read_bytes()
     for name, content in files.items():
         target = directory / name
         if target.is_symlink():

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from trader.signals import Bar, Signal, SignalEvaluation
 from trader_standard.bar_signals import compute_signal_evaluations
 from trader_research.foundation import json_payload_hash
+from trader_research.foundation.bar_scores import ScoreComparison, bar_score_matches
 from trader_research.foundation.signal_callers import BAR, BAR_VALIDATOR
 from .components import MATERIAL_FIELDS, ComponentDefinition, _decimal
 
@@ -52,13 +53,14 @@ class BarRule(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     calculation: str = Field(min_length=1, max_length=1800)
+    score_comparison: ScoreComparison = Field(description="Use exact for discrete decisions. Relative permits 1e-12 relative error for continuous scores and requires exact zero.")
     examples: list[BarExample] = Field(min_length=2, max_length=12)
 
 
 def validator_digest() -> str:
     """Pin the fixture normalization and review policy to this installed source."""
     sources = [Path(__file__).read_bytes()]
-    sources.extend(getsource(item).encode() for item in (Bar, Signal, SignalEvaluation, compute_signal_evaluations))
+    sources.extend(getsource(item).encode() for item in (Bar, Signal, SignalEvaluation, compute_signal_evaluations, bar_score_matches))
     return sha256(b"\0".join(sources)).hexdigest()
 
 
@@ -92,6 +94,6 @@ def reference_cases(definition: ComponentDefinition) -> dict:
     if any(case["name"] == "insufficient_history" for case in cases):
         raise ValueError("insufficient_history is a reserved case name")
     return {"schema_version": "1", "validator": BAR_VALIDATOR, "validator_sha256": validator_digest(),
-            "numeric_policy": definition.numeric_policy, "definition_id": definition.definition_id,
+            "numeric_policy": definition.numeric_policy, "score_comparison": rule.score_comparison, "definition_id": definition.definition_id,
             "definition_digest": json_payload_hash(data), "provenance": "reviewed_ohlcv_examples",
             "required_case_names": [c["name"] for c in cases + rejections], "cases": cases, "rejections": rejections}

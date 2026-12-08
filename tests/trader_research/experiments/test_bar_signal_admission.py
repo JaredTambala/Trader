@@ -14,6 +14,17 @@ import pytest
 from trader_research.experiments import submit_python_revision
 from tests.trader_research.experiments.support.component_authoring import _arguments, bar_context
 
+def test_reviewed_comparison_separates_continuous_scores_from_exact_decisions():
+    """Binary price subtraction may round, while categorical scores and zero stay exact."""
+    from trader_research.foundation.bar_scores import bar_score_matches
+
+    actual, expected = {"value": 1.20 - 1.10}, {"value": 0.10}
+    assert bar_score_matches(actual, expected, "relative")
+    assert not bar_score_matches(actual, expected, "exact")
+    assert not bar_score_matches({"value": 1e-14}, {"value": 0}, "relative")
+    assert not bar_score_matches({"value": 1 + 1e-14}, {"value": 1}, "exact")
+
+
 def test_researcher_can_rerun_the_exact_bar_revision_in_the_editor(tmp_path):
     """The published editor runner reopens the frozen fixtures and executes the same core caller."""
     from hashlib import sha256

@@ -96,14 +96,14 @@ def _setup(profile="composite", *, authorize=True, artifacts=None, decisions=Non
 def bar_payload():
     """Describe a two-close change with distinct reviewed bar histories."""
     examples = []
-    for label, previous, current, expected in (("up", "10", "12", "2"), ("down", "12", "9", "-3")):
+    for label, previous, current, expected in (("up", "10", "12", "2"), ("down", "1.20", "1.10", "-0.10")):
         rows = [[value, value, value, value, "100"] for value in (previous, current)]
         examples.append({"label": label, "bars": rows, "expected": expected})
     return definition_payload(name="Close change", operation="bar_signal_v1",
         input_contract={"kind": "ohlcv_bars", "clock": "completed_session_close", "history_sessions": 2, "horizon_sessions": 1},
         output_contract={"kind": "signal_evaluation", "units": "price"},
         numeric_policy="finite_scalar", missing_policy="insufficient_bars",
-        parameters={"calculation": "Latest close minus the preceding close.", "examples": examples})
+        parameters={"calculation": "Latest close minus the preceding close.", "score_comparison": "relative", "examples": examples})
 
 
 def bar_context(ctx=None, *, with_grant=True):

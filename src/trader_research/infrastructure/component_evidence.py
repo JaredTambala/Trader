@@ -10,6 +10,8 @@ from collections.abc import Mapping
 
 from trader_research.foundation import ArtifactReference, json_payload_hash, stable_research_id
 from trader_research.foundation.artifacts import ResearchArtifactStore
+from trader_research.foundation.bar_scores import bar_score_matches
+from trader_research.foundation.signal_callers import BAR_VALIDATOR
 from trader_research.governance.orchestration.component_decisions import (
     AuthoringReservation, ComponentBrief, ComponentDecisionDenied, ComponentDecisionNotFound,
     ComponentPins, ComponentWorkingState,
@@ -206,5 +208,8 @@ def _complete_results(report: Mapping, fixture: Mapping, manifest: Mapping) -> N
                            or not str(item.get("message", "")).startswith("ValueError:") for item in failures)):
                 raise ValueError("technical report lacks two actual invalid-input rejections")
         elif (failures or not isinstance(actual, list) or len(actual) != 2
-                or any(value != case["expected"] for value in actual)):
+                or actual[0] != actual[1]
+                or not all(bar_score_matches(value, case["expected"], manifest["score_comparison"])
+                           if manifest["validator"] == BAR_VALIDATOR else value == case["expected"]
+                           for value in actual)):
             raise ValueError("technical report lacks two complete matching independent outputs")

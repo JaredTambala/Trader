@@ -559,6 +559,7 @@ def test_signal_interface_reaches_engineering_before_any_candidate_write(operati
 
         assert packet["lifecycle"]["bar_assignment"] == {
             "calculation": "Latest close minus the preceding close.", "window": 2, "horizon_sessions": 1, "output_units": "price",
+            "score_comparison": "relative",
         }
         for cls in (Bar, Signal, SignalEvaluation, compute_signal_evaluations):
             assert getsource(cls) in interface["source"]

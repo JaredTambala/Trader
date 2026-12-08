@@ -16,6 +16,7 @@ from trader_research.foundation.signal_interfaces import (
 )
 from trader_research.foundation.signal_callers import BAR, BAR_VALIDATOR, checked_signal_contract
 from .isolation.bar_signal import SHORT_HISTORY, decode_bars
+from trader_research.foundation.bar_scores import bar_score_matches
 from .isolation.named_signal import named_inputs, named_output
 from .domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from .isolation.codec import component_input, component_output
@@ -41,13 +42,18 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
     """
     fields = {"schema_version", "validator", "validator_sha256", "numeric_policy", "definition_id",
               "definition_digest", "provenance", "required_case_names", "cases", "rejections"}
+    bar_signal = isinstance(manifest, Mapping) and kind == "signal" and manifest.get("validator") == BAR_VALIDATOR
+    if bar_signal:
+        fields.add("score_comparison")
+        if manifest.get("score_comparison") not in ("exact", "relative"):
+            raise ValueError("A bar signal requires a supported score comparison")
     if kind not in PURE_COMPONENT_KINDS or not isinstance(manifest, Mapping) or set(manifest) != fields:
         raise ValueError("component reference manifest differs from the current closed contract")
     numerical = kind == "signal" and manifest["validator"] == NUMERICAL_VALIDATOR
     known_provenance = manifest["provenance"] == "synthetic_engineering_fixture" or (
         numerical and manifest["provenance"] == reference_provenance()
     )
-    if bar_signal := (kind == "signal" and manifest["validator"] == BAR_VALIDATOR):
+    if bar_signal:
         known_provenance = manifest["provenance"] == "reviewed_ohlcv_examples"
     if manifest["schema_version"] != "1" or not known_provenance:
         raise ValueError("unsupported component reference schema or fixture provenance")
@@ -147,7 +153,9 @@ def check_component_cases(
                         inputs = component_input(kind, case["input"])
                         actual = (instance.allocate(inputs) if kind == "allocation" else instance.evaluate(inputs)).to_dict()
                     result["actual"].append(actual)
-                    if actual != case["expected"]:
+                    matches = (bar_score_matches(actual, case["expected"], manifest["score_comparison"])
+                               if contract == BAR else actual == case["expected"])
+                    if not matches:
                         result["blockers"].append("complete typed output differs from the independent expected result")
                 finally:
                     close_runtime_instance(instance)

@@ -156,6 +156,7 @@ def update_component_lifecycle(
                 "calculation": definition["parameters"]["calculation"],
                 "window": inputs["history_sessions"],
                 "output_units": definition["output_contract"]["units"],
+                "score_comparison": definition["parameters"]["score_comparison"],
                 "horizon_sessions": inputs["horizon_sessions"],
             }
         if definition.get("operation") == "numerical_signal_v1":

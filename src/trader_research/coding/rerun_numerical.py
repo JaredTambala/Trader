@@ -60,7 +60,8 @@ def main() -> int:
                 else:
                     if "expected_error" in case:
                         raise ValueError("The signal emitted a score on short history")
-                    if actual != case["expected"]:
+                    compare = importlib.import_module("bar_scores").bar_score_matches
+                    if not compare(actual, case["expected"], review["score_comparison"]):
                         raise ValueError(f"Expected {case['expected']}, received {actual}")
             else:
                 try:
