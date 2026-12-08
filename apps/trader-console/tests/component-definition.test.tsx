@@ -7,7 +7,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import frozen from "../../../tests/trader_research/experiments/fixtures/component_reference_v1.json";
 import { NumericalSignalReview } from "../src/features/component-definition/numerical-signal-review";
-import { SignalScores } from "../src/features/component-definition/signal-workspace";
+import { SignalDefinition, SignalScores } from "../src/features/component-definition/signal-workspace";
 import { AllocationTargets } from "../src/features/component-definition/allocation-workspace";
 import { DefinitionEditor } from "../src/features/component-definition/definition-editor";
 import { percent, revisedMeaning } from "../src/features/component-definition/meaning";
@@ -31,6 +31,21 @@ function context(profile: Profile): DefinitionWorkspaceContext {
 }
 
 describe("Signal meaning and whole outcomes", () => {
+  it("shows the prospective horizon and short-history rule before the bar meaning is accepted", () => {
+    const ctx = context("momentum");
+    const view = (horizon: number) => <SignalDefinition context={{ ...ctx, editing: false, detail: {
+      ...ctx.detail!, definition: { operation: "bar_signal_v1", input_contract: { history_sessions: 31, horizon_sessions: horizon },
+        output_contract: { units: "dimensionless" }, parameters: { calculation: "Compare the two averages", score_comparison: "exact" } },
+    } }} />;
+    const page = render(view(1));
+    expect(screen.getByText("1 session ahead")).toBeVisible();
+    expect(screen.getByText("No score until the full window is available.")).toBeVisible();
+    expect(screen.getByText("Exact match")).toBeVisible();
+    page.rerender(view(5));
+    expect(screen.getByText("5 sessions ahead")).toBeVisible();
+    expect(screen.queryByText("1 session ahead")).toBeNull();
+  });
+
   it("pages growing retained score vectors and resets the page when filtering instruments", () => {
     const value = example("composite", "normal");
     const scores = Object.fromEntries(Array.from({ length: 25 }, (_, index) => [`Asset ${String(index).padStart(2, "0")}`, "0"]));

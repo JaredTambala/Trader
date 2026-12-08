@@ -98,7 +98,9 @@ function Workspace({ kind, title, renderDefinition }: Props) {
         intent: retained ? "check_retained" : "execute", text: retained
           ? "Verify the saved Engineering correction for this revision and run the independent checks without rewriting or adopting it."
           : detail.definition.operation === "bar_signal_v1"
-          ? "Implement the accepted core Trader Signal revision. Follow the reviewed OHLCV rule and window, then run the independent bar checks. Stop before adoption."
+          ? (repair
+            ? `Have Strategy Engineering correct failed check ${repair} on this accepted bar signal under the remaining grant. Repair the candidate and rerun its independent bar checks. Stop before adoption.`
+            : "Implement the accepted core Trader Signal revision. Follow the reviewed OHLCV rule and window, then run the independent bar checks. Stop before adoption.")
           : repair
           ? `Have Strategy Engineering correct failed check ${repair} for this exact numerical signal under its remaining grant. Read the failed cases. Use full precision for intermediate values, rounding raw and score only for output. Write a new candidate and rerun every independent case. Stop before adoption.`
           : "Have Strategy Engineering implement this exact accepted numerical signal in the local workspace and run its independent checks.",

@@ -67,12 +67,18 @@ export function SignalDefinition({ context }: { context: DefinitionWorkspaceCont
   if (!detail) return <section className={styles.definition}><h2>Start with a signal idea</h2><p className={styles.purpose}>Describe the relationship you want to investigate in the conversation. Its proposed meaning, constituent signals and examples will appear here.</p></section>;
   if (definition.operation === "bar_signal_v1") {
     const parameters = record(definition.parameters);
+    const input = record(definition.input_contract);
     const examples = Array.isArray(parameters.examples) ? parameters.examples.map(record) : [];
     return <section className={styles.definition}>
       <h2>{detail.item.name}</h2><p>{detail.item.purpose}</p>
       <h3>Calculation</h3><p>{String(parameters.calculation ?? "")}</p>
-      <p>Trader supplies {String(record(definition.input_contract).history_sessions)} completed OHLCV bars, latest first.
+      <p>Trader supplies {String(input.history_sessions)} completed OHLCV bars, latest first.
         The signal returns a SignalEvaluation in {String(record(definition.output_contract).units)} units.</p>
+      <dl className={styles.rules}>
+        <dt>Research horizon</dt><dd>{String(input.horizon_sessions)} {input.horizon_sessions === 1 ? "session" : "sessions"} ahead</dd>
+        <dt>Insufficient history</dt><dd>No score until the full window is available.</dd>
+        <dt>Score check</dt><dd>{parameters.score_comparison === "exact" ? "Exact match" : "Relative tolerance of one part in a trillion, with exact zero."}</dd>
+      </dl>
       <h3>Worked examples</h3>{examples.map(example => <details key={String(example.label)}>
         <summary>{String(example.label)} · expected score {String(example.expected)}</summary>
         <table><caption>Completed bars, oldest first</caption><thead><tr>{["Open", "High", "Low", "Close", "Volume"].map(field => <th key={field}>{field}</th>)}</tr></thead>
