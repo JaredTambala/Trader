@@ -577,8 +577,7 @@ in the immutable entry point. Loading refuses an inconsistent entry point before
 source. A historical EMA bearing the session label remains readable in Library.
 
 The managed proxy sends each case to a fresh worker. The worker checks the factory result
-and call signature, then checks the complete output from the named-observation or session
-call. The fixture records whether calls and invalid-input rejections succeeded, separately
+and call signature. For a bar rule, it verifies concrete inheritance from `Signal`, checks the approved window and calls `compute_signal_evaluations` with latest-first bars. It transports the resulting scalar and indicator observations back to the host. Named-input and session calculations retain their own callers. The fixture records whether calls and invalid-input rejections succeeded, separately
 from agreement with the expected values. Both count toward a passing report.
 
 Signal, composite and allocation authoring extends the same implementation registry, revision service and Linux

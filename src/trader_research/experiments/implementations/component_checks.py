@@ -12,8 +12,10 @@ from typing import Any
 from trader_research.foundation import json_payload_hash
 
 from trader_research.foundation.signal_interfaces import (
-    NUMERICAL_INPUT, NUMERICAL_OUTPUT, NUMERICAL_VALIDATOR, checked_signal_contract, reference_provenance,
+    NUMERICAL_INPUT, NUMERICAL_OUTPUT, NUMERICAL_VALIDATOR, reference_provenance,
 )
+from trader_research.foundation.signal_callers import BAR, BAR_VALIDATOR, checked_signal_contract
+from .isolation.bar_signal import decode_bars
 from .isolation.named_signal import named_inputs, named_output
 from .domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from .isolation.codec import component_input, component_output
@@ -45,9 +47,12 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
     known_provenance = manifest["provenance"] == "synthetic_engineering_fixture" or (
         numerical and manifest["provenance"] == reference_provenance()
     )
+    if bar_signal := (kind == "signal" and manifest["validator"] == BAR_VALIDATOR):
+        known_provenance = manifest["provenance"] == "reviewed_ohlcv_examples"
     if manifest["schema_version"] != "1" or not known_provenance:
         raise ValueError("unsupported component reference schema or fixture provenance")
-    if manifest["numeric_policy"] != ("rational_half_even_12" if numerical else "decimal34_half_even_12"):
+    expected_policy = "finite_scalar" if bar_signal else ("rational_half_even_12" if numerical else "decimal34_half_even_12")
+    if manifest["numeric_policy"] != expected_policy:
         raise ValueError("unsupported independent-case numeric policy")
     cases, rejections = manifest["cases"], manifest["rejections"]
     if (not isinstance(cases, list) or not 1 <= len(cases) <= 32
@@ -56,6 +61,8 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
     observation_names = cases[0].get("input", {}).get("observations") if numerical and isinstance(cases[0], Mapping) else {}
 
     def validate_input(payload):
+        if bar_signal:
+            return decode_bars(payload, len(cases[0]["input"]))
         return named_inputs(payload, observation_names) if numerical else component_input(kind, payload)
 
     names = []
@@ -68,7 +75,8 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
         if not isinstance(name, str) or not name.strip() or len(name) > 128:
             raise ValueError("component reference case requires a bounded name")
         names.append(name)
-        if case["input_contract"] != (NUMERICAL_INPUT if numerical else INPUT_CONTRACTS[kind]):
+        input_contract = "ohlcv_bars" if bar_signal else (NUMERICAL_INPUT if numerical else INPUT_CONTRACTS[kind])
+        if case["input_contract"] != input_contract:
             raise ValueError("reference input contract differs from the component kind")
         if rejection:
             if case["expected_error"] != "invalid_input":
@@ -80,9 +88,15 @@ def validate_component_cases(manifest: Mapping[str, Any], kind: str) -> None:
             else:
                 raise ValueError("reference rejection input is valid under the declared core contract")
         else:
-            if case["output_contract"] != (NUMERICAL_OUTPUT if numerical else OUTPUT_CONTRACTS[kind]):
+            output_contract = BAR if bar_signal else (NUMERICAL_OUTPUT if numerical else OUTPUT_CONTRACTS[kind])
+            if case["output_contract"] != output_contract:
                 raise ValueError("reference output contract differs from the component kind")
             validate_input(case["input"])
+            if bar_signal:
+                expected = case["expected"]
+                if set(expected) != {"value"} or type(expected["value"]) not in (int, float):
+                    raise ValueError("A bar reference requires a scalar expected value")
+                continue
             expected = named_output(case["expected"]) if numerical else component_output(kind, case["expected"]).to_dict()
             if expected != case["expected"]:
                 raise ValueError("independent expected output is not canonical")
@@ -124,7 +138,10 @@ def check_component_cases(
             for _ in range(2):
                 instance = instantiate_component(implementation, parameters=parameters, deadline=deadline)
                 try:
-                    if manifest["validator"] == NUMERICAL_VALIDATOR:
+                    if contract == BAR:
+                        bars = decode_bars(case["input"], parameters["window"])
+                        actual = {"value": instance.evaluate(bars).value}
+                    elif manifest["validator"] == NUMERICAL_VALIDATOR:
                         actual = instance.evaluate(case["input"])
                     else:
                         inputs = component_input(kind, case["input"])
@@ -149,6 +166,8 @@ def check_component_cases(
                 result["actual"].append(actual)
                 result["blockers"].append("managed boundary accepted a required invalid input")
             except ManagedExecutionError as exc:
+                if contract == BAR and worker is None:
+                    result["blockers"].append("Bar signal failed to initialize before the invalid-input case")
                 result["failure_receipts"].append(exc.failure.to_dict())
                 if exc.failure.code != "user_exception" or not exc.failure.message.startswith("ValueError:"):
                     result["blockers"].append("required input rejection failed for an unrelated worker cause")

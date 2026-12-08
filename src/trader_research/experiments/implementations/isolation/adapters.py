@@ -8,6 +8,8 @@ from trader.risk.history.serialization import requirement_from_payload
 from trader.broker.internal_execution import normalize_order_created_at
 from trader.strategies import StrategyContext, StrategyOutput, Strategy, StrategyHost
 from trader.predictions import ScoreSnapshot, SessionCloseInput
+from trader.signals import Bar, Signal, SignalEvaluation
+from .bar_signal import decode_evaluation, encode_bars
 from trader.portfolio import AllocationInput, AllocationResult
 from .codec import component_input, component_output, risk_payload
 from .process import ManagedProcess
@@ -40,6 +42,41 @@ class _ManagedComponent:
     def close(self) -> None:
         """End this isolated component instance and release its source snapshot."""
         self._worker.close()
+
+
+class ManagedBarSignal(Signal):
+    """Core Signal proxy whose generated implementation lives only in the isolated worker."""
+
+    def __init__(self, worker: ManagedProcess, kind: str, implementation_id: str) -> None:
+        descriptor = worker.descriptor
+        if descriptor.get("implementation_version_id") != implementation_id or descriptor.get("implementation_kind") != kind:
+            worker.close()
+            raise ValueError("Bar signal descriptor differs from the admitted version")
+        self._worker = worker
+        self._name = descriptor["name"]
+        self._window = descriptor["window"]
+
+    @property
+    def name(self) -> str:
+        """Return the actual generated class's signal name."""
+        return self._name
+
+    @property
+    def window(self) -> int:
+        """Return the verified bar window."""
+        return self._window
+
+    def evaluate(self, bars: Sequence[Bar]) -> SignalEvaluation:
+        """Send the caller's bar sequence and recover its typed evaluation."""
+        return decode_evaluation(self._worker.request({"operation": "component", "input": encode_bars(bars)}))
+
+    def close(self) -> None:
+        """Release the local worker and its source snapshot."""
+        self._worker.close()
+
+    def cancel(self) -> None:
+        """Interrupt an outstanding evaluation."""
+        self._worker.cancel()
 
 
 class ManagedNumericalSignal(_ManagedComponent):

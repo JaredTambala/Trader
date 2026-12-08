@@ -368,7 +368,8 @@ The same `submit_python_revision` service, also exported by `trader_research.exp
 `signal_interface` in the checked brief. It includes the installed protocol source, its digest and an
 executable factory example. The approved operation and both input and output kinds select the caller.
 
-- For Daily EMA distance, `NamedObservationSignal.evaluate` receives named values after the worker checks
+- For a new `bar_signal_v1`, the input is a latest-first sequence of completed `Bar` objects. The factory receives the approved `window` and returns a concrete `trader.signals.Signal`. Its `evaluate` method returns `SignalEvaluation`. For example, a two-bar close-change rule returns +2 when the newest close is 12 and the preceding close is 10. The scoped brief supplies the installed core types and `trader_standard.bar_signals.compute_signal_evaluations`. The checker exercises the factory on reviewed OHLCV fixtures through that caller.
+- In the saved Daily EMA distance calculation, `NamedObservationSignal.evaluate` receives named values after the worker checks
   their availability at the cutoff. It returns a raw value, score and status. The caller supplies the prior
   EMA. Seeding that history and carrying it forward into a strategy requires a separate adapter.
 - For sector momentum and reversal, `SessionSignal.evaluate(SessionCloseInput)` returns a complete

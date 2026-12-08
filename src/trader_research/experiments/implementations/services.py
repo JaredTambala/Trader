@@ -181,7 +181,8 @@ def validate_implementation(
             definition, manifest, _ = validate_component_attempt(
                 resolved, artifact_store, authority=component_authority, attempt=component_attempt)
             component_actor = component_authority.actor
-            parameters = definition.to_dict()["parameters"]
+            parameters = ({"window": definition.input_contract["history_sessions"]} if definition.operation == "bar_signal_v1"
+                          else definition.to_dict()["parameters"])
             validate_component_cases(manifest, expected_kind)
             blockers = []
         else:

@@ -236,13 +236,14 @@ def instantiate_component(implementation: ImplementationVersion, *, parameters: 
         deadline: Optional host monotonic deadline covering the entire authorized attempt.
 
     Returns:
-        A numerical, session, composite or allocation proxy. The caller must
+        A bar signal, numerical, session, composite or allocation proxy. The caller must
         close it in finally and owns authorization plus exact admission resolution.
 
     Raises:
         ValueError: The kind/profile or static source policy is unsupported.
     """
-    from .isolation.adapters import ManagedAllocationPolicy, ManagedCompositeSignal, ManagedNumericalSignal, ManagedSessionSignal
+    from .isolation.adapters import ManagedAllocationPolicy, ManagedBarSignal, ManagedCompositeSignal, ManagedNumericalSignal, ManagedSessionSignal
+    from trader_research.foundation.signal_callers import BAR
     from trader_research.foundation.signal_interfaces import NUMERICAL
     from .isolation.process import ManagedProcess
 
@@ -255,8 +256,7 @@ def instantiate_component(implementation: ImplementationVersion, *, parameters: 
     if blockers:
         raise ValueError("Managed component source blocked: " + "; ".join(blockers))
     worker = ManagedProcess(implementation.to_dict(), {"parameters": dict(parameters)}, deadline=deadline)
-    signal = (ManagedNumericalSignal if implementation.entrypoint["runtime_contract"] == NUMERICAL
-              else ManagedSessionSignal)
+    signal = {NUMERICAL: ManagedNumericalSignal, BAR: ManagedBarSignal}.get(implementation.entrypoint["runtime_contract"], ManagedSessionSignal)
     proxy = {"signal": signal, "composite": ManagedCompositeSignal,
              "allocation": ManagedAllocationPolicy}[implementation.implementation_kind]
     return proxy(worker, implementation.implementation_kind, implementation.implementation_version_id)
@@ -538,13 +538,13 @@ def _load_objective_module(module_name: str, source_code: str, *, filename: str)
 
 def close_runtime_instance(instance: object) -> None:
     """Release known managed resources without calling arbitrary user cleanup code."""
-    from .isolation.adapters import ManagedRiskManager, _ManagedComponent
-    if isinstance(instance, (StrategyHost, ManagedRiskManager, _ManagedComponent)):
+    from .isolation.adapters import ManagedBarSignal, ManagedRiskManager, _ManagedComponent
+    if isinstance(instance, (StrategyHost, ManagedRiskManager, ManagedBarSignal, _ManagedComponent)):
         instance.close()
 
 
 def cancel_runtime_instance(instance: object) -> None:
     """Interrupt a known managed worker; never invoke trusted user hooks."""
-    from .isolation.adapters import ManagedRiskManager, _ManagedComponent
-    if isinstance(instance, (StrategyHost, ManagedRiskManager, _ManagedComponent)):
+    from .isolation.adapters import ManagedBarSignal, ManagedRiskManager, _ManagedComponent
+    if isinstance(instance, (StrategyHost, ManagedRiskManager, ManagedBarSignal, _ManagedComponent)):
         instance.cancel()

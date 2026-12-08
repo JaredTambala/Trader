@@ -10,6 +10,9 @@ from trader.risk.history.serialization import requirement_payload
 from trader.strategies import StrategyOutput, Strategy
 from trader.predictions import CompositeSignal, ScoreSnapshot, SessionSignal
 from trader.signals import Signal
+from trader_standard.bar_signals import compute_signal_evaluations
+from trader_research.foundation.signal_callers import BAR
+from .bar_signal import decode_bars, encode_evaluation, require_signal
 from trader.portfolio import AllocationPolicy, AllocationResult
 from ..bundles import PythonSourceBundle
 from ..domain import ImplementationVersion, PURE_COMPONENT_KINDS
@@ -43,6 +46,10 @@ def _initialize(request):
     instance = _call_supported(factory, kwargs)
     if implementation.implementation_kind in PURE_COMPONENT_KINDS:
         contract = implementation.entrypoint["runtime_contract"]
+        if contract == BAR:
+            instance = require_signal(instance, parameters["window"])
+            return instance, {"implementation_version_id": implementation.implementation_version_id,
+                              "implementation_kind": "signal", "name": instance.name, "window": instance.window}
         signal = NamedObservationSignal if contract == NUMERICAL else SessionSignal
         interface = {"signal": signal, "composite": CompositeSignal, "allocation": AllocationPolicy}[
             implementation.implementation_kind]
@@ -88,6 +95,12 @@ def main() -> None:
                         named_observations = dict(request["arguments"]["parameters"]["observations"])
                 elif instance is None:
                     raise ValueError("Worker must be initialized before evaluation")
+                elif request["operation"] == "component" and component_kind == "signal" and isinstance(instance, Signal):
+                    bars = decode_bars(request["input"], instance.window)
+                    evaluations = compute_signal_evaluations(signals=[instance], bars=bars)
+                    if instance.name not in evaluations:
+                        raise ValueError("Core bar caller received no valid SignalEvaluation")
+                    value = encode_evaluation(evaluations[instance.name])
                 elif request["operation"] == "component" and component_kind == "signal" and named_observations is not None:
                     observations = named_inputs(request["input"], named_observations)
                     value = named_output(instance.evaluate(observations))
