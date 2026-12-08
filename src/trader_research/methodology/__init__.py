@@ -5,6 +5,7 @@ diagnostics and multiple-testing controls, and packages admitted evidence. It
 does not author code, execute trading experiments, or place code on a live path.
 """
 
+from .bar_signal import BAR_VALIDATOR as BAR_CASE_VALIDATOR, BarRule, compact_brief as compact_bar_brief, validator_digest as bar_validator_digest
 from .contracts import MethodContract, MethodRegistryEntry, MethodValidationReport, ParameterSpec
 from .components import MATERIAL_FIELDS, ComponentDefinition, component_formal_blockers
 from .component_schema import component_definition_schema
@@ -44,6 +45,10 @@ from .services import (
 
 
 __all__ = [
+    "BAR_CASE_VALIDATOR",
+    "BarRule",
+    "bar_validator_digest",
+    "compact_bar_brief",
     "MATERIAL_FIELDS",
     "NAMED_CASE_VALIDATOR",
     "NUMERICAL_SIGNAL_OPERATION",

@@ -339,10 +339,10 @@ class BoundAuthoringExecution:
             output_kind="target_weights" if kind == "allocation" else "signed_score_snapshot",
             validator_sha256=invocation.validator_sha256)
         if kind == "signal" and task.signal_interface in {None, "ohlcv_bars"}:
-            from trader_research.methodology.bar_signal import validator_digest
+            from trader_research.methodology import bar_validator_digest
 
             interface = MethodsInterface(input_kind="ohlcv_bars", output_kind="signal_evaluation",
-                numerical_profile="finite_scalar", validator_sha256=validator_digest())
+                numerical_profile="finite_scalar", validator_sha256=bar_validator_digest())
         if task.signal_interface == "named_observations":
             from trader_research.methodology import case_validator_digests, review_validator_digest
 

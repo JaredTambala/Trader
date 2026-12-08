@@ -12,10 +12,9 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, JsonValue, model_validator
 
-from trader_research.methodology.bar_signal import BarRule
 from trader_research.foundation import BookLink, json_payload_hash
 from trader_research.methodology import (
-    MATERIAL_FIELDS, NAMED_CASE_VALIDATOR, NUMERICAL_SIGNAL_OPERATION, NumericalReview, ReviewValue,
+    MATERIAL_FIELDS, NAMED_CASE_VALIDATOR, NUMERICAL_SIGNAL_OPERATION, BarRule, NumericalReview, ReviewValue,
 )
 
 from .domain import (
