@@ -6,12 +6,34 @@ Guarantees: New arithmetic qualifies through the nominal core type and its actua
 Non-goals: Provider service availability, predictive performance or broker execution.
 """
 
+import subprocess
 import sys
 
 import pytest
 
 from trader_research.experiments import submit_python_revision
 from tests.trader_research.experiments.support.component_authoring import _arguments, bar_context
+
+def test_researcher_can_rerun_the_exact_bar_revision_in_the_editor(tmp_path):
+    """The published editor runner reopens the frozen fixtures and executes the same core caller."""
+    from hashlib import sha256
+
+    from trader_research.coding.investigation_review import editor_revision
+
+    ctx = bar_context()
+    brief = ctx["executor"].evidence.get_brief(ctx["definition"], ctx["formal"])
+    root = editor_revision(tmp_path, brief)
+    candidate = root / "coding_workspace_test" / "candidate" / "implementation.py"
+    candidate.parent.mkdir(parents=True)
+    source = ctx["brief"].data["signal_interface"]["example"]
+    for data, expected in ((source, 0), (source.replace("CloseChange(Signal)", "CloseChange"), 1)):
+        candidate.write_text(data)
+        result = subprocess.run([sys.executable, str(root / "rerun.py")], cwd=root,
+                                text=True, capture_output=True, timeout=30, check=False)
+        assert result.returncode == expected, result.stdout + result.stderr
+        assert sha256(candidate.read_bytes()).hexdigest() in result.stdout
+        assert ("3 passed, 0 failed" if expected == 0 else "2 failed") in result.stdout
+
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Requires managed Linux workers")
 
