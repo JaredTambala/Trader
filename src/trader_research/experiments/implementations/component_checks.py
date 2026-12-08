@@ -15,7 +15,7 @@ from trader_research.foundation.signal_interfaces import (
     NUMERICAL_INPUT, NUMERICAL_OUTPUT, NUMERICAL_VALIDATOR, reference_provenance,
 )
 from trader_research.foundation.signal_callers import BAR, BAR_VALIDATOR, checked_signal_contract
-from .isolation.bar_signal import decode_bars
+from .isolation.bar_signal import SHORT_HISTORY, decode_bars
 from .isolation.named_signal import named_inputs, named_output
 from .domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from .isolation.codec import component_input, component_output
@@ -166,8 +166,8 @@ def check_component_cases(
                 result["actual"].append(actual)
                 result["blockers"].append("managed boundary accepted a required invalid input")
             except ManagedExecutionError as exc:
-                if contract == BAR and worker is None:
-                    result["blockers"].append("Bar signal failed to initialize before the invalid-input case")
+                if contract == BAR and (worker is None or exc.failure.message != f"ValueError: {SHORT_HISTORY}"):
+                    result["blockers"].append("The core caller did not reject the submitted signal on short history")
                 result["failure_receipts"].append(exc.failure.to_dict())
                 if exc.failure.code != "user_exception" or not exc.failure.message.startswith("ValueError:"):
                     result["blockers"].append("required input rejection failed for an unrelated worker cause")

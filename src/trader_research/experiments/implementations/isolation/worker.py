@@ -10,9 +10,8 @@ from trader.risk.history.serialization import requirement_payload
 from trader.strategies import StrategyOutput, Strategy
 from trader.predictions import CompositeSignal, ScoreSnapshot, SessionSignal
 from trader.signals import Signal
-from trader_standard.bar_signals import compute_signal_evaluations
 from trader_research.foundation.signal_callers import BAR
-from .bar_signal import decode_bars, encode_evaluation, require_signal
+from .bar_signal import call_bar_signal, decode_bars, require_signal
 from trader.portfolio import AllocationPolicy, AllocationResult
 from ..bundles import PythonSourceBundle
 from ..domain import ImplementationVersion, PURE_COMPONENT_KINDS
@@ -96,11 +95,7 @@ def main() -> None:
                 elif instance is None:
                     raise ValueError("Worker must be initialized before evaluation")
                 elif request["operation"] == "component" and component_kind == "signal" and isinstance(instance, Signal):
-                    bars = decode_bars(request["input"], instance.window)
-                    evaluations = compute_signal_evaluations(signals=[instance], bars=bars)
-                    if instance.name not in evaluations:
-                        raise ValueError("Core bar caller received no valid SignalEvaluation")
-                    value = encode_evaluation(evaluations[instance.name])
+                    value = call_bar_signal(instance, decode_bars(request["input"]))
                 elif request["operation"] == "component" and component_kind == "signal" and named_observations is not None:
                     observations = named_inputs(request["input"], named_observations)
                     value = named_output(instance.evaluate(observations))

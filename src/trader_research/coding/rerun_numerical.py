@@ -49,26 +49,31 @@ def main() -> int:
     failures = 0
     for case in review["cases"] + review["rejections"]:
         try:
-            try:
-                values = (adapter.decode_bars(case["input"], review["parameters"]["window"]) if bar else
-                          adapter.named_inputs(case["input"], review["parameters"]["observations"]))
-            except ValueError:
-                if case.get("expected_error") != "invalid_input":
-                    raise
-            else:
-                if "expected_error" in case:
-                    raise ValueError("Expected input rejection")
-                instance = factory(parameters=review["parameters"])
-                if bar:
-                    from trader_standard.bar_signals import compute_signal_evaluations
-
-                    instance = adapter.require_signal(instance, review["parameters"]["window"])
-                    result = compute_signal_evaluations(signals=[instance], bars=values)
-                    actual = {"value": adapter.encode_evaluation(result[instance.name])["value"]}
+            if bar:
+                instance = adapter.require_signal(factory(parameters=review["parameters"]), review["parameters"]["window"])
+                bars = adapter.decode_bars(case["input"])
+                try:
+                    actual = {"value": adapter.call_bar_signal(instance, bars)["value"]}
+                except ValueError as exc:
+                    if case.get("expected_error") != "invalid_input" or str(exc) != adapter.SHORT_HISTORY:
+                        raise
                 else:
-                    actual = adapter.named_output(instance.evaluate(values))
-                if actual != case["expected"]:
-                    raise ValueError(f"Expected {case['expected']}, received {actual}")
+                    if "expected_error" in case:
+                        raise ValueError("The signal emitted a score on short history")
+                    if actual != case["expected"]:
+                        raise ValueError(f"Expected {case['expected']}, received {actual}")
+            else:
+                try:
+                    values = adapter.named_inputs(case["input"], review["parameters"]["observations"])
+                except ValueError:
+                    if case.get("expected_error") != "invalid_input":
+                        raise
+                else:
+                    if "expected_error" in case:
+                        raise ValueError("Expected input rejection")
+                    actual = adapter.named_output(factory(parameters=review["parameters"]).evaluate(values))
+                    if actual != case["expected"]:
+                        raise ValueError(f"Expected {case['expected']}, received {actual}")
             print("PASS", case["name"])
         except Exception as error:
             failures += 1

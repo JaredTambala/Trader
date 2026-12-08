@@ -7,6 +7,10 @@ from math import isfinite
 
 from trader.indicators import IndicatorObservation
 from trader.signals import Bar, BarTiming, Signal, SignalEvaluation
+from trader_standard.bar_signals import compute_signal_evaluations
+
+
+SHORT_HISTORY = "Core caller returned no signal for insufficient history"
 
 
 def require_signal(instance: object, window: int) -> Signal:
@@ -32,8 +36,8 @@ def encode_bars(bars: Sequence[Bar]) -> list[dict]:
     return serialized
 
 
-def decode_bars(sample: object, window: int) -> tuple[Bar, ...]:
-    """Reconstruct completed, latest-first OHLCV fixtures and reject insufficient input."""
+def decode_bars(sample: object, window: int = 0) -> tuple[Bar, ...]:
+    """Reconstruct latest-first OHLCV rows, optionally enforcing the fixture length."""
     if not isinstance(sample, list) or not window <= len(sample) <= 4096:
         raise ValueError("Supply at least the accepted number of completed bars")
     bars: list[Bar] = []
@@ -56,6 +60,16 @@ def decode_bars(sample: object, window: int) -> tuple[Bar, ...]:
             raise ValueError("OHLCV bars must be finite and ordered latest first")
         bars.append(bar)
     return tuple(bars)
+
+
+def call_bar_signal(instance: Signal, bars: Sequence[Bar]) -> dict:
+    """Exercise the actual caller, retaining its decision on a short input window."""
+    evaluations = compute_signal_evaluations(signals=[instance], bars=bars)
+    if instance.name not in evaluations:
+        if len(bars) < instance.window:
+            raise ValueError(SHORT_HISTORY)
+        raise ValueError("Core bar caller received no valid SignalEvaluation")
+    return encode_evaluation(evaluations[instance.name])
 
 
 def encode_evaluation(evaluation: SignalEvaluation) -> dict:
