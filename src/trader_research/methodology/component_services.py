@@ -24,6 +24,7 @@ from trader_research.governance.artifacts import (
 from trader_research.knowledge import ComponentEvidenceService, KnowledgeStoreError
 
 from .component_reference import REFERENCE_VALIDATOR, build_component_reference_cases, component_validator_digest
+from . import bar_signal
 from . import numerical_review as numerical
 from . import numerical_conformance as conformance
 from . import numerical_reference as reference_oracle
@@ -64,6 +65,8 @@ class ComponentServices:
             definition = ComponentDefinition.from_request(
                 payload, requested_by=self.requested_by, scope_id=self.scope_id
             )
+            if definition.operation == bar_signal.OPERATION:
+                bar_signal.BarRule.model_validate(definition.to_dict()["parameters"])
             if definition.operation == numerical.OPERATION:
                 numerical.numerical_review(definition)
             self._lineage(definition)
@@ -100,12 +103,18 @@ class ComponentServices:
             validator, digest = ((numerical.VALIDATOR, numerical.review_validator_digest()) if review is not None
                                  else (REFERENCE_VALIDATOR, component_validator_digest()))
             suite = conformance.matching_suite(definition, review) if review is not None else None
-            blockers = numerical.numerical_blockers(definition, review) if review is not None else list(component_formal_blockers(definition))
+            if definition.operation == bar_signal.OPERATION:
+                validator, digest = bar_signal.BAR_VALIDATOR, bar_signal.validator_digest()
+                blockers = []  # Validated with the bar examples below.
+            else:
+                blockers = numerical.numerical_blockers(definition, review) if review is not None else list(component_formal_blockers(definition))
             blockers.extend(self._semantic_dependencies(definition, descendants))
             case_ref = None
             if not blockers:
                 try:
-                    if suite is not None:
+                    if definition.operation == bar_signal.OPERATION:
+                        cases = bar_signal.reference_cases(definition)
+                    elif suite is not None:
                         cases = conformance.independent_cases(definition, suite)
                     elif review is not None:
                         cases = reference_oracle.build_cases(definition, review)
@@ -160,6 +169,8 @@ class ComponentServices:
                 raise ValueError("formal report belongs to a different exact definition")
             expected = ((numerical.VALIDATOR, numerical.review_validator_digest()) if definition.operation == numerical.OPERATION
                         else (REFERENCE_VALIDATOR, component_validator_digest()))
+            if definition.operation == bar_signal.OPERATION:
+                expected = bar_signal.BAR_VALIDATOR, bar_signal.validator_digest()
             if definition.operation == numerical.OPERATION and report.get("validator") == conformance.VALIDATOR:
                 suite = conformance.matching_suite(definition, numerical.numerical_review(definition))
                 digest = conformance.validator_digest(suite) if suite is not None else reference_oracle.validator_digest()

@@ -91,7 +91,7 @@ def _case_outcomes(manifest: Mapping[str, Any]) -> dict[str, Any]:
     """Preserve every pinned case's disposition without its full input history."""
     return {
         "case_outcomes": [
-            {"name": case["name"], "status": case["expected"]["status"],
+            {"name": case["name"], "status": case["expected"].get("status", "available"),
              "reasons": case["expected"].get("reasons", []),
              "expected_digest": json_payload_hash(case["expected"])}
             for case in manifest["cases"]

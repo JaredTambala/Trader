@@ -1,17 +1,34 @@
-"""Installed interfaces for the two signal operations admitted by Research."""
+"""Installed caller interfaces for signal authoring and retained research records."""
 
 from collections.abc import Mapping
 from hashlib import sha256
 from inspect import getsource
 
 from trader.predictions import SessionSignal
+from trader.signals import Bar, Signal, SignalEvaluation
+from trader_standard.bar_signals import compute_signal_evaluations
+from trader_research.foundation.signal_callers import BAR, checked_signal_contract, signal_contract as signal_contract
 from trader_research.foundation.signal_interfaces import (
     NUMERICAL as NUMERICAL,
     SESSION,
     NamedObservationSignal as NamedObservationSignal,
-    checked_signal_contract,
-    signal_contract as signal_contract,
 )
+
+
+_BAR_EXAMPLE = '''from trader.signals import Signal, SignalEvaluation
+
+class CloseChange(Signal):
+    name = "close_change"
+    window = 2
+
+    def evaluate(self, bars):
+        if len(bars) < self.window:
+            raise ValueError("Two completed bars are required")
+        return SignalEvaluation(bars[0].close - bars[1].close)
+
+def build_component(parameters):
+    return CloseChange()
+'''
 
 
 _SESSION_EXAMPLE = '''from trader.predictions import ScoreSnapshot, SessionCloseInput
@@ -50,6 +67,14 @@ def engineering_interface(definition: Mapping, validator: str) -> dict[str, str]
     contract = checked_signal_contract(validator)
     if signal_contract(definition) != contract:
         raise ValueError("Signal meaning and independent checks require different callers")
+    if contract == BAR:
+        source = "\n\n".join(getsource(item) for item in (Bar, Signal, SignalEvaluation, compute_signal_evaluations))
+        return {"contract": BAR, "source": source, "source_sha256": sha256(source.encode()).hexdigest(),
+                "source_modules": "trader.signals.bar, trader.signals.signal, trader_standard.bar_signals",
+                "inheritance": "The factory must return a concrete subclass of trader.signals.Signal.",
+                "example": _BAR_EXAMPLE, "caller": "trader_standard.bar_signals.compute_signal_evaluations",
+                "input": "Sequence[Bar], latest first; compute all inputs from the reviewed completed window.",
+                "output": "Return SignalEvaluation(value, observations). The name is stable and window is the approved positive bar count."}
     interface = SessionSignal if contract == SESSION else NamedObservationSignal
     source = getsource(interface)
     return {"contract": contract, "source": source, "source_sha256": sha256(source.encode()).hexdigest(),

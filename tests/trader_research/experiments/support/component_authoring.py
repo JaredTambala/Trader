@@ -93,6 +93,35 @@ def _setup(profile="composite", *, authorize=True, artifacts=None, decisions=Non
             "authorization": authorization, "brief": brief, "profile": profile}
 
 
+def bar_payload():
+    """Describe a two-close change with distinct reviewed bar histories."""
+    examples = []
+    for label, previous, current, expected in (("up", "10", "12", "2"), ("down", "12", "9", "-3")):
+        rows = [[value, value, value, value, "100"] for value in (previous, current)]
+        examples.append({"label": label, "bars": rows, "expected": expected})
+    return definition_payload(name="Close change", operation="bar_signal_v1",
+        input_contract={"kind": "ohlcv_bars", "clock": "completed_session_close", "history_sessions": 2, "horizon_sessions": 1},
+        output_contract={"kind": "signal_evaluation", "units": "price"},
+        numeric_policy="finite_scalar", missing_policy="insufficient_bars",
+        parameters={"calculation": "Latest close minus the preceding close.", "examples": examples})
+
+
+def bar_context(ctx=None, *, with_grant=True):
+    """Freeze two Methods examples for an original OHLCV close-change calculation."""
+    if ctx is None:
+        ctx = _setup(profile="momentum", authorize=False)
+    result = ctx["methods"].define(bar_payload())
+    assert result.ok, result.errors
+    ref = ArtifactReference(**result.artifacts["definition"])
+    check = ctx["methods"].validate(ref)
+    assert check.ok, check.errors
+    formal = ArtifactReference(**check.artifacts["formal_report"])
+    ctx.update(definition=ref, formal=formal, working_id=ctx["human"].create(ref).working_id,
+               brief=ctx["methods"].get_brief(ref, formal), profile="Close change")
+    ctx["authorization"] = authorize(ctx, attempts=2, timeout=300) if with_grant else None
+    return ctx
+
+
 def qualified_context():
     """Build a disposable mathematical revision and explicit fixture grant."""
     ctx = _setup(profile="momentum", authorize=False)
