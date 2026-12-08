@@ -43,7 +43,8 @@ from tests.trader_agents.specialists.test_managed_component_engineering import (
     _steps,
 )
 from tests.trader_agents.support.native_model import ScriptedChatModel, native_final, native_tool_call
-from tests.trader_research.governance.support.component_decisions import authorize
+from tests.trader_research.experiments.support.component_authoring import bar_context
+from tests.trader_research.governance.support.component_decisions import authorize, context
 
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="actual managed worker requires Linux")
@@ -95,7 +96,8 @@ class _ConversationScript:
             if self.author is None:
                 self.author = _steps(self.observed,
                     ComponentEngineeringRequest.model_validate(public["build_contract"]),
-                    SpecialistDelegation.model_validate(public["delegation"]))
+                    SpecialistDelegation.model_validate(public["delegation"]),
+                    source=public["lifecycle"]["signal_interface"]["example"])
             assert not self.recovery, "a retained independent admission needs no Engineering inference"
             step = self.author.pop(0)
             choice = step(request) if callable(step) else step
@@ -174,7 +176,8 @@ def _coding_transport(worker, canonical, coding, observed):
     ids=["recover", "stop_after_check", "four_authority_reads", "overlong-engineering-question"])
 def test_conversation_recovers_actual_checked_source_without_second_execution(tmp_path, stop_after_completion, read_authority, restated_question):
     """Recovery joins checked evidence, or an owner stop closes it without more agent calls."""
-    canonical, service, worker, _, _, _ = setup([], duration_seconds=1_100)
+    canonical = bar_context(context(), with_grant=False)
+    canonical, service, worker, _, _, _ = setup([], canonical=canonical, duration_seconds=1_100)
     if read_authority:
         worker.policy = replace(worker.policy, budget=AgentBudget(**{
             **worker.policy.budget.to_dict(), "max_tokens": 300_000}))

@@ -436,7 +436,9 @@ Engineering can resume a failed check in a new delegation under the original gra
 
 If the model fails after the repair write, `check_retained` joins the closed delegation to its verified checkpoint. The checker requires a settled construction step, one source digest and a failed predecessor on the same grant. It dispatches through submission-only MCP and reconciles the new receipt after interruption. The returned report must match the saved source digest.
 
-For a numerical proposal, the Coordinator selects the named-observation interface. Methods supplies the formula variants and example inputs. The host adds the admitted contract and provenance before the existing MCP definition call. This keeps model-authored mathematics inspectable alongside the exact definition returned to the conversation.
+For a deployable signal proposal, the Coordinator selects the current core bar interface. Methods defines the rule and expected results over completed OHLCV histories. Engineering receives the actual installed core types and caller source alongside the approved calculation and window. A successor with changed inputs requires its own review and grant.
+
+For research on a calculation with supplied numerical inputs, the Coordinator can select the named-observation interface. Methods supplies the formula variants and example inputs. The host adds the admitted contract and provenance before the existing MCP definition call. This keeps model-authored mathematics inspectable alongside the exact definition returned to the conversation.
 
 The Methods specialist uses LangChain's `create_agent` for its model/tool loop. The model receives actual MCP tools
 through `langchain-mcp-adapters` and finishes with `MethodsFinal`: either a public question or an evidence-backed

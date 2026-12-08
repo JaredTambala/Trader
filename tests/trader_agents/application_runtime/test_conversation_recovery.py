@@ -250,9 +250,11 @@ def test_explanation_publication_loss_recovers_the_retained_answer(monkeypatch):
 
 def test_unknown_source_outcome_keeps_fence_without_automatic_research(monkeypatch):
     """An uncertain source boundary with no proven terminal reservation performs no recovery work."""
-    from tests.trader_research.governance.support.component_decisions import authorize
+    from tests.trader_research.experiments.support.component_authoring import bar_context
+    from tests.trader_research.governance.support.component_decisions import authorize, context
     canonical, service, worker, script, _, calls = setup([
-        lambda public: delegate(public, role="strategy_engineering", kind=None, mutation=True)])
+        lambda public: delegate(public, role="strategy_engineering", kind=None, mutation=True)],
+        canonical=bar_context(context(), with_grant=False))
     authorize(canonical)
     state = start(service, selected=canonical["definition"])
     async def uncertain(self, **kwargs):

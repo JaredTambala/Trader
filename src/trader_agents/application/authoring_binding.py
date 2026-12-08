@@ -312,6 +312,12 @@ class BoundAuthoringExecution:
             if invocation.working_id is None or invocation.authorization_receipt_id is None:
                 raise PolicyViolation("authoring_grant_required", "Engineering requires an exact work grant.")
             authority = self.decisions.get_authoring_authority(invocation.working_id, invocation.authorization_receipt_id)
+            if authority.pins is None:
+                raise PolicyViolation("authoring_grant_required", "The coding grant must identify the accepted meaning.")
+            selected = self.decisions.evidence.get_definition(authority.pins.definition_ref)
+            if selected.kind == "signal" and selected.to_dict()["operation"] != "bar_signal_v1":
+                raise PolicyViolation("ohlcv_signal_revision_required",
+                                      "Request a Methods revision over completed OHLCV bars before building a Trader Signal.")
             build = _engineering_request(invocation, delegation, authority)
 
             async def check_build(request_value: BuildContract) -> None:

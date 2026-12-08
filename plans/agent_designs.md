@@ -43,6 +43,8 @@ and preserves prior results when an assumption changes. Use this map for design 
 
 ## How shared decisions apply to component authoring
 
+For a deployable signal, Methods specifies the calculation on completed bars. The researcher accepts the exact meaning and authorizes bounded work. Engineering receives the installed core declarations and caller source, implements a concrete `Signal` and returns evidence from the actual caller. Existing indicators are optional building blocks.
+
 A researcher may propose meaning and Python together. Engineering receives the pinned Python as a starting
 candidate only under a fresh grant for the successor. Local previews and checks do not grant authority.
 

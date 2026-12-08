@@ -536,16 +536,17 @@ def test_component_engineering_rejects_strategy_session_before_model_or_tool_use
     assert not model.requests and not client.calls
 
 
-@pytest.mark.parametrize("operation", ["sector", "numerical"])
+@pytest.mark.parametrize("operation", ["sector", "numerical", "bars"])
 def test_signal_interface_reaches_engineering_before_any_candidate_write(operation):
     """The first model turn receives the actual installed interface and a matching factory."""
     from inspect import getsource
 
     from trader.predictions import SessionSignal
     from trader_research.methodology.signal_interfaces import NamedObservationSignal
-    from tests.trader_research.experiments.support.component_authoring import _setup, qualified_context
+    from trader.signals import Bar, Signal, SignalEvaluation
+    from tests.trader_research.experiments.support.component_authoring import _setup, bar_context, qualified_context
 
-    canonical = _setup("momentum") if operation == "sector" else qualified_context()
+    canonical = {"sector": lambda: _setup("momentum"), "numerical": qualified_context, "bars": bar_context}[operation]()
     _, catalogue, session, delegation, request = context(canonical)
     client = ComponentClient(canonical, catalogue, request)
     model = script([conclusion(client, status="blocked")])
@@ -553,7 +554,18 @@ def test_signal_interface_reaches_engineering_before_any_candidate_write(operati
                                 session, delegation, request))
     packet = json.loads(next(message.content for message in model.requests[0].messages if message.type == "human"))
     interface = packet["lifecycle"]["signal_interface"]
-    assert interface["source"] == getsource(SessionSignal if operation == "sector" else NamedObservationSignal)
+    if operation == "bars":
+        from trader_standard.bar_signals import compute_signal_evaluations
+
+        assert packet["lifecycle"]["bar_assignment"] == {
+            "calculation": "Latest close minus the preceding close.", "window": 2, "horizon_sessions": 1, "output_units": "price",
+        }
+        for cls in (Bar, Signal, SignalEvaluation, compute_signal_evaluations):
+            assert getsource(cls) in interface["source"]
+        assert interface["caller"] == "trader_standard.bar_signals.compute_signal_evaluations"
+        assert "class CloseChange(Signal)" in interface["example"]
+    else:
+        assert interface["source"] == getsource(SessionSignal if operation == "sector" else NamedObservationSignal)
     assert "def build_component(parameters)" in interface["example"]
 
 

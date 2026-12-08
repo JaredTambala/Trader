@@ -148,6 +148,16 @@ def update_component_lifecycle(
                     or sha256(interface["source"].encode()).hexdigest() != interface.get("source_sha256")):
                 raise ValueError("Engineering requires the installed signal interface and example before writing")
             state["signal_interface"] = dict(interface)
+        if definition.get("operation") == "bar_signal_v1":
+            if definition["kind"] != "signal" or state["signal_interface"]["contract"] != "trader.signals.Signal":
+                raise ValueError("Bar signal authoring requires the installed Trader Signal interface")
+            inputs = definition["input_contract"]
+            state["bar_assignment"] = {
+                "calculation": definition["parameters"]["calculation"],
+                "window": inputs["history_sessions"],
+                "output_units": definition["output_contract"]["units"],
+                "horizon_sessions": inputs["horizon_sessions"],
+            }
         if definition.get("operation") == "numerical_signal_v1":
             parameters = definition["parameters"]
             choice = next(row for row in parameters["variants"] if row["key"] == parameters["selected"])

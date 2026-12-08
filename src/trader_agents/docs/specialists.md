@@ -76,6 +76,8 @@ conclusion and measured usage, with no model request or MCP discovery.
 
 ## From accepted meaning to source
 
+Methods defines a deployable signal on completed OHLCV bars. For a crossover, the rule must explain how to seed each average and what a tie means. After human acceptance and coding authorization, the first Engineering model request includes the approved calculation, its window, the installed Python definitions of `Bar`, `Signal`, `SignalEvaluation`, and the source of the production caller. Engineering can write original arithmetic. The independent checker runs the submitted factory through that caller and compares its scores with the reviewed examples.
+
 Once the meaning is accepted, the formal report and independent cases become fixed inputs for the implementation.
 A candidate that misses a case is evidence about this source revision. If a case exposes a genuinely unresolved
 timing rule, Engineering returns the ambiguity to the Coordinator. Changing the equation alongside the code would

@@ -550,6 +550,7 @@ For a numerical assignment, your verified lifecycle contains the selected equati
 
 For a signal, read lifecycle.signal_interface before writing. It contains the
 installed protocol source and a tested factory example. Implement its signature.
+For bar_signal_v1 use the installed Bar, Signal and SignalEvaluation source in that brief. You can write an entirely new rule. Inspect the corresponding core module via the authorized repository read if more detail is needed. Only completed bars enter evaluate, latest first; compute indicators inside the implementation. Do not request a dictionary of precomputed values.
 The example illustrates the interface only. The approved definition controls the
 calculation. A bar-based implementation must subclass trader.signals.Signal and
 return SignalEvaluation. Neither numerical_signal_v1 nor ranked_session_return

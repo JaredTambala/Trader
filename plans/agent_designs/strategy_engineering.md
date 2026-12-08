@@ -71,7 +71,7 @@ The system-level and preceding specialist reviews establish these starting const
 - The agent has no broker, paper/live execution, infrastructure, unrestricted network, dependency-install, or
   production credential authority.
 
-Read the installed interface, its digest and the factory example from the scoped signal brief. Follow the accepted calculation. Return the intended caller and technical check evidence. Stop on an unsupported target. A bar signal requires the core Signal base. A session ranking and a named-observation calculation implement separate protocols.
+Before choosing how to build a runtime signal, read the accepted rule and window together with the installed `Bar`, `Signal`, `SignalEvaluation` and `compute_signal_evaluations` source in the scoped brief. Implement the calculation on the latest-first bar window. Return a concrete `Signal` subclass instance from the factory and prove its behavior through the Trader caller. Request a new Methods revision when the saved inputs cannot be supplied by this caller.
 
 When a new delegation follows a failed check, resolve the exact attempt through MCP. Verify the grant, working identity, meaning, case set and report. Compare the failed implementation and retain it as the predecessor of the next submission. For numerical signals, use full intermediate precision when the score depends on the raw value. Round each reported output independently. Never change the expected results to fit the candidate.
 
