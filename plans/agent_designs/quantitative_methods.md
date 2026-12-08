@@ -107,6 +107,8 @@ they do not grant general outcome access.
 
 ## Trader integration and software-engineering boundary
 
+For a deployable signal, settle the formula on the inputs that `Signal.evaluate` receives. Specify the completed OHLCV history length, ordering, initialization, decision horizon and expected results on worked bar histories. When an earlier definition required precomputed indicators, save a successor that derives them from those bars and obtain fresh meaning acceptance.
+
 The accepted brief boundary distinguishes quantitative behavior from code construction:
 
 - Quantitative Methods owns behaviorally material integration decisions needed to make the sourced method precise in

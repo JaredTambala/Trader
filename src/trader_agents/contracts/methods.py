@@ -12,6 +12,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, JsonValue, model_validator
 
+from trader_research.methodology.bar_signal import BarRule
 from trader_research.foundation import BookLink, json_payload_hash
 from trader_research.methodology import (
     MATERIAL_FIELDS, NAMED_CASE_VALIDATOR, NUMERICAL_SIGNAL_OPERATION, NumericalReview, ReviewValue,
@@ -62,6 +63,20 @@ class NumericalProposal(ReviewValue):
         "Forward horizon of the score in sessions. For next-session use propose 1, "
         "even when the score is computed at today's close. No future inputs."))
     parameters: NumericalReview
+    mutation_reason: str = Field(alias="_trader_mutation_reason", min_length=1, max_length=500)
+
+
+class BarProposal(ReviewValue):
+    """A novel rule over completed OHLCV bars with reviewed input/output examples."""
+
+    material_fields: ClassVar[frozenset[str]] = MATERIAL_FIELDS
+    operation: ClassVar[str] = "bar_signal_v1"
+    name: str = Field(min_length=1, max_length=120)
+    purpose: str = Field(min_length=1, max_length=1500)
+    history_sessions: int = Field(ge=1, le=512)
+    horizon_sessions: int = Field(ge=1, le=4096)
+    output_units: str = Field(min_length=1, max_length=80, description="Units of the returned scalar, such as dimensionless or price.")
+    parameters: BarRule
     mutation_reason: str = Field(alias="_trader_mutation_reason", min_length=1, max_length=500)
 
 
@@ -120,9 +135,9 @@ class ComponentResearchEntry(StrictPublicModel):
 class MethodsInterface(StrictPublicModel):
     """Trusted supported core type and numerical bounds, never an editable equation."""
 
-    input_kind: Literal["session_total_return_index", "signed_score_snapshot", "named_observations"]
-    output_kind: Literal["signed_score_snapshot", "target_weights", "scalar_score"]
-    numerical_profile: Literal["decimal34_half_even_12", "rational_half_even_12"] = "decimal34_half_even_12"
+    input_kind: Literal["session_total_return_index", "signed_score_snapshot", "named_observations", "ohlcv_bars"]
+    output_kind: Literal["signed_score_snapshot", "target_weights", "scalar_score", "signal_evaluation"]
+    numerical_profile: Literal["decimal34_half_even_12", "rational_half_even_12", "finite_scalar"] = "decimal34_half_even_12"
     contract_version: Literal["1"] = "1"
     validator_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     case_validator_sha256s: tuple[Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")], ...] = Field(
@@ -198,6 +213,9 @@ class MethodsRequest(StrictPublicModel):
         if numerical:
             expected = ("named_observations", "scalar_score")
         required_profile = "rational_half_even_12" if numerical else "decimal34_half_even_12"
+        if self.component_kind == "signal" and self.interface_contract.input_kind == "ohlcv_bars":
+            expected = ("ohlcv_bars", "signal_evaluation")
+            required_profile = "finite_scalar"
         if ((self.interface_contract.input_kind, self.interface_contract.output_kind) != expected
                 or self.interface_contract.numerical_profile != required_profile):
             raise ValueError("pinned interface is incompatible with the requested component kind")

@@ -17,7 +17,7 @@ from trader_agents.contracts.domain import (
     AgentPhase, AgentRole, BudgetUsage, CanonicalEvidenceRef, PublicIssue, SpecialistConclusion,
     SpecialistReturn, SpecialistStatus, ToolObservation, build_specialist_return,
 )
-from trader_agents.contracts.methods import METHODS_ARTIFACT_TYPES, MethodsFinal, MethodsQuestion, MethodsRequest, NumericalProposal
+from trader_agents.contracts.methods import METHODS_ARTIFACT_TYPES, BarProposal, MethodsFinal, MethodsQuestion, MethodsRequest, NumericalProposal
 from trader_agents.mcp.catalogue import ToolCatalogue
 from trader_agents.mcp.client import McpSessionBinding
 from trader_agents.mcp.policy import BudgetLedger, PolicyContext, PolicyViolation, ToolRequest
@@ -337,6 +337,11 @@ class _MethodsInvocation:
                     "inputs. Return ratios as decimal strings in examples. Supply raw and score as arithmetic strings; "
                     "use sign(raw) for direction. Use null for missing values. Supply both session counts. Trader binds the clock, scope and origins."
                 )})
+        if self.request.interface_contract.input_kind == "ohlcv_bars" and _DEFINITION in visible:
+            visible[_DEFINITION] = visible[_DEFINITION].model_copy(update={
+                "args_schema": BarProposal.model_json_schema(),
+                "description": "Define the original calculation over completed OHLCV bars. Supply at least two independent worked examples before Engineering sees the task. Use decimal strings for the expected score and each OHLCV field. Rows [open, high, low, close, volume] are chronological in the examples and arrive latest first in Signal.evaluate.",
+            })
         public_context = {
             "request_id": self.pins.invocation_id,
             "delegation_id": self.request.delegation.delegation_id,
@@ -373,6 +378,11 @@ class _MethodsInvocation:
                 "the sum of adjacent centered products by the sum of ALL centered squares. Missing or nonpositive "
                 "prices or zero variance make that function unavailable. State the window and cutoff. "
                 "Offer proposed conventions for review and mark only unanswered choices unresolved.")
+        if self.request.interface_contract.input_kind == "ohlcv_bars":
+            instruction += (" For an executable Trader signal supply the window length, horizon, a precise "
+                "calculation including initialization and warm-up, and distinct OHLCV examples of exactly that length "
+                "with independent expected scores. Derive every intermediate from the bar window. Ask about "
+                "unresolved inputs. The core interface supports original calculations.")
         return ModelTurn(public_context, tuple(visible.values()), instruction,
                          checkpoint_observation=_checkpoint_observation,
                          system_instruction=self.program.system_instruction_for("methods_turn"))
@@ -382,7 +392,7 @@ class _MethodsInvocation:
         if name == _DEFINITION and ledger.usage.revisions >= ledger.budget.max_revisions:
             raise PolicyViolation("session_budget_exceeded", "No delegated semantic revisions remain.")
         if name == _DEFINITION:
-            if self.request.interface_contract.input_kind == "named_observations":
+            if self.request.interface_contract.input_kind in {"named_observations", "ohlcv_bars"}:
                 arguments = bind_numerical_proposal(arguments, self.request)
             # Source attribution comes from the sealed assignment. Policy still checks each exact value.
             origins = dict(arguments["definition"].get("field_origins", {}))

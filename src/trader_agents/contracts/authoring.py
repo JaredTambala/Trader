@@ -129,7 +129,7 @@ class MethodsDiscussionTask(ResearchQuestionTask):
         "clarifications and selected evidence. Do not repeat them here."
     ))
     component_kind: Literal["signal", "composite", "allocation"]
-    signal_interface: Literal["named_observations"] | None = Field(default=None, description="Choose named_observations for a new arithmetic signal. Omit for ranked session returns, composites and allocations.")
+    signal_interface: Literal["named_observations", "ohlcv_bars", "session_total_return_index"] | None = Field(default=None, description="A new signal defaults to ohlcv_bars. Named observations and ranked session returns are research-only interfaces. Omit for composites and allocations.")
     evidence_notes: tuple[str, ...] = Field(default=(), max_length=16,
         description="Bounded source conflicts, limits or gaps to preserve with this component proposal.")
     unresolved_fields: tuple[str, ...] = Field(

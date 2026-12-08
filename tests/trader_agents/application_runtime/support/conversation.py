@@ -91,6 +91,9 @@ def delegate(public, *, role="quant_methods_agent", kind="signal", mutation=Fals
     if role == "quant_methods_agent":
         choice["task"].update(mutation_requested=mutation, question="Clarify the lookback and propose a reviewable original rule.",
                               component_kind=kind, unresolved_fields=["parameters.lookback_sessions"])
+        if kind == "signal":
+            # These fixtures exercise the retained cross-sectional ranking definition.
+            choice["task"]["signal_interface"] = "session_total_return_index"
     return native_tool_call("task", choice, call_id="delegate")
 
 

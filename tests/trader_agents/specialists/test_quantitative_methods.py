@@ -171,6 +171,29 @@ def test_numerical_provider_binding_retains_mutation_reason_and_returns_worked_c
     assert "missing_prior" in brief["required_case_names"]
 
 
+def test_bar_proposal_reaches_methods_validation_through_the_native_tool():
+    """The normal Methods tool freezes completed-bar examples and the intended runtime interface."""
+    from trader_research.methodology.bar_signal import validator_digest
+    from tests.trader_research.experiments.support.component_authoring import bar_context
+
+    canonical, catalogue, session, original, transport = setup(working_selected=False)
+    request = MethodsRequest.model_validate({
+        **original.model_dump(), "entry": {"public_event_id": "turn-bars"},
+        "interface_contract": {"input_kind": "ohlcv_bars", "output_kind": "signal_evaluation",
+                               "numerical_profile": "finite_scalar", "validator_sha256": validator_digest()},
+    })
+    definition = bar_context()["brief"].data["definition"]
+    compact = {key: definition[key] for key in ("name", "purpose", "parameters")}
+    compact.update(history_sessions=2, horizon_sessions=1, output_units="price")
+    actions = authoring(request)
+    actions[0] = call("research_define_component", compact)
+    outcome, _ = anyio.run(run, (canonical, catalogue, session, request, transport), [*actions, result()])
+    assert outcome.status.value == "partial", outcome
+    brief = transport.results[-1]["data"]
+    assert brief["signal_interface"]["contract"] == "trader.signals.Signal"
+    assert brief["reference_cases"]["required_case_names"] == ["up", "down", "insufficient_history"]
+
+
 def test_successful_read_exposes_full_definition_before_formal_validation():
     """The envelope's summary field contains complete meaning, not a recovery projection."""
     ctx = setup()
