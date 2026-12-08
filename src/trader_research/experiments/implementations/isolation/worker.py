@@ -32,6 +32,10 @@ def _initialize(request):
     arguments = request["arguments"]
     factory = _factory(_load_implementation_source(implementation), implementation)
     parameters = dict(arguments["parameters"])
+    if implementation.implementation_kind == "signal" and implementation.entrypoint["runtime_contract"] == BAR:
+        instance = require_signal(factory(parameters=parameters), parameters["window"])
+        return instance, {"implementation_version_id": implementation.implementation_version_id,
+                          "implementation_kind": "signal", "name": instance.name, "window": instance.window}
     if implementation.implementation_kind == "strategy":
         kwargs = {"symbols": arguments["symbols"], "asset_class": arguments["asset_class"],
                   "timeframe": arguments["timeframe"], **parameters, **arguments["sizing"]}
@@ -45,10 +49,6 @@ def _initialize(request):
     instance = _call_supported(factory, kwargs)
     if implementation.implementation_kind in PURE_COMPONENT_KINDS:
         contract = implementation.entrypoint["runtime_contract"]
-        if contract == BAR:
-            instance = require_signal(instance, parameters["window"])
-            return instance, {"implementation_version_id": implementation.implementation_version_id,
-                              "implementation_kind": "signal", "name": instance.name, "window": instance.window}
         signal = NamedObservationSignal if contract == NUMERICAL else SessionSignal
         interface = {"signal": signal, "composite": CompositeSignal, "allocation": AllocationPolicy}[
             implementation.implementation_kind]

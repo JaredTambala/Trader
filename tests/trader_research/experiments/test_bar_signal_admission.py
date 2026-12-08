@@ -27,7 +27,8 @@ def test_researcher_can_rerun_the_exact_bar_revision_in_the_editor(tmp_path):
     candidate.parent.mkdir(parents=True)
     source = ctx["brief"].data["signal_interface"]["example"]
     accepts_short = source.replace("if len(bars) < self.window:", "if not bars:").replace("bars[1].close", "bars[-1].close")
-    for data, failures in ((source, 0), (source.replace("CloseChange(Signal)", "CloseChange"), 3), (accepts_short, 1)):
+    for data, failures in ((source, 0), (source.replace("CloseChange(Signal)", "CloseChange"), 3), (accepts_short, 1),
+                           (source.replace("build_component(parameters)", "build_component(window)"), 3)):
         candidate.write_text(data)
         result = subprocess.run([sys.executable, str(root / "rerun.py")], cwd=root,
                                 text=True, capture_output=True, timeout=30, check=False)
@@ -39,7 +40,7 @@ def test_researcher_can_rerun_the_exact_bar_revision_in_the_editor(tmp_path):
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Requires managed Linux workers")
 
 
-@pytest.mark.parametrize("defect", ["none", "lookalike", "wrong_score", "wrong_result", "short_history"])
+@pytest.mark.parametrize("defect", ["none", "lookalike", "wrong_score", "wrong_result", "short_history", "wrong_factory"])
 def test_exact_factory_must_pass_core_caller_and_expected_scores(defect):
     """A duck type, wrong scalar or untyped result cannot qualify a candidate."""
     ctx = bar_context()
@@ -48,6 +49,8 @@ def test_exact_factory_must_pass_core_caller_and_expected_scores(defect):
         source = source.replace("CloseChange(Signal)", "CloseChange")
     elif defect == "wrong_score":
         source = source.replace("bars[0].close - bars[1].close", "0.0")
+    elif defect == "wrong_factory":
+        source = source.replace("build_component(parameters)", "build_component(window)")
     elif defect == "short_history":
         source = source.replace("if len(bars) < self.window:", "if not bars:").replace("bars[1].close", "bars[-1].close")
     elif defect == "wrong_result":
@@ -57,6 +60,6 @@ def test_exact_factory_must_pass_core_caller_and_expected_scores(defect):
     report = result.data["implementation_validation_report"]
     assert result.ok is (defect == "none"), result.errors
     assert report["fixture"]["runtime_contract"] == "trader.signals.Signal"
-    assert report["fixture"]["caller_check"] == ("blocked" if defect in {"lookalike", "wrong_result", "short_history"} else "passed")
+    assert report["fixture"]["caller_check"] == ("blocked" if defect in {"lookalike", "wrong_result", "short_history", "wrong_factory"} else "passed")
     if defect == "none":
         assert [row["status"] for row in report["fixture"]["case_results"]] == ["passed"] * 3
