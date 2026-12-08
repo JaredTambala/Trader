@@ -25,7 +25,8 @@ from trader_console_api.conversation_runtime import _services, open_conversation
 from trader_console_api.conversation_worker_entrypoint import provision
 from trader_research.foundation import json_payload_hash
 from trader_research.governance import AttemptStatus
-from tests.cross_package.qualification.support.accepted_momentum import accepted_momentum_turn
+from trader_research.methodology.component_reference import component_validator_digest
+from tests.cross_package.qualification.support.accepted_momentum import accepted_bar_turn
 from tests.cross_package.qualification.support.component_model_campaign import BUDGET
 from tests.trader_agents.model_runtime.test_native_provider_models import _hosted_response
 from tests.trader_console_api.application.test_conversation_runtime_postgres import (
@@ -40,10 +41,10 @@ def test_invalid_engineering_handoff_preserves_public_field_findings(authoring_h
     """A missing field and wrong evidence type identify the break without executing the task."""
     host, artifacts = authoring_host
     _, human, _ = _services(host.decisions.store._connection, host.settings, OWNER, actor=OWNER)
-    state, working_id, _, brief = accepted_momentum_turn(host.conversations, human, artifacts, owner=OWNER, scope=SCOPE)
+    state, working_id, _ = accepted_bar_turn(host.conversations, human, artifacts, owner=OWNER, scope=SCOPE)
     profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, budget=BUDGET,
-        validator_sha256=brief.data["reference_cases"]["validator_sha256"],
+        validator_sha256=component_validator_digest(),
         python_quality_guide=Path("docs/python_code_quality.md").read_text())
     dsn = host.settings.database_url.get_secret_value()
     sink = RecordingObservabilityEventSink()

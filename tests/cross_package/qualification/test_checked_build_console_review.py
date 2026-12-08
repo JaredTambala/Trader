@@ -29,9 +29,9 @@ from trader_console_api.repositories.database import ConsoleDatabase
 from trader_console_api.repositories.research_authoring import ResearchAuthoringRepository
 from trader_research.foundation import json_payload_hash
 from trader_research.governance import PublicIntent, TurnCommand
+from trader_research.methodology.component_reference import component_validator_digest
 from tests.cross_package.qualification.support import paired_authoring_campaign as campaign
-from tests.cross_package.qualification.support.accepted_momentum import accepted_momentum_turn
-from tests.cross_package.qualification.support.component_verifier_calibration import ALTERNATE_MOMENTUM
+from tests.cross_package.qualification.support.accepted_momentum import accepted_bar_turn
 from tests.trader_agents.support.native_model import ScriptedChatModel, native_final, native_tool_call
 from tests.trader_console_api.application.test_conversation_runtime_postgres import (
     OWNER, SCOPE, _fresh_process_reopen, authoring_host as authoring_host,
@@ -49,7 +49,7 @@ def test_verified_engineering_stop_reaches_console(authoring_host, tmp_path, fir
         pytest.skip("Requires the pinned isolated check image")
     host, artifacts = authoring_host
     _, human, _ = _services(host.decisions.store._connection, host.settings, OWNER, actor=OWNER)
-    turn, working_id, _, brief = accepted_momentum_turn(host.conversations, human, artifacts, owner=OWNER, scope=SCOPE)
+    turn, working_id, brief = accepted_bar_turn(host.conversations, human, artifacts, owner=OWNER, scope=SCOPE)
     host.conversations.submit(turn.conversation_id, TurnCommand(operation_key="stop-fixture-proposal",
         expected_revision=turn.revision, intent=PublicIntent.STOP, text="Close the fixture proposal.", context=turn.context))
     current = host.conversations.read(turn.conversation_id)
@@ -58,7 +58,7 @@ def test_verified_engineering_stop_reaches_console(authoring_host, tmp_path, fir
         context=turn.context))
     profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, budget=campaign.BUDGET,
-        validator_sha256=brief.data["reference_cases"]["validator_sha256"],
+        validator_sha256=component_validator_digest(),
         python_quality_guide=(campaign.ROOT / "docs/python_code_quality.md").read_text())
     environment = replace(host.environment, allow_coding_workspace=True, coding_container_image=image,
                           coding_workspace_root=tmp_path / "workspaces", coding_repository_root=campaign.ROOT,
@@ -83,7 +83,7 @@ def test_verified_engineering_stop_reaches_console(authoring_host, tmp_path, fir
             if "ready_to_check" not in request.tool_names:
                 return native_tool_call("coding_write_candidate_file", {
                     "workspace_id": public["lifecycle"]["workspace_id"], "relative_path": "implementation.py",
-                    "content": ALTERNATE_MOMENTUM, MUTATION_REASON_FIELD: "Write the offline fixture.",
+                    "content": brief.data["signal_interface"]["example"], MUTATION_REASON_FIELD: "Write the offline fixture.",
                 }, call_id="write")
             return native_tool_call("ready_to_check", {"implementation_path": "implementation.py",
                 "version": "offline-v1", "factory_name": "build_component",

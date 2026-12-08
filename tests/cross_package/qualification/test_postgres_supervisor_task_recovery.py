@@ -31,7 +31,7 @@ from trader_console_api.conversation_runtime import _services, open_conversation
 from trader_mcp.catalogue.policy import load_local_environment
 from trader_research.governance import AgentBudget, ComponentDecisionCommand, PublicIntent, TurnCommand
 from trader_research.methodology.component_reference import component_validator_digest
-from tests.cross_package.qualification.support.accepted_momentum import accepted_momentum_turn
+from tests.cross_package.qualification.support.accepted_momentum import accepted_bar_turn
 from tests.trader_agents.application_runtime.support.conversation import delegate
 from tests.trader_agents.support.native_model import ScriptedChatModel, native_final, native_tool_call
 from tests.trader_console_api.application.test_conversation_runtime_postgres import (
@@ -154,7 +154,7 @@ def test_native_child_grant_survives_fresh_process(authoring_host, tmp_path, fau
     """Preserve the exact task and source operation, or honor the owner's intervening stop."""
     host, artifacts = authoring_host
     _, human, _ = _services(host.decisions.store._connection, host.settings, OWNER, actor=OWNER)
-    state, working_id, _, _ = accepted_momentum_turn(host.conversations, human, artifacts, owner=OWNER, scope=SCOPE)
+    state, working_id, _ = accepted_bar_turn(host.conversations, human, artifacts, owner=OWNER, scope=SCOPE)
     dsn = host.settings.database_url.get_secret_value()
     config = {"dsn": dsn, "root": str(tmp_path), "conversation": state.conversation_id}
     (tmp_path / "repository").mkdir()

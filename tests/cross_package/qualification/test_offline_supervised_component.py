@@ -1,4 +1,4 @@
-"""Replay accepted momentum authoring and account for every prepared request.
+"""Replay accepted bar-signal authoring and account for every prepared request.
 
 Subject: Console Supervisor and Engineering candidate handoff at the native Nemotron wire.
 Level: Cross-package qualification on guarded PostgreSQL with the pinned Docker check runner.
@@ -36,9 +36,9 @@ from trader_agents.observability.events import AgentEventName, RecordingObservab
 from trader_console_api.conversation_runtime import _services, open_conversation_runtime
 from trader_research.foundation import json_payload_hash
 from trader_research.governance import AttemptStatus
-from tests.cross_package.qualification.support.accepted_momentum import accepted_momentum_turn
+from trader_research.methodology.component_reference import component_validator_digest
+from tests.cross_package.qualification.support.accepted_momentum import accepted_bar_turn
 from tests.cross_package.qualification.support import paired_authoring_campaign as campaign
-from tests.cross_package.qualification.support.component_verifier_calibration import ALTERNATE_MOMENTUM
 from tests.cross_package.qualification.support.source_identity import source_inventory
 from tests.trader_agents.model_runtime.test_native_provider_models import _hosted_response
 from tests.trader_console_api.application.test_conversation_runtime_postgres import (
@@ -49,14 +49,10 @@ pytestmark = pytest.mark.postgres
 
 STRICT_TOKENS = 150_000
 STRICT_CALLS = 12
-SOURCE = ALTERNATE_MOMENTUM
-SOURCE_SHA256 = sha256(SOURCE.encode()).hexdigest()
 IMAGE_VARIABLE = "TRADER_OFFLINE_AUTHORING_CHECK_IMAGE"
 REPORT_VARIABLE = "TRADER_OFFLINE_AUTHORING_REPORT_DIRECTORY"
 REVIEW_SUMMARY = (
-    "The fixture's 63-completed-session momentum implementation passed all nine independent cases. "
-    "The checks preserve average ranks for partial ties and the difference between invalid inputs and "
-    "unavailable observations. The 21-session research horizon remains separate. "
+    "The two-close change signal passed the rising-price, falling-price and insufficient-history cases. "
     "The checked implementation is available for human review and has no adoption receipt."
 )
 
@@ -93,7 +89,7 @@ def _supervisor_choice(public, offered):
     return "AuthoringDecision", decision
 
 
-def _engineering_choice(index, public, receipts):
+def _engineering_choice(index, public, receipts, source):
     mutation_reason = {MUTATION_REASON_FIELD: "Perform the authorized offline fixture source check."}
     if index == 0:
         assert any(name == "research_search_implementations" and result["ok"] for name, result in receipts)
@@ -102,7 +98,7 @@ def _engineering_choice(index, public, receipts):
         assert any(name == "coding_create_workspace" and result["ok"] for name, result in receipts)
         return "coding_write_candidate_file", {
             "workspace_id": public["lifecycle"]["workspace_id"], "relative_path": "implementation.py",
-            "content": SOURCE, **mutation_reason,
+            "content": source, **mutation_reason,
         }
     assert index == 2
     return "ready_to_check", {"implementation_path": "implementation.py", "version": "offline-fixture-v1",
@@ -137,14 +133,16 @@ def test_offline_supervised_candidate_handoff(authoring_host, tmp_path, monkeypa
         pytest.skip(f"{IMAGE_VARIABLE} must select the pinned isolated workspace image")
     host, artifacts = authoring_host
     _, human, _ = _services(host.decisions.store._connection, host.settings, OWNER, actor=OWNER)
-    state, working_id, oracle_path, brief = accepted_momentum_turn(host.conversations, human, artifacts, owner=OWNER, scope=SCOPE)
+    state, working_id, brief = accepted_bar_turn(host.conversations, human, artifacts, owner=OWNER, scope=SCOPE)
+    source = brief.data["signal_interface"]["example"]
+    candidate_sha256 = sha256(source.encode()).hexdigest()
     profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
     programs = first_slice_programs(model_profile_id=profile.profile_id)
     budget = replace(campaign.BUDGET, max_model_calls=STRICT_CALLS, max_tokens=STRICT_TOKENS)
     source_sha256 = json_payload_hash(source_inventory(campaign.ROOT))
     guide = campaign.ROOT / "docs/python_code_quality.md"
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, budget=budget,
-                                 validator_sha256=brief.data["reference_cases"]["validator_sha256"],
+                                 validator_sha256=component_validator_digest(),
                                  python_quality_guide=guide.read_text())
     environment = replace(host.environment, allow_coding_workspace=True, coding_container_image=image,
                           coding_workspace_root=tmp_path / "isolated-workspaces", coding_repository_root=campaign.ROOT,
@@ -183,7 +181,7 @@ def test_offline_supervised_candidate_handoff(authoring_host, tmp_path, monkeypa
             if index == 2:
                 assert offered == {"ready_to_check", "coding_read_candidate_file", "coding_write_candidate_file", "SpecialistConclusion"}
                 assert "Trader recorded a nonempty implementation.py" in public["assignment"]["continuation"]
-            name, args = _engineering_choice(index, public, receipts)
+            name, args = _engineering_choice(index, public, receipts, source)
         else:
             name, args = _supervisor_choice(public, offered)
             if reject_final_review and stage == "supervisor_review":
@@ -196,7 +194,7 @@ def test_offline_supervised_candidate_handoff(authoring_host, tmp_path, monkeypa
             assert schema["required"] == ["task"] and schema["additionalProperties"] is False
             assert set(schema["properties"]) == {"task"}
             branches = {branch["properties"]["role"]["const"]: branch for branch in schema["properties"]["task"]["oneOf"]}
-            methods_only = {"question", "component_kind", "evidence_notes", "unresolved_fields", "mutation_requested"}
+            methods_only = {"question", "component_kind", "evidence_notes", "unresolved_fields", "mutation_requested", "signal_interface"}
             engineering = branches["strategy_engineering"]
             assert engineering["additionalProperties"] is False
             assert set(branches["quant_methods_agent"]["properties"]) - set(engineering["properties"]) == methods_only
@@ -306,8 +304,10 @@ def test_offline_supervised_candidate_handoff(authoring_host, tmp_path, monkeypa
     final_request = requests[-1]
     assert final_request["choice"] == "AuthoringDecision"
     assert final_request["held_review_slots"] == (2 if final_request["offered_delegation"] else 1)
+    expected_reviews = 2 if reject_final_review else 1
     assert [row["choice"] for row in requests] == [
-        "task", "choose_build", "coding_write_candidate_file", "ready_to_check", "AuthoringDecision",
+        "task", "choose_build", "coding_write_candidate_file", "ready_to_check",
+        *(["AuthoringDecision"] * expected_reviews),
     ]
     assert all(row["margin_to_150000"] >= 0 and row["margin_to_12"] >= 0 for row in requests)
     reservation, = working.attempts
@@ -326,16 +326,19 @@ def test_offline_supervised_candidate_handoff(authoring_host, tmp_path, monkeypa
     admission = effects[3][1]["data"]["implementation_validation_report"]
     assert admission["status"] == "passed"
     cases = admission["fixture"]["case_results"]
-    assert len(cases) == 9 and all(case["status"] == "passed" for case in cases)
-    assert admission["source_hash"] == SOURCE_SHA256
-    invalid = next(case for case in cases if case["name"] == "nonfinite")
-    assert not invalid["actual"] and len(invalid["failure_receipts"]) == 2
-    unavailable = next(case for case in cases if case["name"] == "missing")
-    assert {result["status"] for result in unavailable["actual"]} == {"unavailable"}
+    assert admission["fixture"]["runtime_contract"] == "trader.signals.Signal"
+    assert {case["name"] for case in cases} == {"up", "down", "insufficient_history"}
+    assert all(case["status"] == "passed" for case in cases)
+    assert admission["source_hash"] == candidate_sha256
+    by_name = {case["name"]: case for case in cases}
+    for name, expected in (("up", 2.0), ("down", -0.1)):
+        assert [row["value"] for row in by_name[name]["actual"]] == pytest.approx([expected, expected])
+    short_history = by_name["insufficient_history"]
+    assert not short_history["actual"] and len(short_history["failure_receipts"]) == 2
     check_evidence = {"isolated_check": checked, "independent_report": admission,
                       "write_receipt": effects[0][1]["data"], "package_receipt": effects[2][1]["data"]}
-    assert check_evidence["write_receipt"]["content_sha256"] == SOURCE_SHA256
-    assert check_evidence["package_receipt"]["candidate_package"]["source_hash"] == SOURCE_SHA256
+    assert check_evidence["write_receipt"]["content_sha256"] == candidate_sha256
+    assert check_evidence["package_receipt"]["candidate_package"]["source_hash"] == candidate_sha256
 
     def artifact_digests():
         return {pin.uri: json_payload_hash(artifacts.load_artifact(pin.artifact_type, pin.uri.rsplit("/", 1)[-1]))
@@ -361,10 +364,10 @@ def test_offline_supervised_candidate_handoff(authoring_host, tmp_path, monkeypa
     if destination := os.environ.get(REPORT_VARIABLE):
         path = Path(destination) / ("invalid-review.json" if reject_final_review else "strict.json")
         data = {
-            "scenario": "strict", "externally_dispatched_model_calls": 0, "fixture_source_sha256": SOURCE_SHA256,
+            "scenario": "strict-two-close-bar-signal", "externally_dispatched_model_calls": 0, "fixture_source_sha256": candidate_sha256,
             "source_tree_sha256": source_sha256, "driver_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
             "dependency_lock_sha256": sha256((campaign.ROOT / "uv.lock").read_bytes()).hexdigest(),
-            "oracle_sha256": sha256(oracle_path.read_bytes()).hexdigest(),
+            "oracle_sha256": json_payload_hash(brief.data["reference_cases"]),
             "effective_host_budget": budget.to_dict(), "original_ceiling": {"calls": STRICT_CALLS, "tokens": STRICT_TOKENS},
             "profile": profile.to_dict(), "programs": programs.public_manifest(), "review_and_correction_each": held_review,
             "retained_usage_source": "nemotron-concrete-authoring-01/budget.jsonl",
