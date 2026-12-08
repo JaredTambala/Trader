@@ -40,6 +40,7 @@ from trader_research.governance import (
     AgentBudget, AuthoringBudget, ComponentDecisionCommand, ConversationContext, ConversationService, PublicIntent, TurnCommand,
 )
 from trader_research.infrastructure.conversations import InMemoryConversationStore, validate_component_conversation_context
+from trader_research.methodology.component_reference import component_validator_digest
 from tests.cross_package.qualification.support.campaign_control import (
     CampaignPlan, bind_authoring_grant, declare_campaign, start_attempt,
 )
@@ -167,7 +168,7 @@ def compose(directory: Path, arm: str, model, manifest: dict, *, canonical, brie
         model=model, tool_catalogue=first_slice_tool_catalogue(), model_profiles=development_model_profiles(),
         programs=first_slice_programs(model_profile_id=profile.profile_id), open_mcp=open_mcp,
         policy=AuthoringHostPolicy(model_profile_id=profile.profile_id, budget=BUDGET,
-            validator_sha256=canonical["brief"].data["reference_cases"]["validator_sha256"],
+            validator_sha256=component_validator_digest(),
             python_quality_guide=(repository / "docs/python_code_quality.md").read_text()),
         event_emitter=AgentEventEmitter(sink=events))
     authority = human.read(canonical["working_id"]).receipts[-1]

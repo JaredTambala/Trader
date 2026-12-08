@@ -43,10 +43,21 @@ def build_component(parameters):
 '''
 
 
+def _component_services(artifacts=None, decisions=None):
+    artifacts = artifacts or InMemoryResearchArtifactStore()
+    decisions = decisions or InMemoryComponentDecisionStore()
+    return {
+        "artifacts": artifacts,
+        "methods": ComponentServices(artifacts, requested_by=OWNER, scope_id=SCOPE, actor="quantitative_methods"),
+        "human": decision_service(decisions, artifacts, requested_by=OWNER, scope_id=SCOPE, actor=OWNER),
+        "executor": decision_service(decisions, artifacts, requested_by=OWNER, scope_id=SCOPE, actor="strategy_engineering"),
+    }
+
+
 def _setup(profile="composite", *, authorize=True, artifacts=None, decisions=None):
     """Compose actual canonical evidence and distinct synthetic acceptance/work receipts."""
-    artifacts = artifacts or InMemoryResearchArtifactStore()
-    methods = ComponentServices(artifacts, requested_by=OWNER, scope_id=SCOPE, actor="quantitative_methods")
+    ctx = _component_services(artifacts, decisions)
+    methods = ctx["methods"]
     pins = {}
     for name, lookback, negate in (("momentum", 63, False), ("reversal", 5, True)):
         payload = definition_payload(name=name)
@@ -75,8 +86,7 @@ def _setup(profile="composite", *, authorize=True, artifacts=None, decisions=Non
     frozen = json.loads((FIXTURES / "component_reference_v1.json").read_text())["components"][profile]["reference_cases"]
     assert brief.data["reference_cases"]["cases"] == frozen["cases"]
     assert brief.data["reference_cases"]["rejections"] == frozen["rejections"]
-    decisions = decisions or InMemoryComponentDecisionStore()
-    human = decision_service(decisions, artifacts, requested_by=OWNER, scope_id=SCOPE, actor=OWNER)
+    human = ctx["human"]
     state = human.create(definition_ref)
     authorization = None
     if authorize:
@@ -87,8 +97,7 @@ def _setup(profile="composite", *, authorize=True, artifacts=None, decisions=Non
             action="authorize_work", definition_ref=definition_ref,
             budget=AuthoringBudget(max_attempts=4, max_wall_time_seconds=300),
             rationale="Authorize bounded synthetic source checks, without human adoption"))
-    executor = decision_service(decisions, artifacts, requested_by=OWNER, scope_id=SCOPE, actor="strategy_engineering")
-    return {"artifacts": artifacts, "methods": methods, "human": human, "executor": executor,
+    return {**ctx,
             "working_id": state.working_id, "definition": definition_ref, "formal": formal_ref,
             "authorization": authorization, "brief": brief, "profile": profile}
 
@@ -109,7 +118,7 @@ def bar_payload():
 def bar_context(ctx=None, *, with_grant=True):
     """Freeze two Methods examples for an original OHLCV close-change calculation."""
     if ctx is None:
-        ctx = _setup(profile="momentum", authorize=False)
+        ctx = _component_services()
     result = ctx["methods"].define(bar_payload())
     assert result.ok, result.errors
     ref = ArtifactReference(**result.artifacts["definition"])
