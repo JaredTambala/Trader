@@ -171,7 +171,8 @@ def test_numerical_provider_binding_retains_mutation_reason_and_returns_worked_c
     assert "missing_prior" in brief["required_case_names"]
 
 
-def test_bar_proposal_reaches_methods_validation_through_the_native_tool():
+@pytest.mark.parametrize("window,example_count", [(2, 2), (31, 10)])
+def test_bar_proposal_reaches_methods_validation_through_the_native_tool(window, example_count):
     """The normal Methods tool freezes completed-bar examples and the intended runtime interface."""
     from trader_research.methodology.bar_signal import validator_digest
     from tests.trader_research.experiments.support.component_authoring import bar_context
@@ -184,14 +185,21 @@ def test_bar_proposal_reaches_methods_validation_through_the_native_tool():
     })
     definition = bar_context()["brief"].data["definition"]
     compact = {key: definition[key] for key in ("name", "purpose", "parameters")}
-    compact.update(history_sessions=2, horizon_sessions=1, output_units="price")
+    compact.update(history_sessions=window, horizon_sessions=1, output_units="price")
+    if window == 31:
+        compact["parameters"] = {"calculation": "Latest close minus preceding close.", "score_comparison": "relative",
+            "examples": [{"label": f"history-{i}", "expected": str(i),
+                          "bars": [["10", "11", "9", "10", "100"]] * (window - 1)
+                            + [[str(10+i)] * 4 + ["100"]]} for i in range(example_count)]}
     actions = authoring(request)
     actions[0] = call("research_define_component", compact)
     outcome, _ = anyio.run(run, (canonical, catalogue, session, request, transport), [*actions, result()])
-    assert outcome.status.value == "partial", outcome
+    assert outcome.status.value == "partial", (outcome.blockers, [(r["ok"], r.get("errors")) for r in transport.results])
     brief = transport.results[-1]["data"]
     assert brief["signal_interface"]["contract"] == "trader.signals.Signal"
-    assert brief["reference_cases"]["required_case_names"] == ["up", "down", "insufficient_history"]
+    assert brief["reference_cases"]["required_case_names"] == [c["label"] for c in compact["parameters"]["examples"]] + ["insufficient_history"]
+    assert brief["definition"]["parameters"]["examples"] == compact["parameters"]["examples"]
+    assert len(json.dumps(brief).encode()) <= 24_000
 
 
 def test_successful_read_exposes_full_definition_before_formal_validation():

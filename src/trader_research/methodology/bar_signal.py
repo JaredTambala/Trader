@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from inspect import getsource
+import json
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -57,6 +58,23 @@ class BarRule(BaseModel):
     examples: list[BarExample] = Field(min_length=2, max_length=12)
 
 
+def require_bounded_definition(definition: ComponentDefinition) -> None:
+    """Keep a normalized definition small enough for Methods and the full Engineering brief."""
+    if len(json.dumps(definition.to_dict()).encode()) > 16_000:
+        raise ValueError("The bar definition exceeds 16,000 serialized bytes. Shorten the examples or their labels before review.")
+
+
+def compact_brief(data: dict) -> dict:
+    """Fit the verified source and complete definition in the native tool response."""
+    manifest = data["reference_cases"]
+    summary = {key: value for key, value in manifest.items() if key not in {"cases", "rejections"}}
+    summary.update(case_count=len(manifest["cases"]), rejection_count=len(manifest["rejections"]))
+    compact = {**data, "reference_cases": summary}
+    if len(json.dumps(compact).encode()) > 24_000:
+        raise ValueError("The exact Engineering brief exceeds 24,000 serialized bytes. Shorten the definition before authorizing code.")
+    return compact
+
+
 def validator_digest() -> str:
     """Pin the fixture normalization and review policy to this installed source."""
     sources = [Path(__file__).read_bytes()]
@@ -66,6 +84,7 @@ def validator_digest() -> str:
 
 def reference_cases(definition: ComponentDefinition) -> dict:
     """Check the reviewed window, inputs and output, then freeze exact bar examples."""
+    require_bounded_definition(definition)
     data = definition.to_dict()
     inputs = data["input_contract"]
     window = inputs.get("history_sessions")

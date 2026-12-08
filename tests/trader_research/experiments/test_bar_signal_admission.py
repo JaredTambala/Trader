@@ -14,6 +14,20 @@ import pytest
 from trader_research.experiments import submit_python_revision
 from tests.trader_research.experiments.support.component_authoring import _arguments, bar_context
 
+def test_methods_rejects_an_oversized_bar_definition_before_it_can_be_accepted():
+    """The manual service and agent share a bounded, transportable bar definition."""
+    from tests.trader_research.experiments.support.component_authoring import bar_payload
+
+    ctx = bar_context()
+    payload = bar_payload()
+    payload["input_contract"]["history_sessions"] = 512
+    for item in payload["parameters"]["examples"]:
+        item["bars"] *= 256
+    result = ctx["methods"].define(payload)
+    assert not result.ok and "definition" not in result.artifacts
+    assert "16,000" in str(result.errors)
+
+
 def test_reviewed_comparison_separates_continuous_scores_from_exact_decisions():
     """Binary price subtraction may round, while categorical scores and zero stay exact."""
     from trader_research.foundation.bar_scores import bar_score_matches

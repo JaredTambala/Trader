@@ -381,7 +381,8 @@ class _MethodsInvocation:
         if self.request.interface_contract.input_kind == "ohlcv_bars":
             instruction += (" For an executable Trader signal supply the window length, horizon, a precise "
                 "calculation including initialization and warm-up, and distinct OHLCV examples of exactly that length "
-                "with independent expected scores. Derive every intermediate from the bar window. Ask about "
+                "with independent expected scores. Keep the complete saved definition including metadata within 16,000 serialized bytes. "
+                "Shorten repetitive examples while preserving the approved history length. Derive every intermediate from the bar window. Ask about "
                 "unresolved inputs. The core interface supports original calculations.")
         return ModelTurn(public_context, tuple(visible.values()), instruction,
                          checkpoint_observation=_checkpoint_observation,

@@ -26,6 +26,8 @@ from trader_mcp.protocol.authoring import (
     authoring_effect, resolve_authoring_access,
 )
 from trader_mcp.protocol.contracts import error_envelope
+from trader_research.foundation.signal_callers import BAR_VALIDATOR
+from trader_research.methodology.bar_signal import compact_brief
 from trader_research.experiments import PythonSourceBundle, capture_python_environment, get_implementation, submit_python_revision
 from trader_research.foundation import (
     ApplicationResult, ArtifactReference, ResearchArtifactStoreError, jsonable, json_payload_hash, load_artifact_ref, success_result,
@@ -278,6 +280,9 @@ def register_component_tools(
                 if len(json.dumps(jsonable(data)).encode()) > 24_000:
                     raise ValueError("numerical meaning review exceeds the bounded authoring brief")
                 return result
+            if manifest["validator"] == BAR_VALIDATOR:
+                return ApplicationResult(ok=True, operation=result.operation, data=compact_brief(data), artifacts=result.artifacts,
+                                         warnings=result.warnings, errors=result.errors)
             summary = {key: value for key, value in manifest.items() if key not in {"cases", "rejections"}}
             examples = []
             for case in manifest["cases"][:3]:

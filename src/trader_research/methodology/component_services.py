@@ -33,6 +33,15 @@ from .signal_interfaces import engineering_interface
 from .components import ComponentDefinition, _pin, _text, component_formal_blockers
 
 
+def _brief_data(definition: ComponentDefinition, report: Mapping, cases: Mapping) -> dict:
+    meaning = definition.to_dict()
+    interface = (engineering_interface(meaning, report["validator"])
+                 if definition.kind == "signal" and report["validator"] != numerical.VALIDATOR else None)
+    return {"definition": meaning, "formal_report": report, "signal_interface": interface,
+            "operation_meaning": component_operation_meaning(definition.operation),
+            "reference_cases": cases, "authoring_allowed": False}
+
+
 class ComponentServices:
     """Apply trusted requester/scope to all component writes and exact reads.
 
@@ -66,6 +75,7 @@ class ComponentServices:
                 payload, requested_by=self.requested_by, scope_id=self.scope_id
             )
             if definition.operation == bar_signal.OPERATION:
+                bar_signal.require_bounded_definition(definition)
                 bar_signal.BarRule.model_validate(definition.to_dict()["parameters"])
             if definition.operation == numerical.OPERATION:
                 numerical.numerical_review(definition)
@@ -139,6 +149,12 @@ class ComponentServices:
                                 "human_meaning_acceptance", "bounded_authoring_authority", "human_adoption"],
                 "requested_by": self.requested_by, "scope_id": self.scope_id,
             }
+            if definition.operation == bar_signal.OPERATION and not blockers:
+                try:
+                    bar_signal.compact_brief(_brief_data(definition, report, cases))
+                except ValueError as exc:
+                    blockers.append(str(exc))
+                    report["valid"] = False
             record = self._save(COMPONENT_FORMAL_REPORT, stable_research_id("component_formal", report),
                                 report, operation, "passed" if not blockers else "blocked")
             artifacts = {"formal_report": self._reference(record).to_dict()}
@@ -182,13 +198,7 @@ class ComponentServices:
             if (cases.get("definition_digest") != json_payload_hash(definition.to_dict())
                     or cases.get("validator_sha256") != report["validator_sha256"]):
                 raise ValueError("independent cases belong to different meaning")
-            interface = (engineering_interface(definition.to_dict(), expected[0])
-                         if definition.kind == "signal" and expected[0] != numerical.VALIDATOR else None)
-            return success_result(command=operation, data={
-                "definition": definition.to_dict(), "formal_report": report, "signal_interface": interface,
-                "operation_meaning": component_operation_meaning(definition.operation),
-                "reference_cases": cases, "authoring_allowed": False,
-            }, artifacts={"definition": _pin(definition_ref).to_dict(),
+            return success_result(command=operation, data=_brief_data(definition, report, cases), artifacts={"definition": _pin(definition_ref).to_dict(),
                           "formal_report": _pin(formal_report_ref).to_dict(),
                           "reference_cases": case_ref.to_dict()})
         except (ValueError, ResearchArtifactStoreError) as exc:
