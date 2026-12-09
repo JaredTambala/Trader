@@ -1,5 +1,7 @@
 # Documentation migration map
 
+> **Historical documentation decision.** The destinations and removal conditions below belong to the earlier concept-first rewrite. The [former-page register](../plans/documentation_reconstruction/packages/TRD-873-page-status.tsv) records the later publication cutover.
+
 This is the page-level migration record for the concept-first documentation rewrite. It is derived from the D1 page contracts and D2 navigation skeleton. It records a disposition for every active Markdown or notebook source and every runnable example source. Python implementation modules under `src/` remain code authorities and are not documentation pages.
 
 ## How to use this map
