@@ -10,6 +10,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The PR journey guard compares the synthetic merge with its base parent.
+          fetch-depth: 2
 
       - uses: actions/setup-python@v5
         with:

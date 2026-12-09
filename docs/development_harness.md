@@ -1,12 +1,25 @@
 # Development harness
 
-Trader has several product tracks that can move independently: MCP capabilities, agent identities and third-party
-model qualification, the Console, data sources, backtest realism, and strategy research loops. This harness keeps those
-tracks connected to their human purpose while giving each one an isolated local worktree and declared validation.
+## Development loop
 
-The harness owns local execution state only. Notion remains authoritative for work intake, assignment, priority,
-dependencies, status, and delivery progress. The repository owns this manifest, the evidence contract, executable checks,
-and the implementation documentation.
+Start with the Trader Work Item and its initiative. Notion owns the outcome, acceptance criteria, dependencies
+and delivery decision. The [repository instructions](../AGENTS.md#mandatory-sdlc-loop) give the engineering rules
+and required checks. Use this guide to run the parts of that workflow that need an isolated checkout or a
+record of which revision passed.
+
+1. [Protect main and start isolated work](#protect-main-and-start-isolated-work). A new item can start with
+   a linked Git worktree. Use the harness `start` command when the item already has a manifest entry.
+2. Implement the accepted scope, update the owning documentation and run focused checks. Apply the
+   [verification policy](../AGENTS.md#verification-policy) for the changed surfaces. A database check needs
+   [a private database pair](#run-parallel-work-on-one-local-postgresql-server). A paid model trial needs
+   [a separately authorised campaign](#model-qualification).
+3. When a change is ready for review, record the source revision, checks and limitations on the work item.
+   An integration owner follows [the landing procedure](#land-a-tested-combination), including for a single
+   source. It binds the combined checks and decision to one candidate. Verify the landed journey before
+   recording delivery in Notion.
+
+The local manifest describes executable worktree setup and checks. Its `status` and `report` commands can
+help an owner inspect progress across several worktrees. Use the existing Notion item for handoff and resume.
 
 ## Protect main and start isolated work
 
@@ -152,12 +165,12 @@ condition, and verification that prevents old and new semantics from being confu
 
 The canonical intent record is [Trader Product Intent](product_intent.md). It preserves the human's natural-language
 vision, then records the collaboratively reviewed user journeys and functional requirements derived from it. The
-manifest points to this document and every work item names at least one product feature/user journey and requirement;
+manifest points to this document and each manifest entry names at least one product feature/user journey and requirement;
 those references provide traceability and are not the work-item identity, so a low-level branch can be reviewed against
 the product behavior it is meant to enable. The decision and scenario map in the manifest is
 supporting review scaffolding; it does not replace the human vision or the intent document.
 
-Inspect and record that review locally:
+Inspect the proposed intent with `intent`. After the Product Owner has accepted that content, record the decision locally.
 
 <!-- verified: integration:repository tests/cross_package/documentation/test_development_harness.py -->
 ```bash
@@ -165,7 +178,7 @@ uv run python tools/development_harness.py intent
 uv run python tools/development_harness.py review-intent accept --notes "The journeys and requirements match the current product direction."
 ```
 
-Use `review-intent revisit` when the interpretation is wrong or incomplete. A track cannot become `ready-to-merge`
+Use `review-intent revisit` when the interpretation is wrong or incomplete. A source track cannot report `ready-for-integration`
 until its checks pass, its own human review says `merge`, and the product-intent artifact has been explicitly accepted.
 Changing the intent document invalidates the recorded acceptance and requires another human review.
 
@@ -188,7 +201,7 @@ journey and requirement, the evidence supporting the change, and the remaining l
 the next user-facing capability it enables. Passing tests, commits and closed tickets support the explanation; they
 do not by themselves establish product value or completion of a journey.
 
-Every work item records seven things:
+Each manifest entry connects its executable checks to the following review information.
 
 - **User outcome** — what the human should be able to do or decide.
 - **Instrumental purpose** — why the implementation matters to the product path.
@@ -237,9 +250,11 @@ a report with executed cases and no skips. Other commands must return a failure 
 
 A track marked `ready-for-integration` has passed all declared checks and received an item review on
 its current commit. The product-intent review and current-state evidence must also be current.
-This decision only admits the item to integration. A human still reviews the combined result.
+This status helps the owner find reviewed sources. The landing check independently requires complete source
+checks and rejects a pause or redirect. The integration owner reviews each source and obtains explicit
+approval of the combined revision.
 
-## Development loop
+## Model qualification
 
 Model qualification adds a declared campaign before any paid execution. The
 [agent qualification contract](_packages/trader_agents/qualification.md#declared-campaigns-and-stopping) names the
@@ -248,21 +263,6 @@ existing physical-request journal across retries, delegations and resumed proces
 cost per independently correct delivery, with unmeasured coding-agent and compute cost explicit. A changed run label,
 model choice or source revision is not permission to replenish a budget. The operator must review the outcome and
 obtain explicit authorization before any further tranche beyond the existing allowance.
-
-1. Choose a user story and the human decision it serves, then confirm its Notion work item and dependencies.
-2. Audit the repository and current product documentation against the story's acceptance criteria before proposing new implementation.
-3. Turn each unmet criterion into an atomic Notion work item, with an explicit owner, dependency, merge strategy, and verification path.
-4. For every new type or schema, record the boundary or failure mode it protects and select one canonical semantic owner.
-5. Decide whether a replaced path is a hard cutover; record any explicitly approved compatibility exception before implementation.
-6. Start a worktree for one item and keep the branch limited to the declared scope.
-7. If the item uses PostgreSQL, provision its development and test databases on the owned shared server.
-8. Implement the smallest user-visible slice, explaining the low-level change in the item's evidence.
-9. Run the focused checks, then add broader qualification only when the slice crosses a shared contract or external boundary.
-10. Read `report`, inspect the evidence, and record a human decision before merging or redirecting the track.
-11. Reconcile the evidence and status back to Notion and the owning repository documentation.
-
-This loop allows several tracks to progress concurrently while preserving serialized decisions at shared contracts,
-human approvals, and merge points.
 
 ## Run parallel work on one local PostgreSQL server
 
