@@ -7,8 +7,8 @@ and delivery decision. The [repository instructions](../AGENTS.md#mandatory-sdlc
 and required checks. Use this guide to run the parts of that workflow that need an isolated checkout or a
 record of which revision passed.
 
-1. [Protect main and start isolated work](#protect-main-and-start-isolated-work). A new item can start with
-   a linked Git worktree. Use the harness `start` command when the item already has a manifest entry.
+1. [Protect main and start isolated work](#protect-main-and-start-isolated-work). Create a dedicated branch and linked
+   worktree before editing a new item. Use the harness `start` command when the item already has a manifest entry.
 2. Implement the accepted scope, update the owning documentation and run focused checks. Apply the
    [verification policy](../AGENTS.md#verification-policy) for the changed surfaces. A database check needs
    [a private database pair](#run-parallel-work-on-one-local-postgresql-server). A paid model trial needs
@@ -249,7 +249,8 @@ Use one pytest invocation per database or journey check. For these pytest comman
 a report with executed cases and no skips. Other commands must return a failure for omitted checks.
 
 A track marked `ready-for-integration` has passed all declared checks and received an item review on
-its current commit. The product-intent review and current-state evidence must also be current.
+its current commit. The source status requires accepted product intent and, when configured, fresh
+current-state evidence. Combined landing approval always requires fresh current-state evidence.
 This status helps the owner find reviewed sources. The landing check independently requires complete source
 checks and rejects a pause or redirect. The integration owner reviews each source and obtains explicit
 approval of the combined revision.
