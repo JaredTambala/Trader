@@ -1,5 +1,7 @@
 # Phase 1 Backlog — Core Trading Engine
 
+> **Historical Phase 1 record.** The scope, task states and requirements below describe the original core-engine programme. Use [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52) for current commitments and the [contributor index](../docs/README.md) for current engineering sources.
+
 This file preserves the historical task numbering from the earlier Stage 0 roadmap, but the active roadmap has been reset to **Phase 1: core trading engine**.
 
 ## Phase 1 Goal

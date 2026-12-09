@@ -1,5 +1,7 @@
 # Phase 1 Task Tracker — Core Trading Engine
 
+> **Historical Phase 1 record.** The scope, task states and requirements below describe the original core-engine programme. Use [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52) for current commitments and the [contributor index](../docs/README.md) for current engineering sources.
+
 This file keeps the historical task numbering, but the active roadmap is now framed as **Phase 1: core trading engine** rather than the older Stage 0 paper-bot scope.
 
 ## Phase 1 Purpose

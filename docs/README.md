@@ -27,22 +27,22 @@ The documentation contract is enforced in CI by the [quality-gate workflow](docu
 check runs against the current source rather than a copied site tree: MkDocs builds the navigation and generated API
 pages, the package suite resolves links and anchors and executes declared examples, the Mermaid verifier checks source
 diagrams, notebook tests execute tutorials from temporary copies, and the wheel verifier checks the packaged docs.
-The pull-request guard also requires a changed owning page, README, notebook, diagram, or executable example when
-Python behavior under `src/` changes. This records the documentation decision at the same boundary as the code.
+When a pull request changes Python source under `src/` outside docs and tests, the guard looks for a qualifying Markdown, notebook, Mermaid or reStructuredText path in the diff. Reviewers check that the change explains the behavior in the owning documentation.
 
 Exploratory studies live in the repository’s [research notebook directory](https://github.com/JaredTambala/Trader/tree/main/notebooks/research). They are run from a checkout and are separate from the package tutorials shipped in the wheel.
 
 ## Package documentation
 
-- [`trader`](_packages/trader/README.md): core platform and runtime
-- [`trader_standard`](_packages/trader_standard/README.md): maintained implementations
-- [`trader_research`](_packages/trader_research/README.md): deterministic research capabilities
-- [`trader_mcp`](_packages/trader_mcp/README.md): MCP tools and contracts
-- [`trader_agents`](_packages/trader_agents/README.md): multi-agent coordination
-- [`trader_mlflow`](_packages/trader_mlflow/README.md): MLflow inference adapter
-- [`trader_console_api`](_packages/trader_console_api/README.md): Trader Console HTTP application boundary
+- [`trader`](../src/trader/README.md): core platform and runtime
+- [`trader_standard`](../src/trader_standard/README.md): maintained implementations
+- [`trader_research`](../src/trader_research/README.md): deterministic research capabilities
+- [`trader_mcp`](../src/trader_mcp/README.md): MCP tools and contracts
+- [`trader_agents`](../src/trader_agents/README.md): multi-agent coordination
+- [`trader_mlflow`](../src/trader_mlflow/README.md): MLflow inference adapter
+- [`trader_console_api`](../src/trader_console_api/README.md): Trader Console HTTP application boundary
+- [Trader Console](../apps/trader-console/README.md): browser application
 
-Each package provides a README, architecture, tutorial, and usage reference. Focused pages are linked from its README.
+Each Python package provides a README, architecture, tutorial and usage reference. Console contributors can use the [browser manual](../apps/trader-console/docs/formal/index.md) and [generated client reference](../apps/trader-console/docs/formal/api.md).
 Runnable Python examples use doctest-compatible form; executable shell fences name their verifier; selected notebooks are
 output-free and executed in temporary copies during documentation tests.
 
@@ -103,7 +103,7 @@ Review the explanation alongside the code whenever behavior changes. Check the m
 carefully as its introduction, and replace stale explanations in place. A passing excerpt check proves quotation
 fidelity, not that the excerpt is representative, the prose is correct, or a newcomer can follow it. Reviewers must
 also ask whether the reader can predict a normal outcome, explain a failure, and locate the implementing code.
-Use the [runtime walkthrough](_packages/trader/runtime_hot_path_and_reconciliation.md#hot-path-overview) as the
+Use the [runtime walkthrough](../src/trader/docs/runtime_hot_path_and_reconciliation.md#hot-path-overview) as the
 worked application of this standard; other pages are not certified by that example.
 
 ### Maintaining an explanation
@@ -118,26 +118,15 @@ revision and the applicable criteria for routine changes.
 
 ## Cross-package documentation
 
-- [Documentation information architecture](documentation_information_architecture.md)
-- [Documentation migration map](documentation_migration_map.md)
-- [Historical documentation surface inventory (superseded)](documentation_surface.md)
-- [Documentation reconciliation report](documentation_reconciliation.md)
-- [Documentation quality gate](documentation_quality_gate.md)
+Start with [System architecture](system_architecture.md) for package boundaries and [Product State](product_state.md) for implementation, qualification and availability. Each capability claim has a scope and evidence revision. The [environment guide](environment.md) covers local services. The [Console demo](../examples/console_demo/README.md) and [Superset evaluation](../examples/superset_demo/README.md) describe their own setups.
 
-- [System architecture](system_architecture.md)
-- [Repository and test architecture](test_architecture.md)
-- [Product state](product_state.md)
-- [Product intent](product_intent.md)
-- [Environment and local services](environment.md)
-- [Console local demo](_examples/console_demo/README.md) and [frontend application](_packages/trader_console/README.md)
-- [Apache Superset local evaluation](_examples/superset_demo/README.md)
-- [Getting started workflow](workflows/getting_started.md)
-- [Research workflows](workflows/research.md)
-- [Research and agent operations](workflows/research_operations.md)
-- [Concurrent development harness](development_harness.md)
-- [Python code quality](python_code_quality.md)
-- [Functional refactoring control](functional_refactoring_control_document.md)
-- [History](history/README.md)
+Contributors use the [development harness](development_harness.md), [test architecture](test_architecture.md), [Python contributor standard](python_code_quality.md), [refactoring control](functional_refactoring_control_document.md) and [documentation quality gate](documentation_quality_gate.md). The [research agent designs](../plans/agent_designs.md) identify accepted responsibilities and proposals. Each design records its own decision status.
+
+The earlier [Getting Started workflow](workflows/getting_started.md), [research workflows](workflows/research.md) and [research operations](workflows/research_operations.md) remain available for checkout work. Before reusing an earlier passage in the manual, check its [editorial disposition](../plans/documentation_reconstruction/packages/TRD-873-page-status.tsv) and the owning implementation.
+
+## Historical decisions and open reviews
+
+The [history index](history/README.md) collects earlier platform and research decisions. The [Product Intent draft](product_intent.md) records the October vision discussion. Current delivery commitments live in Notion. The [documentation estate inventory](../plans/documentation_reconstruction/inventory.md#december-2026-checkout-dispositions) distinguishes active sources, design, drafts and historical records. It links the earlier migration evidence and identifies open reader reviews.
 
 ## Ownership rule
 

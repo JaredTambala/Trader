@@ -7,6 +7,10 @@ page back to its original qualifications, its implementing source and the review
 
 **Current publication scope.** Jared’s quantitative researcher thesis supersedes the five-entry menu and the execution-led entry journey below. [TRD-873](packages/TRD-873.md) records the formal ecosystem introduction, whole-Trader Getting Started guide, eight package manuals, publication checks and open reference coverage. The [former-page register](packages/TRD-873-page-status.tsv) gives every former article a disposition. Treat earlier approvals as historical evidence when considering reuse.
 
+For the December checkout assessment, read the [source dispositions and outstanding decisions](inventory.md#december-2026-checkout-dispositions). The dated reader decisions below retain their original revisions and scopes. Check the relevant Notion item before resuming any historical assignment.
+
+## Decisions through the November publication cutover
+
 Jared accepted the [Python replay pilot](packages/TRD-839.md) as the calibrated reference on 24 November 2026. The first general package, [agent dispatch, authority and recovery](packages/TRD-840.md#package-decision), passed independent review for that journey.
 
 All eight package manuals and their 35 chapters passed independent Phase V review. The [cutover record](packages/TRD-842.md#package-manual-cutover) links the accepted revisions, chapter decisions, combined site and wheel checks and outstanding integration work. The accepted Research manual is isolated on `codex/research-manual-cutover` pending reconciliation with the predictive-research feature.
@@ -97,9 +101,4 @@ require renewed human acceptance.
 
 ## Publication and retention
 
-Keep programme records, review packets, findings and future design drafts under this directory.
-`docs/_plans` points to `plans/`. MkDocs excludes this subtree and the two kickoff inputs in `docs/`.
-The product site may publish permanent contributor guidance. Product pages should link to public canonical
-material. Keep the handoff to this directory in repository agent instructions and Notion.
-After changes to publication paths, repeat the clean build and inspect its output, search index and sitemap
-as in the [establishment record](establishment.md). Wheel data rules apply to package-local documentation.
+Keep programme records, reviews and drafts in this directory. MkDocs starts at `docs/manual/`, which mounts the eight owning packages’ formal sources. The old `docs/_plans` and package aliases provide checkout paths outside that tree. The [TRD-873 publication checks](packages/TRD-873.md#reproducing-the-verification) verify rendered pages, search, sitemap, links and the wheel. The [establishment record](establishment.md) preserves the controls and exclusion checks for the earlier configuration.

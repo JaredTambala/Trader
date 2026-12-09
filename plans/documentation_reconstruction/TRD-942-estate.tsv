@@ -1,0 +1,438 @@
+id	baseline_path	purpose_or_resolved_target	owner	authority_or_lifecycle	disposition	inbound_ids	checks_or_consumers	prior_record	git_blob
+1	.github/workflows/ci.yml	ci.yml	Trader	configuration or data input	retain	248	-	829	1be7f504ca5a
+2	.readthedocs.yaml	.readthedocs.yaml	Trader	configuration or data input	retain	-	site	829	4b0a8333e11b
+3	AGENTS.md	Agent Instructions	Trader	instructions	retain	246,248	test_package_documentation	829	a95b4c71aa32
+4	README.md	Trader	Trader	maintained page	retain	3,243,248	package,postgres_verification,research_doc_support,test_agent_orchestration_docs,test_controlled_qualification_docs,test_development_harness,test_package_documentation,test_postgres_verification_runtime,test_research_capability_docs,test_research_notebook_layout,verify_journey_updates,verify_wheel_documentation	829	e05d501f58f6
+5	agent_docs/master_design_document.md	Trading System Roadmap — Functional and Non-Functional Requirements	Trader history	superseded planning	archive in place; Notion owns planning	-	-	829	ffa34de297a3
+6	agent_docs/phase_1_scope_audit.md	Phase 1 Scope Audit	Trader history	superseded planning	archive in place; Notion owns planning	-	-	829	6acc439510b7
+7	agent_docs/stage_0_task_backlog_remote_paper_trading_system_alpaca.md	Phase 1 Backlog — Core Trading Engine	Trader history	superseded planning	archive in place; Notion owns planning	-	-	829	759e1f425025
+8	agent_docs/stage_0_task_tracker.md	Phase 1 Task Tracker — Core Trading Engine	Trader history	superseded planning	archive in place; Notion owns planning	-	-	829	cb16523f5356
+9	alpaca_stock_bars_probe.py	Minimal Alpaca stock bars probe using alpaca-py.	Trader	operator entry point	retain	-	-	829	7dbebaab0d15
+10	apps/trader-console/AGENTS.md	This is NOT the Next.js you know	trader-console	instructions	retain	12,248,265,281	-	829	643577dfaef3
+11	apps/trader-console/CLAUDE.md	CLAUDE.md	trader-console	instructions	retain	248,265,281	-	829	43c994c2d361
+12	apps/trader-console/README.md	Trader Console	trader-console	checkout; formal use WIP	retain	4,23,61,166,167,174,243,248,265,266,281,382,386,387	873,diagram-source,package	829,873	4b47c5d57bef
+13	apps/trader-console/docs/formal/api.md	Trader Console frontend API reference	trader-console	generated reference selection	retain	14,145	package,site	-	efceba1c3194
+14	apps/trader-console/docs/formal/index.md	Trader Console	trader-console	formal manual	retain	12,13,141,142,145	package,site	-	8775e5a50dcf
+15	apps/trader-console/src/generated/api.d.ts	api.d.ts	trader-console	generated contract	retain	12	-	829	25dc6d4ec626
+16	configs/example.yaml	example.yaml	Trader	configuration or data input	retain	-	-	829	3ccdd9d81994
+17	configs/external_strategy_demo.yaml	external_strategy_demo.yaml	Trader	configuration or data input	retain	-	-	829	9ab299bfab42
+18	configs/library_example.yaml	library_example.yaml	Trader	configuration or data input	retain	-	-	829	0e307621a1a0
+19	configs/reproducible_backtest.yaml	reproducible_backtest.yaml	Trader	configuration or data input	retain	247,250	-	829	bdbfcdb39095
+20	configs/spy_bollinger_backtest.yaml	spy_bollinger_backtest.yaml	Trader	configuration or data input	retain	428	-	829	099dd32c1175
+21	contracts/trader-console/openapi.json	openapi.json	Trader	generated contract	retain	12,248,265,279,387	site,test_information_architecture	829	d87fb8442442
+22	docker-compose.postgres.yml	docker-compose.postgres.yml	Trader	configuration or data input	retain	-	-	829	b2cb2bf41bf3
+23	docs/README.md	Trader documentation and contributor index	Trader	contributor index	update navigation	3,4,118,119,121,123,163,242,243,246,248,343,362	873,package	829,873	1fff12ad87ad
+24	docs/_examples	examples	Trader	checkout alias	retain	23,123,166,167	-	-	a6573af9c9da
+25	docs/_packages/trader/README.md	src/trader/README.md	trader	checkout alias	retain	23,126,168	-	829,873	418ed90b60c4
+26	docs/_packages/trader/architecture.md	src/trader/docs/architecture.md	trader	checkout alias	retain	105,123	-	829,873	6d3950936287
+27	docs/_packages/trader/backtesting.md	src/trader/docs/backtesting.md	trader	checkout alias	retain	105,108,123,127,129,140,154,165	-	829,873	9d8b42d15a2f
+28	docs/_packages/trader/backtesting_tutorial.ipynb	src/trader/docs/backtesting_tutorial.ipynb	trader	checkout alias	retain	-	test_package_documentation,test_tutorial_notebooks	829	2d39de659a35
+29	docs/_packages/trader/behavior_atlas.md	src/trader/docs/behavior_atlas.md	trader	checkout alias	retain	140,169	-	829,873	75a6089d0c4e
+30	docs/_packages/trader/broker_and_portfolio.md	src/trader/docs/broker_and_portfolio.md	trader	checkout alias	retain	108,123	-	829,873	a1f3fcad5ec3
+31	docs/_packages/trader/configuration.md	src/trader/docs/configuration.md	trader	checkout alias	retain	123,156	-	829,873	da396dec1834
+32	docs/_packages/trader/data_model.md	src/trader/docs/data_model.md	trader	checkout alias	retain	123,156	-	829,873	c4eda5f3de72
+33	docs/_packages/trader/docs	src/trader/docs	trader	checkout alias	retain	168	-	-	e330abd608c8
+34	docs/_packages/trader/event_store.md	src/trader/docs/event_store.md	trader	checkout alias	retain	105,108,123,124,156	-	829,873	efafbca28cff
+35	docs/_packages/trader/execution.md	src/trader/docs/execution.md	trader	checkout alias	retain	108,123	-	829,873	5ef2b0a63e51
+36	docs/_packages/trader/market_data.md	src/trader/docs/market_data.md	trader	checkout alias	retain	108,123	-	829,873	37ed4d5bd98a
+37	docs/_packages/trader/operations.md	src/trader/docs/operations.md	trader	checkout alias	retain	123,127,129,140,152,154,169	-	829,873	1c8af5101cac
+38	docs/_packages/trader/results_and_metrics.md	src/trader/docs/results_and_metrics.md	trader	checkout alias	retain	123	-	829,873	ec09e985305d
+39	docs/_packages/trader/runtime.md	src/trader/docs/runtime.md	trader	checkout alias	retain	123	research_doc_support,test_journey_update_guard	829,873	d61eb359ebb5
+40	docs/_packages/trader/runtime_hot_path_and_reconciliation.md	src/trader/docs/runtime_hot_path_and_reconciliation.md	trader	checkout alias	retain	23,105,123,140,152,153,154,165	-	829,873	2e3666def269
+41	docs/_packages/trader/schema.md	src/trader/docs/schema.md	trader	checkout alias	retain	123,127,129,156	-	829,873	a5e1f1958a51
+42	docs/_packages/trader/strategy_and_risk.md	src/trader/docs/strategy_and_risk.md	trader	checkout alias	retain	108,123,156,165	-	829,873	442e322c3260
+43	docs/_packages/trader/testing.md	src/trader/docs/testing.md	trader	checkout alias	retain	123,127,129,154,165,166	-	829,873	9db8d2c5bc17
+44	docs/_packages/trader/tutorial.md	src/trader/docs/tutorial.md	trader	checkout alias	retain	108,123	-	829,873	1661f6e96067
+45	docs/_packages/trader/usage.md	src/trader/docs/usage.md	trader	checkout alias	retain	123,156	-	829,873	15a2b48a2d41
+46	docs/_packages/trader_agents/README.md	src/trader_agents/README.md	trader_agents	checkout alias	retain	23,126,153,154,168	-	829,873	e8e05639bd0a
+47	docs/_packages/trader_agents/architecture.md	src/trader_agents/docs/architecture.md	trader_agents	checkout alias	retain	105,123	-	829,873	6d3950936287
+48	docs/_packages/trader_agents/checkpointing_and_recovery.md	src/trader_agents/docs/checkpointing_and_recovery.md	trader_agents	checkout alias	retain	123,153	-	829,873	c5a17449ba31
+49	docs/_packages/trader_agents/contracts.md	src/trader_agents/docs/contracts.md	trader_agents	checkout alias	retain	123,156	-	829,873	99f4d5b8a778
+50	docs/_packages/trader_agents/coordinator.md	src/trader_agents/docs/coordinator.md	trader_agents	checkout alias	retain	123	research_doc_support	829,873	6b300de0c3f1
+51	docs/_packages/trader_agents/definition-review.md	src/trader_agents/skills/definition-review/SKILL.md	trader_agents	checkout alias	retain	-	-	829,873	eb672d6a710d
+52	docs/_packages/trader_agents/docs	src/trader_agents/docs	trader_agents	checkout alias	retain	170	-	-	c058d6fe1f40
+53	docs/_packages/trader_agents/glossary.md	src/trader_agents/model_runtime/glossary.md	trader_agents	checkout alias	retain	108,154	test_package_documentation,verify_wheel_documentation	829,873	a3bfa8f224e5
+54	docs/_packages/trader_agents/mcp_integration.md	src/trader_agents/docs/mcp_integration.md	trader_agents	checkout alias	retain	123	-	829,873	12f87988ab16
+55	docs/_packages/trader_agents/model_runtime.md	src/trader_agents/docs/model_runtime.md	trader_agents	checkout alias	retain	123	research_doc_support	829,873	c6e46474cc93
+56	docs/_packages/trader_agents/qualification.md	src/trader_agents/docs/qualification.md	trader_agents	checkout alias	retain	109,123,154	-	829,873	e41193d3e8d6
+57	docs/_packages/trader_agents/roles_and_authority.md	src/trader_agents/docs/roles_and_authority.md	trader_agents	checkout alias	retain	123,140,154	research_doc_support	829,873	622d9780d733
+58	docs/_packages/trader_agents/specialists.md	src/trader_agents/docs/specialists.md	trader_agents	checkout alias	retain	123	research_doc_support	829,873	e13830a4289a
+59	docs/_packages/trader_agents/tutorial.md	src/trader_agents/docs/tutorial.md	trader_agents	checkout alias	retain	123	-	829,873	1661f6e96067
+60	docs/_packages/trader_agents/usage.md	src/trader_agents/docs/usage.md	trader_agents	checkout alias	retain	123,156	-	829,873	15a2b48a2d41
+61	docs/_packages/trader_console/README.md	apps/trader-console/README.md	trader-console	checkout alias	retain	23,166,167	-	829,873	d842d2132869
+62	docs/_packages/trader_console_api/README.md	src/trader_console_api/README.md	trader_console_api	checkout alias	retain	23	-	829,873	caceed5e27ce
+63	docs/_packages/trader_console_api/architecture.md	src/trader_console_api/docs/architecture.md	trader_console_api	checkout alias	retain	123,154,165	-	829,873	6d3950936287
+64	docs/_packages/trader_console_api/docs	src/trader_console_api/docs	trader_console_api	checkout alias	retain	-	-	-	2e8318d00ad8
+65	docs/_packages/trader_console_api/tutorial.md	src/trader_console_api/docs/tutorial.md	trader_console_api	checkout alias	retain	123,154,165,169	-	829,873	1661f6e96067
+66	docs/_packages/trader_console_api/usage.md	src/trader_console_api/docs/usage.md	trader_console_api	checkout alias	retain	123,124,154,156	-	829,873	15a2b48a2d41
+67	docs/_packages/trader_mcp/README.md	src/trader_mcp/README.md	trader_mcp	checkout alias	retain	23,126,154	-	829,873	34f78fcca521
+68	docs/_packages/trader_mcp/architecture.md	src/trader_mcp/docs/architecture.md	trader_mcp	checkout alias	retain	123	-	829,873	6d3950936287
+69	docs/_packages/trader_mcp/configuration.md	src/trader_mcp/docs/configuration.md	trader_mcp	checkout alias	retain	123,156	-	829,873	da396dec1834
+70	docs/_packages/trader_mcp/contracts.md	src/trader_mcp/docs/contracts.md	trader_mcp	checkout alias	retain	123,156	-	829,873	99f4d5b8a778
+71	docs/_packages/trader_mcp/docs	src/trader_mcp/docs	trader_mcp	checkout alias	retain	170	-	-	0e0463413f05
+72	docs/_packages/trader_mcp/tools.md	src/trader_mcp/docs/tools.md	trader_mcp	checkout alias	retain	123,126,156	research_doc_support,test_agent_orchestration_docs,test_research_capability_docs	829,873	b54ad196e140
+73	docs/_packages/trader_mcp/tutorial.md	src/trader_mcp/docs/tutorial.md	trader_mcp	checkout alias	retain	123,168	-	829,873	1661f6e96067
+74	docs/_packages/trader_mcp/usage.md	src/trader_mcp/docs/usage.md	trader_mcp	checkout alias	retain	123	-	829,873	15a2b48a2d41
+75	docs/_packages/trader_mlflow/README.md	src/trader_mlflow/README.md	trader_mlflow	checkout alias	retain	23	-	829,873	0674030b2aa0
+76	docs/_packages/trader_mlflow/architecture.md	src/trader_mlflow/docs/architecture.md	trader_mlflow	checkout alias	retain	123	-	829,873	6d3950936287
+77	docs/_packages/trader_mlflow/docs	src/trader_mlflow/docs	trader_mlflow	checkout alias	retain	-	-	-	b5c88d8204e4
+78	docs/_packages/trader_mlflow/mlflow_prediction_tutorial.ipynb	src/trader_mlflow/docs/mlflow_prediction_tutorial.ipynb	trader_mlflow	checkout alias	retain	-	test_package_documentation,test_tutorial_notebooks	829	ebc3b5675f60
+79	docs/_packages/trader_mlflow/tutorial.md	src/trader_mlflow/docs/tutorial.md	trader_mlflow	checkout alias	retain	123	-	829,873	1661f6e96067
+80	docs/_packages/trader_mlflow/usage.md	src/trader_mlflow/docs/usage.md	trader_mlflow	checkout alias	retain	123,156	-	829,873	15a2b48a2d41
+81	docs/_packages/trader_research/README.md	src/trader_research/README.md	trader_research	checkout alias	retain	23	-	829,873	c9331cbd9c65
+82	docs/_packages/trader_research/architecture.md	src/trader_research/docs/architecture.md	trader_research	checkout alias	retain	105,123,162	-	829,873	6d3950936287
+83	docs/_packages/trader_research/artifacts_and_persistence.md	src/trader_research/docs/artifacts_and_persistence.md	trader_research	checkout alias	retain	123,124,156,165	-	829,873	fa95fb39e436
+84	docs/_packages/trader_research/coding.md	src/trader_research/docs/coding.md	trader_research	checkout alias	retain	123	-	829,873	cfe679cf64fb
+85	docs/_packages/trader_research/data.md	src/trader_research/docs/data.md	trader_research	checkout alias	retain	105,123,154,156,162	-	829,873	bf7851f63fbd
+86	docs/_packages/trader_research/demonstration_journeys.md	src/trader_research/docs/demonstration_journeys.md	trader_research	checkout alias	retain	122,140,162,169	-	829,873	279ae6fb1d7d
+87	docs/_packages/trader_research/docs	src/trader_research/docs	trader_research	checkout alias	retain	170	-	-	324aa55b2e72
+88	docs/_packages/trader_research/experiments.md	src/trader_research/docs/experiments.md	trader_research	checkout alias	retain	123,140,162	research_doc_support	829,873	1fb3f84645b6
+89	docs/_packages/trader_research/knowledge.md	src/trader_research/docs/knowledge.md	trader_research	checkout alias	retain	123	research_doc_support,test_research_capability_docs	829,873	26277e24cdba
+90	docs/_packages/trader_research/methodology.md	src/trader_research/docs/methodology.md	trader_research	checkout alias	retain	123,154,162	-	829,873	d188ccf33dc9
+91	docs/_packages/trader_research/ml.md	src/trader_research/docs/ml.md	trader_research	checkout alias	retain	123	-	829,873	01a018915af3
+92	docs/_packages/trader_research/research_evidence_tutorial.ipynb	src/trader_research/docs/research_evidence_tutorial.ipynb	trader_research	checkout alias	retain	-	test_package_documentation,test_tutorial_notebooks	829	e7fce2241725
+93	docs/_packages/trader_research/review.md	src/trader_research/docs/review.md	trader_research	checkout alias	retain	123,140,154,162	-	829,873	7d6f1641047d
+94	docs/_packages/trader_research/tutorial.md	src/trader_research/docs/tutorial.md	trader_research	checkout alias	retain	123,124,140,153,154,162,168	-	829,873	1661f6e96067
+95	docs/_packages/trader_research/usage.md	src/trader_research/docs/usage.md	trader_research	checkout alias	retain	123,156	-	829,873	15a2b48a2d41
+96	docs/_packages/trader_standard/README.md	src/trader_standard/README.md	trader_standard	checkout alias	retain	23	-	829,873	2c395bb001a7
+97	docs/_packages/trader_standard/architecture.md	src/trader_standard/docs/architecture.md	trader_standard	checkout alias	retain	123	-	829,873	6d3950936287
+98	docs/_packages/trader_standard/catalogue.md	src/trader_standard/docs/catalogue.md	trader_standard	checkout alias	retain	123,156	-	829,873	9d11fc34d03e
+99	docs/_packages/trader_standard/docs	src/trader_standard/docs	trader_standard	checkout alias	retain	123,168	-	-	21fb1b1b245f
+100	docs/_packages/trader_standard/strategy_authoring.md	src/trader_standard/docs/strategy_authoring.md	trader_standard	checkout alias	retain	123,140	-	829,873	bcdbdc671c4a
+101	docs/_packages/trader_standard/strategy_composition_tutorial.ipynb	src/trader_standard/docs/strategy_composition_tutorial.ipynb	trader_standard	checkout alias	retain	-	test_package_documentation,test_tutorial_notebooks	829	7d97183d211d
+102	docs/_packages/trader_standard/tutorial.md	src/trader_standard/docs/tutorial.md	trader_standard	checkout alias	retain	-	-	829,873	1661f6e96067
+103	docs/_packages/trader_standard/usage.md	src/trader_standard/docs/usage.md	trader_standard	checkout alias	retain	123,156	-	829,873	15a2b48a2d41
+104	docs/_plans	plans	Trader	checkout alias	retain	109,123,136,153,154,165,170	-	-	3848ecf7521b
+105	docs/architecture.md	Architecture	Trader	checkout; formal use WIP	retain	243,248,266	873	829,873	6bc992afd4eb
+106	docs/capability_status.md	Capability status and history	Trader	checkout status guide	retain; WP3 verifies capability claims	108,243,248,298,310	873	829,873	782f802652b3
+107	docs/codex-programme-infrastructure-kickoff.md	codex-programme-infrastructure-kickoff.md	Documentation	completed invitation	delete; TRD-828 establishment	-	-	829	c80b200f45e9
+108	docs/concepts.md	Concepts	Trader	checkout; formal use WIP	retain	140,156,163,248	873,diagram-source	829,873	6ffc946ab029
+109	docs/development_harness.md	Development harness	Trader	maintained page	retain	3,23,123,124,248	873	829,873	d28f72d51990
+110	docs/diagrams/README.md	Behavioural diagram conventions	Trader	engineering diagram or convention	retain	165,248	873	829,873	22b0e55a139c
+111	docs/diagrams/components_boundaries.mmd	authority and dependency boundaries used by runtime and research journeys	Trader	engineering diagram or convention	retain	110,248	diagram	829	e3792b041c50
+112	docs/diagrams/flow_research_evidence.mmd	retained Python strategy implementation from source to reviewable evidence	Trader	engineering diagram or convention	retain	110,248,252	diagram	829	ed7be472143f
+113	docs/diagrams/market_data_lifecycle.mmd	provider-to-strategy market-data lifecycle	Trader	engineering diagram or convention	retain	248	diagram	829	46cb1931cdf4
+114	docs/diagrams/sequence_runtime_cycle.mmd	one live, paper, or in-memory backtest cycle	Trader	engineering diagram or convention	retain	110,248	diagram	829	383bda3723cf
+115	docs/diagrams/state_console_execution.mmd	durable Console execution command and lease lifecycle	Trader	engineering diagram or convention	retain	110,248	diagram	829	1452bedbf618
+116	docs/diagrams/trader_overview.mmd	access paths into research and execution, including queued Console work and evidence reads	Trader	engineering diagram or convention	retain	248	diagram	829	df7165bcc200
+117	docs/documentation-estate-review-and-expository-reconstruction.md	Documentation Estate Review and Expository Reconstruction	Documentation	originating methodology	retain; establishment crosswalk	-	-	829	24b1e03fa57c
+118	docs/documentation_index.md	docs/README.md	Trader	checkout alias	retain	119,121,123,163	-	829,873	42061c01a1c7
+119	docs/documentation_information_architecture.md	Trader documentation information architecture	Documentation	historical migration	update authority notice	23,123,242,248	873,diagram-source	829,873	a7ed0467c53d
+120	docs/documentation_migration_map.md	Documentation migration map	Documentation	historical migration	update authority notice	23,123,242	873,test_information_architecture	829,873	9c173c1a7bde
+121	docs/documentation_quality_gate.md	Documentation quality gate	Documentation	maintained page	retain	3,23,106,242,243,246,247,248,250,259,261,271,305,311,332	873	829,873	289882f1aba7
+122	docs/documentation_reconciliation.md	Documentation reconciliation report	Documentation	historical migration	update authority notice	23,106	873	829,873	bd4b9e7d017b
+123	docs/documentation_surface.md	Documentation surface inventory and navigation proposal	Documentation	historical migration	update authority notice	23,106,122	873,test_information_architecture	829,873	f424cf6ba5d7
+124	docs/environment.md	Environment And Local Services	Trader	checkout; formal use WIP	retain	4,12,23,109,123,132,154,166,167,168,220,239,243,248,250,266,349,364,375,379,383,386,387,390,407,418	873,package,test_controlled_qualification_docs,test_package_documentation	829,873	e35d704dece9
+125	docs/functional_refactoring_control_document.md	Functional Refactoring Control Document for Python Codebases	Trader	maintained page	retain	23,123,248	873	829,873	a42e6d665e3e
+126	docs/history/README.md	Historical Documentation	Trader history	historical evidence	retain	23,106,123,248	873	829,873	671d155fd713
+127	docs/history/platform_audit_2026-05-03.md	Platform Audit: Core Quant Trading Engine	Trader history	historical evidence	retain	123	873	829,873	4d22e250a67c
+128	docs/history/platform_sprint_5_plan_2026-05-04.md	Sprint 5 Plan: AI-Toolable Signal Discovery	Trader history	historical evidence	retain	123,129	873	829,873	867feee7f391
+129	docs/history/platform_sprint_task_breakdown_2026-05-03.md	Platform Sprint Task Breakdown	Trader history	historical evidence	retain	123	873	829,873	10ba77d78ecc
+130	docs/history/research_agents/AGENTS_trading_research_addendum.md	Trading Research Agent Instructions	Trader history	historical evidence	retain	123	873	829,873	7993365a9cb4
+131	docs/history/research_agents/agent_operating_model.md	Agent Operating Model	Trader history	historical evidence	retain	123,133,240	873	829,873	7b763964d93d
+132	docs/history/research_agents/agents_mcp_user_guide.md	Agents and MCP User Guide	Trader history	historical evidence	retain	123	873	829,873	a7b124744fc4
+133	docs/history/research_agents/ai_tool_workflows.md	Research Agent Workflows	Trader history	historical evidence	retain	123	873	829,873	ef9a477ff7fc
+134	docs/history/research_agents/codex_trading_research_framework_brief.docx	Trading Research Agent Framework: Codex Implementation Brief	Trader history	historical evidence	retain	-	-	829	fc961cbbd752
+135	docs/history/research_agents/codex_trading_research_framework_brief.md	Trading Research Agent Framework: Codex Implementation Brief	Trader history	historical evidence	retain	123,240	873	829,873	525317d1ae8b
+136	docs/history/research_agents/mcp_trading_research_tools.md	MCP and LangGraph Research Tools	Trader history	historical evidence	retain	123,132,133	873	829,873	6c296746686d
+137	docs/history/research_agents/research_operations_before_package_ownership.md	Research And Agent Operations	Trader history	historical evidence	retain	123,126,154,171,298,362	873,research_doc_support	829,873	22e1d2537f9a
+138	docs/index.md	docs/start_here.md	Trader	checkout alias	retain	-	-	829,873	c8b9e41889a2
+139	docs/javascripts/mermaid.js	mermaid.js	Trader	former site rendering input	investigate external consumers before retiring	-	-	829	45dc7a7201fe
+140	docs/journeys.md	Task-led journeys	Trader	checkout; formal use WIP	retain	156,169,248	873	829,873	cc002b3be78b
+141	docs/manual/getting-started.md	Getting Started with Trader	Trader	formal manual	retain	3,4,23,142,168,331	package,site,test_information_architecture	-	adaf31f09444
+142	docs/manual/index.md	Trader as a research ecosystem	Trader	formal manual	retain	3,4,23,163,331	package,site	-	e8a6521732ca
+143	docs/manual/packages/trader	src/trader/docs/formal	trader	formal mount	retain	141,142	package,site	-	23551d3c8230
+144	docs/manual/packages/trader_agents	src/trader_agents/docs/formal	trader_agents	formal mount	retain	141,142	package,site	-	0b1d40e9d34f
+145	docs/manual/packages/trader_console	apps/trader-console/docs/formal	trader-console	formal mount	retain	141,142	package,site	-	ca458239290e
+146	docs/manual/packages/trader_console_api	src/trader_console_api/docs/formal	trader_console_api	formal mount	retain	142	package,site	-	e8c725094cc4
+147	docs/manual/packages/trader_mcp	src/trader_mcp/docs/formal	trader_mcp	formal mount	retain	141,142	package,site	-	5cc923e2e09a
+148	docs/manual/packages/trader_mlflow	src/trader_mlflow/docs/formal	trader_mlflow	formal mount	retain	141,142	package,site	-	701c765200ec
+149	docs/manual/packages/trader_research	src/trader_research/docs/formal	trader_research	formal mount	retain	141,142	package,site	-	c395515cb7e7
+150	docs/manual/packages/trader_standard	src/trader_standard/docs/formal	trader_standard	formal mount	retain	141,142	package,site	-	09836e3a4e16
+151	docs/manual/stylesheets/extra.css	docs/stylesheets/extra.css	Trader	formal mount	retain	-	package,site,test_information_architecture	829	e4650ffd4e9c
+152	docs/operations.md	Operations	Trader	checkout; formal use WIP	retain	243,248,300,312	873	829,873	7c3b220bbc72
+153	docs/product_intent.md	Trader Product Intent	Trader	2026-10-02 vision draft	retain for WP4 human review	23,106,109,123,154,230,231,235,236,237,239,248	873,test_development_harness	829,873	cb386313ae00
+154	docs/product_state.md	Trader Product State	Trader	product-state engineering reference	retain; WP3 verifies capability claims	3,4,23,106,108,109,122,123,140,153,163,165,168,170,230,243,248,261,298,302,310,333,334,343,352,355,375,376,394,404,409	873,package,research_doc_support,test_agent_orchestration_docs,test_controlled_qualification_docs,test_package_documentation,test_research_capability_docs	829,873	553628325216
+155	docs/python_code_quality.md	Python Code Quality Guide	Trader	maintained page	retain	3,23,123,248,362	873	829,873	82fe25aeeb9c
+156	docs/reference.md	Reference	Trader	retired site-wide reference chooser	retain for former-page traceability	243,248,300,315	873	829,873	0bf44f7d9938
+157	docs/reference/api/backtest.md	Backtest contracts	Trader	checkout; formal use WIP	retain	123,156,248	873	829,873	96fc813df62f
+158	docs/reference/api/research.md	Research implementation and evidence contracts	Trader	checkout; formal use WIP	retain	123,156,248,265,285	873	829,873	86230d4f9f1e
+159	docs/reference/api/risk.md	Risk contracts	Trader	checkout; formal use WIP	retain	123,156,248	873	829,873	6104ea68612b
+160	docs/reference/api/strategies.md	Strategy contracts	Trader	checkout; formal use WIP	retain	123,156,248,265,284,300,315,361	873	829,873	606e6058047f
+161	docs/requirements.txt	requirements.txt	Trader	configuration or data input	retain	-	site	829	3f78778c3642
+162	docs/research.md	Research methods and examples	Trader	checkout; formal use WIP	retain	105,163,170,243,247,248,252,295,299,316	873,package	829,873	b4903d3768ff
+163	docs/start_here.md	What is Trader?	Trader	checkout; formal use WIP	retain	123,138,243,248,251,252,266,299	873	829,873	07c53ab32f55
+164	docs/stylesheets/extra.css	extra.css	Trader	site asset	retain	151,328	site,test_information_architecture	829	28f62297f9c9
+165	docs/system_architecture.md	Trader System Architecture	Trader	checkout; formal use WIP	retain	3,4,23,105,110,123,154,155,163,243,248,310,356,418	873,package,research_doc_support,test_journey_update_guard,test_package_documentation	829,873	82025cbce433
+166	docs/test_architecture.md	Repository And Test Architecture	Trader	maintained page	retain	3,23,123,165,248,362	873,package,test_package_documentation	829,873	62607a2ebf75
+167	docs/workflows/console_connection.md	Open the local Trader Console	Trader	checkout; formal use WIP	retain	168,299	873,package	873	65bd361366d0
+168	docs/workflows/getting_started.md	Getting Started	Trader	checkout; formal use WIP	retain	23,119,123,124,163,243,247,248,250,251,266,299	873,package	829,873	da739c6cbe82
+169	docs/workflows/managed_research_operations.md	Managed research, MCP, Console, and recovery journey	Trader	checkout; formal use WIP	retain	140,152,165,168,170,248,265,279,299,312	873,diagram-source,package	829,873	eb8b5835f96e
+170	docs/workflows/research.md	End-to-end research workflows	Trader	checkout; formal use WIP	retain	23,108,123,140,154,162,248,295,310,333,345,358,404,418,426	873,package	829,873	4658454c658f
+171	docs/workflows/research_operations.md	Research And Agent Operations	Trader	checkout; formal use WIP	retain	23,123,152,154,162,170,248,333,356,379,413	873,package,research_doc_support,test_postgres_verification_runtime	829,873	802251e52110
+172	env.template	env.template	Trader	configuration or data input	retain	248	postgres_verification,test_development_harness,test_postgres_verification_runtime	829	6d57502d87b9
+173	examples/backtest_support.py	Shared helpers for example backtest wrappers.	Examples	example support	retain	24,123	-	829	6388050ab85a
+174	examples/console_demo/README.md	Local Console demo	Examples	maintained page	retain	4,12,23,24,123,166,167,248,265,266,281,382,386,387	873,package	829,873	a2b3060b9da2
+175	examples/console_demo/__init__.py	Local, credential-free Console demonstration composition.	Examples	example support	retain	24,123	-	829	497cbf6c2ad8
+176	examples/console_demo/__main__.py	Explicit local demo setup and API entrypoints; no migrations in API startup.	Examples	executable example	retain	24,123,248	-	829	d2be7efe9cb7
+177	examples/console_demo/compose.yml	compose.yml	Examples	configuration or data input	retain	24	-	829	7e25ae2e3db5
+178	examples/console_demo/runtime.py	Bootstrap and exercise only the dedicated loopback Console demo database.	Examples	example support	retain	24,123,248	-	829	9c227e04403d
+179	examples/data/demo_stock_1min.csv	demo_stock_1min.csv	Examples	configuration or data input	retain	24	-	829	3002d88c7af9
+180	examples/first_signal_review.py	Compare four illustrative equity signals and retain the family-level result.	Examples	example or support	retain	24	-	-	62e23891c141
+181	examples/frozen_study.py	Freeze a controlled Python study and execute only its declared comparison.	Examples	executable example	retain	24,123,248	-	829	af3c79c0f1f4
+182	examples/funded_admission.py	Run a small custom Python strategy with explicit funded account admission.	Examples	executable example	retain	24,123,248,364	-	829	1cb262e22743
+183	examples/load_sample_market_data.py	Load deterministic sample market data into the configured event store.	Examples	executable example	retain	24,123,248	-	829	b6cd5439e3ac
+184	examples/python_research/function_idea.py	Run a pure multi-asset idea through the research function adapter.	Examples	executable example	retain	24,123,248	-	829	0d1fdc703528
+185	examples/python_research/risk.py	Researcher-owned quantity cap for the controlled authoring tutorial.	Examples	executable example	retain	24,123,248,418	-	829	4a7c0c1ca0b5
+186	examples/python_research/strategy.py	Researcher-owned single-entry idea for the controlled authoring tutorial.	Examples	executable example	retain	24,123,248,418	-	829	cb11b497b524
+187	examples/python_research_journey.py	Run and reopen the public custom-Python authoring journey on retained test data.	Examples	executable example	retain	24,123,248,410,418	-	829	4848609f84e4
+188	examples/register_console_strategy.py	Register the existing repository Python strategy for isolated Console selection.	Examples	executable example	retain	24,248	-	829	95dc2fb92ad6
+189	examples/research_account_policy/risk.py	Researcher-owned risk rule; host account admission remains the final authority.	Examples	executable example	retain	24,123,248,418	-	829	336fc668e47c
+190	examples/research_account_policy/strategy.py	A controlled capacity experiment: two simultaneous buys, once per fresh trial.	Examples	executable example	retain	24,123,248,418	-	829	fd2150d58c1f
+191	examples/research_account_policy_journey.py	Select, run and reopen funded versus finite-credit custom Python research.	Examples	executable example	retain	24,123,248,418	-	829	e82b8a4f6421
+192	examples/run_injected_backtest.py	Example of running BacktestRunner with direct strategy/risk injection.	Examples	executable example	retain	24,123,248,426	-	829	57dd2d725c5e
+193	examples/run_injected_trader_service.py	Example of running TraderService with direct strategy/risk injection.	Examples	executable example	retain	24,123,248	-	829	3906191ae76a
+194	examples/run_library_backtest.py	Run a backtest using the trader_standard policy-driven strategies.	Examples	executable example	retain	24,123,248,318,358,361	-	829	079f90a9f419
+195	examples/run_library_trader_service.py	Run TraderService with one of the trader_standard policy-driven strategies.	Examples	executable example	retain	24,123,248	-	829	909392f6efdf
+196	examples/run_reproducible_backtest.py	Run a deterministic sample backtest and export stable artifacts.	Examples	executable example	retain	24,123,248,268	-	829	a031fb9eed04
+197	examples/session_momentum_labels.py	Show separate E1 statistical and tradable labels on explicitly synthetic prices.	Examples	executable example	retain	24,123,248	-	829	7d280be6da82
+198	examples/strategy_library_support.py	Helper builders for the trader_standard strategy examples.	Examples	example support	retain	24,123,247,318	-	829	09ea8405a390
+199	examples/superset_demo/.dockerignore	.dockerignore	Examples	example or support	retain	24	-	-	1baa50cf1a14
+200	examples/superset_demo/.gitignore	.gitignore	Examples	example or support	retain	24	-	-	a47f082c7dda
+201	examples/superset_demo/Dockerfile	Dockerfile	Examples	configuration or data input	retain	24	-	829	7fabb25153a2
+202	examples/superset_demo/README.md	Local Apache Superset evaluation	Examples	maintained page	retain	23,24,123,248	873,package	829,873	4db7f4050b96
+203	examples/superset_demo/__init__.py	Standalone local Superset evaluation; not a Trader API or frontend package.	Examples	example support	retain	24,123	-	829	6079fc9aa8a8
+204	examples/superset_demo/__main__.py	Start, check or stop the standalone local Superset evaluation.	Examples	executable example	retain	24,123,248	-	829	67456d1846d0
+205	examples/superset_demo/backtest_fixtures.py	Generate Superset backtest fixtures through Trader's production replay path.	Examples	example support	retain	24,123,299,318,351	-	829	9e22c2fb8ad3
+206	examples/superset_demo/candlestick.py	Export a generic ECharts candlestick prototype from the demo read contract.	Examples	example support	retain	24,123	-	829	6967a65c412d
+207	examples/superset_demo/compose.yml	compose.yml	Examples	configuration or data input	retain	24	-	829	629eeb484144
+208	examples/superset_demo/database.py	Bootstrap and permission checks restricted to the dedicated synthetic Trader database.	Examples	example support	retain	24,123	-	829	9126d8f2f412
+209	examples/superset_demo/initialize.py	Register the demo's typed bar and backtest datasets in Superset metadata.	Examples	example support	retain	24,123	-	829	68720147364f
+210	examples/superset_demo/mcp_seed.py	Create the demo's charts and dashboard through Superset's MCP tools.	Examples	example support	retain	24,123	-	829	5146b06c76e6
+211	examples/superset_demo/runtime.py	Own the dedicated local Superset processes and credentials, never ambient PG targets.	Examples	example support	retain	24,123,248	-	829	0feff5bf988f
+212	examples/superset_demo/smoke.py	Small HTTP smoke checks for the real local Superset instance.	Examples	example support	retain	24,123	-	829	e20a306f2a82
+213	examples/superset_demo/superset_config.py	Configuration for the local Superset trial, loaded only inside its image.	Examples	example support	retain	24,123	-	829	8d70391aad37
+214	examples/volume_workspace/README.md	Volume investigation	Examples	example or support	retain	24	-	-	04d3711dd8a0
+215	examples/volume_workspace/test_volume.py	Synthetic observations for inspecting an authoring test in the editor.	Examples	example or support	retain	24	-	-	768f26ded018
+216	examples/volume_workspace/test_volume_baseline.py	A synthetic volume baseline case saved during live editor inspection.	Examples	example or support	retain	24	-	-	702908cf1adf
+217	examples/volume_workspace/volume.py	Observable daily share-volume change for the local workspace demonstration.	Examples	example or support	retain	24	-	-	4cbbd525fcf1
+218	external_strategy_demo.py	Direct-injection demo of an external Strategy implementation.	Trader	executable example	retain	248,364	-	829	eaa886839d7f
+219	mkdocs.yml	mkdocs.yml	Trader	configuration or data input	retain	248,265,266,328	site	829	1707d2bc7406
+220	notebooks/research/README.md	Research notebooks	Research notebooks	maintained page	retain	4,243,248,259,265,285	-	829	90f39c574f1b
+221	notebooks/research/allocation_research.ipynb	Compare long-only sector ETF allocations	Research notebooks	study notebook	retain	220,248	study:allocation,test_allocation_notebook,test_fixed_forecast_allocation_notebook	829	892886c8d99a
+222	notebooks/research/continuation_research.ipynb	Does a five-session price rise tend to continue?	Research notebooks	study notebook	retain	220,248	study:continuation,test_continuation_notebook	829	4c179e4803a8
+223	notebooks/research/cross_sectional_momentum_research.ipynb	Do stronger stocks outperform their peers?	Research notebooks	study notebook	retain	220,248	study:cross_sectional_momentum,test_cross_sectional_momentum_notebook,test_momentum_attribution_notebook	829	e6dafc583bbf
+224	notebooks/research/factor_residual_research.ipynb	Do stock-specific moves predict a subsequent correction?	Research notebooks	study notebook	retain	220,248,259,299	study:factor_residual,test_factor_residual_notebook	829	e25d9f7bacbe
+225	notebooks/research/fixed_forecast_allocation_research.ipynb	Which allocator makes useful use of the same forecasts?	Research notebooks	study notebook	retain	220,243,248,259,299	study:fixed_forecast_allocation,test_fixed_forecast_allocation_notebook	829	9943bb272fba
+226	notebooks/research/pairs_research.ipynb	Do relative-price departures predict correction?	Research notebooks	study notebook	retain	220,248,258	study:pairs,test_pairs_notebook,test_pairs_response_notebook	829	ce4d6c530e93
+227	notebooks/research/session_return_research.ipynb	Does the morning return help predict the end of the session?	Research notebooks	study notebook	retain	220,248	study:session_return,test_session_return_notebook	829	f1dda5274ac7
+228	notebooks/research/shock_response_research.ipynb	Do large intraday moves continue or reverse?	Research notebooks	study notebook	retain	220,248	study:shock_response,test_shock_response_notebook	829	e07237ef8056
+229	notebooks/research/signal_decay_research.ipynb	Is there evidence to model predictive signal decay?	Research notebooks	study notebook	retain	220,248	study:signal_decay,test_signal_decay_notebook	829	9b8a8c31bd8c
+230	plans/agent_designs.md	Agent Designs	Research architecture	target design; consult decision in source	retain	3,104,123,153,154,231,232,233,234,236,237,238,239,240,248,334,376	873	829,873	4c5335b3ee9d
+231	plans/agent_designs/data_research.md	Data Research Agent Design	Research architecture	accepted architecture; extension proposed	retain	104,123,153,230,233,235,237,248,334	873	829,873	c3fbdc7be139
+232	plans/agent_designs/experiment_design.md	Experiment Design Agent Design	Research architecture	superseded role proposal	retain; Quantitative Methods owns study design	104,123,154,230,248,334	873	829,873	a17bba5f567b
+233	plans/agent_designs/first_agentic_slice_implementation_plan.md	First Agentic Implementation Slice — Review Plan	Research architecture	temporary approved slice design	retain until its removal criteria pass	104,123,154,230,248,334	873	829,873	43bed64d285f
+234	plans/agent_designs/knowledge_research.md	Knowledge Research Agent Design	Research architecture	accepted boundary; detail deferred	retain	104,123,154,230,237,248,334	873	829,873	0769a8fddd3c
+235	plans/agent_designs/long_running_operation_model.md	Durable Research Operation Model	Research architecture	target design; consult decision in source	retain	104,123,153,230,248,334,405	873	829,873	26cb325b7d9d
+236	plans/agent_designs/quantitative_methods.md	Quantitative Methods Agent Design	Research architecture	target design; consult decision in source	retain	104,123,153,154,230,231,232,237,239,240,248,310,334	873	829,873	dfe11ba27485
+237	plans/agent_designs/research_coordinator.md	Research Coordinator Agent Design	Research architecture	target design; consult decision in source	retain	104,123,153,165,230,233,236,239,240,248,334,375,376,391	873	829,873	3b89031586c1
+238	plans/agent_designs/robustness_walk_forward.md	Robustness & Walk-Forward Agent Design	Research architecture	design under review	retain	104,123,230,236,237,248,334,417	873	829,873	62c3f69e5ced
+239	plans/agent_designs/strategy_engineering.md	Strategy Engineering Agent Design	Research architecture	target design; consult decision in source	retain	104,123,153,154,165,230,233,237,248,334,391	873	829,873	f7bae58bbe9f
+240	plans/agentic_orchestration_redesign.md	Agentic Research Orchestration Redesign	Research architecture	target design; consult decision in source	retain	104,123,153,154,230,231,233,234,236,237,238,239,248,334,413	873	829,873	c7fa2f88c15c
+241	plans/development_tracks.yaml	development_tracks.yaml	Trader	engineering track manifest	retain	104,109	test_development_harness	829	b27bc5ee7a13
+242	plans/documentation_reconstruction/README.md	Documentation reconstruction programme	Documentation	programme handoff	update handoff	3,104,246,266,271	-	829	b04a60228323
+243	plans/documentation_reconstruction/authority-map.md	Conceptual dependencies and documentation authority	Documentation	programme evidence	retain	104,245,248,250,251,252,255,259,261,264,266,300	-	-	bea63924e981
+244	plans/documentation_reconstruction/discovery-sources.jsonl	discovery-sources.jsonl	Documentation	programme evidence	retain	104,245,248,255,256,257,258,259,261,263,264,271,311	-	-	ae3c8c05f37c
+245	plans/documentation_reconstruction/discovery.md	Discover the estate and map reader prerequisites	Documentation	programme method/evidence	retain	104,242,243,246,250,255,257,259,261	-	829	e2eafa14c7be
+246	plans/documentation_reconstruction/establishment.md	Establishment decision and methodology crosswalk	Documentation	programme method/evidence	retain	104,242,245	-	829	99338fe03ee6
+247	plans/documentation_reconstruction/findings.md	Diagnostic findings register	Documentation	programme evidence	retain	104,242,246,250,251,252,255,266,270,271,295,298,305,316	-	829	52553aebea2e
+248	plans/documentation_reconstruction/inventory.md	Documentation estate inventory	Documentation	discovery evidence	link new assessment	104,243,245,250,255,261	-	-	2e5028b3f7c5
+249	plans/documentation_reconstruction/packages/TRD-830-evidence.json	TRD-830-evidence.json	Documentation	programme evidence	retain	104,247,250,264,266	-	-	90a1b6f3cd29
+250	plans/documentation_reconstruction/packages/TRD-830.md	Diagnose the first developer replay journey	Documentation	programme evidence	retain	104,245,247,251,255,257,266	-	-	733d63bbf58e
+251	plans/documentation_reconstruction/packages/TRD-831.md	Learning the first replay in reading order	Documentation	programme evidence	retain	104,247,250,252,255,257	-	-	41872fde3ab1
+252	plans/documentation_reconstruction/packages/TRD-832.md	Reading a portfolio comparison as evidence	Documentation	programme evidence	retain	104,247,250,251,255,259,295	-	-	80b6526bf9b3
+253	plans/documentation_reconstruction/packages/TRD-833-second-reading.md	Phase II reconsideration · the structure of the exposition	Documentation	programme evidence	retain	104,242,247,255,262,264,266	-	-	779caff35b8a
+254	plans/documentation_reconstruction/packages/TRD-833-site-links.json	TRD-833-site-links.json	Documentation	programme evidence	retain	104,255,263,264,311	-	-	5643035bbe6c
+255	plans/documentation_reconstruction/packages/TRD-833.md	Phase II · repository-wide documentation diagnosis	Documentation	programme evidence	retain	104,242,247,253,256,258,259,262,263,266,299,310,315	-	-	bea32eaf9501
+256	plans/documentation_reconstruction/packages/TRD-834-second-reading.md	Second reading of core execution and maintained strategies	Documentation	programme evidence	retain	104,247,253,257,264,265,266,284,288	-	-	d73f20ac014f
+257	plans/documentation_reconstruction/packages/TRD-834.md	Following core execution and maintained strategy evidence	Documentation	programme evidence	retain	104,247,253,255,256,264,265,284,288	-	-	93e57b2e4887
+258	plans/documentation_reconstruction/packages/TRD-835-second-reading.md	Research evidence and the order in which a reader learns it	Documentation	programme evidence	retain	104,247,253,259,264,265,266,285	-	-	b2c63bdcc91a
+259	plans/documentation_reconstruction/packages/TRD-835.md	Research documentation, examples and notebook diagnosis	Documentation	programme evidence	retain	104,247,255,258,264,285	-	-	dab0cb091276
+260	plans/documentation_reconstruction/packages/TRD-836-second-reading.md	Second reading of agent designs, MCP and MLflow	Documentation	programme evidence	retain	104,247,253,261,264,265,274,277,291	-	-	8ef9b44e277e
+261	plans/documentation_reconstruction/packages/TRD-836.md	From specialist intent to a verified result	Documentation	programme evidence	retain	104,247,253,255,260,264,265,274,277,291	-	-	61e0b2cb9b8a
+262	plans/documentation_reconstruction/packages/TRD-837-second-reading.md	Second reading · shared guides and Console	Documentation	programme evidence	retain	104,247,253,263,264,265,266,279,281,295	-	-	64da6d2797f6
+263	plans/documentation_reconstruction/packages/TRD-837.md	Root guides, the Console and shared workflows	Documentation	programme evidence	retain	104,247,255,262,264,265,279,281,295,298	-	-	8610c2a8e6bd
+264	plans/documentation_reconstruction/packages/TRD-838-estate-design.md	Phase III design for review	Documentation	programme evidence	retain	104,265,266,268,270,271,293,295,298	-	-	ba6b885c9cab
+265	plans/documentation_reconstruction/packages/TRD-838-package-manuals.md	Package manual designs	Documentation	programme evidence	retain	104,242,264,266,271,274,277,279,281,284,285,288,291	-	-	3ed51147997c
+266	plans/documentation_reconstruction/packages/TRD-838.md	Phase III · designing the documentation with Jared	Documentation	programme evidence	retain	104,242,247,253,264,265,325	-	-	fe87659b08d7
+267	plans/documentation_reconstruction/packages/TRD-839-review.zip	TRD-839-review.zip	Documentation	programme evidence	retain	104,268	-	-	504917c4908e
+268	plans/documentation_reconstruction/packages/TRD-839.md	Accepted Python replay calibration reference	Documentation	programme evidence	retain	104,242,247,266,270,271,274,277,279,281,284,285,288,291,293,295,298,299,300,305,310,311,312,325	-	-	dd4bf78d8ac8
+269	plans/documentation_reconstruction/packages/TRD-840-review.zip	TRD-840-review.zip	Documentation	programme evidence	retain	104,270	-	-	c94f03b2f907
+270	plans/documentation_reconstruction/packages/TRD-840.md	Agent dispatch, authority and recovery	Documentation	programme evidence	retain	104,242,247,271,311	-	-	b8d6427cfccd
+271	plans/documentation_reconstruction/packages/TRD-842.md	Complete package manuals in Phases IV and V	Documentation	programme evidence	retain	104,242,247,274,277,279,281,284,285,288,291,293,299,311	-	-	416167b8b817
+272	plans/documentation_reconstruction/packages/TRD-843-independent-review.md	Independent review of the research-agent manual	Documentation	programme evidence	retain	104,271,274,310	-	-	56f687833b0c
+273	plans/documentation_reconstruction/packages/TRD-843-preservation.md	trader_agents source and preservation ledger	Documentation	programme evidence	retain	104,274	-	-	4ac936c2b8d3
+274	plans/documentation_reconstruction/packages/TRD-843.md	Research agents manual reconstruction and review	Documentation	programme evidence	retain	104,271	-	-	a1b1818906fb
+275	plans/documentation_reconstruction/packages/TRD-844-independent-review.md	Independent reading of the MCP manual	Documentation	programme evidence	retain	104,271,277,310	-	-	3d8796b105ca
+276	plans/documentation_reconstruction/packages/TRD-844-preservation.md	trader_mcp source and preservation ledger	Documentation	programme evidence	retain	104,275,277	-	-	87bd22564a1d
+277	plans/documentation_reconstruction/packages/TRD-844.md	MCP manual reconstruction and review	Documentation	programme evidence	retain	104,271,275	-	-	2b1660512d44
+278	plans/documentation_reconstruction/packages/TRD-845-independent-review.md	Console API independent review	Documentation	programme evidence	retain	104,247,271,279,310	-	-	3f0a96fcd63b
+279	plans/documentation_reconstruction/packages/TRD-845.md	Console API manual reconstruction and review	Documentation	programme evidence	retain	104,271	-	-	181362685ae2
+280	plans/documentation_reconstruction/packages/TRD-846-review.md	Independent reading of the Console frontend manual	Documentation	programme evidence	retain	104,247,271,281,310	-	-	19388442db7e
+281	plans/documentation_reconstruction/packages/TRD-846.md	Console frontend manual reconstruction and review	Documentation	programme evidence	retain	104,271,280	-	-	cf28ffaaa9cc
+282	plans/documentation_reconstruction/packages/TRD-847-coverage.json	TRD-847-coverage.json	Documentation	programme evidence	retain	104,283,284	-	-	43f3b54708cf
+283	plans/documentation_reconstruction/packages/TRD-847-independent-review.md	Core platform manual independent review	Documentation	programme evidence	retain	104,247,271,284,310	-	-	5cd53bf0bd8a
+284	plans/documentation_reconstruction/packages/TRD-847.md	Core platform manual reconstruction and review	Documentation	programme evidence	retain	104,271,288	-	-	8ef6c40264bf
+285	plans/documentation_reconstruction/packages/TRD-848.md	Research manual reconstruction and review	Documentation	programme evidence	retain	104,247,271,310,316	-	-	c89fff039b31
+286	plans/documentation_reconstruction/packages/TRD-849-coverage.json	TRD-849-coverage.json	Documentation	programme evidence	retain	104,287,288	-	-	831f0688e487
+287	plans/documentation_reconstruction/packages/TRD-849-independent-review.md	Independent review of maintained strategies	Documentation	programme evidence	retain	104,247,271,288,310	-	-	a8e1941b1aee
+288	plans/documentation_reconstruction/packages/TRD-849.md	Maintained strategies manual reconstruction and review	Documentation	programme evidence	retain	104,271,287	-	-	ce2b463fc3b8
+289	plans/documentation_reconstruction/packages/TRD-850-coverage.json	TRD-850-coverage.json	Documentation	programme evidence	retain	104,291	-	-	413a231b9113
+290	plans/documentation_reconstruction/packages/TRD-850-independent-review.md	Independent review of the MLflow inference manual	Documentation	programme evidence	retain	104,247,271,291,310	-	-	ee0214d4e431
+291	plans/documentation_reconstruction/packages/TRD-850.md	MLflow inference manual reconstruction and review	Documentation	programme evidence	retain	104,271	-	-	6b0b75027f3c
+292	plans/documentation_reconstruction/packages/TRD-854-independent-review.md	Independent reading of the published entry and first two tasks	Documentation	programme evidence	retain	104,247,293	-	-	285c4fb4ff36
+293	plans/documentation_reconstruction/packages/TRD-854.md	Published entry, Console and operational handoff	Documentation	programme evidence	retain	104,242,295,299,311	-	-	9ab1541d71a9
+294	plans/documentation_reconstruction/packages/TRD-856-independent-review.md	Independent reading of the shared research journey	Documentation	programme evidence	retain	104,247,295,299	-	-	64762384b2e1
+295	plans/documentation_reconstruction/packages/TRD-856.md	Reading a research comparison and running a supplied study	Documentation	programme evidence	retain	104,242,298,311	-	-	3b735c6461dd
+296	plans/documentation_reconstruction/packages/TRD-857-fidelity.md	Independent preservation and fidelity review of product status	Documentation	programme evidence	retain	104,247,298	-	-	3c3aabb123af
+297	plans/documentation_reconstruction/packages/TRD-857-independent-review.md	Independent reading of the support-status entry and product qualification guide	Documentation	programme evidence	retain	104,247,296,298	-	-	64581910890b
+298	plans/documentation_reconstruction/packages/TRD-857.md	Reading product support and qualification	Documentation	programme evidence	retain	104,242,296,311	-	-	8fb050fa426c
+299	plans/documentation_reconstruction/packages/TRD-858-developer-research.md	Developer and quantitative-research journeys	Documentation	programme evidence	retain	104,311,316,318	-	-	a49070a6e19b
+300	plans/documentation_reconstruction/packages/TRD-858-engineer-maintainer.md	Independent engineer and maintainer journey decisions	Documentation	programme evidence	retain	104,311,312	-	-	fbafa9f7908b
+301	plans/documentation_reconstruction/packages/TRD-858-integrated-audit.json	TRD-858-integrated-audit.json	Documentation	programme evidence	retain	104,305,325	-	-	9d97b7947991
+302	plans/documentation_reconstruction/packages/TRD-858-integrated-contributor-manuals.md	Contributor support and eight-manual reread	Documentation	programme evidence	retain	104,247,305	-	-	da5dede1eb38
+303	plans/documentation_reconstruction/packages/TRD-858-integrated-developer-research.md	First-time developer and quantitative-researcher reread	Documentation	programme evidence	retain	104,247,305	-	-	20c0c74575ac
+304	plans/documentation_reconstruction/packages/TRD-858-integrated-engineer-maintainer.md	Integrated engineer and maintainer reading	Documentation	programme evidence	retain	104,247,305	-	-	fad703891412
+305	plans/documentation_reconstruction/packages/TRD-858-integrated-review.md	Phase VI integrated review after the five corrections	Documentation	programme evidence	retain	104,242,247,311,324,325,328	-	-	5c2e88dbf869
+306	plans/documentation_reconstruction/packages/TRD-858-original-failures.json	TRD-858-original-failures.json	Documentation	programme evidence	retain	104,311,315	-	-	42bbe6faae04
+307	plans/documentation_reconstruction/packages/TRD-858-original-working-links.json	TRD-858-original-working-links.json	Documentation	programme evidence	retain	104,311,315	-	-	a7d10db2de23
+308	plans/documentation_reconstruction/packages/TRD-858-publication-returns.json	TRD-858-publication-returns.json	Documentation	programme evidence	retain	104,311	-	-	99ef3a6f0fb0
+309	plans/documentation_reconstruction/packages/TRD-858-source-coverage.json	TRD-858-source-coverage.json	Documentation	programme evidence	retain	104,305,311	-	-	1ca75f276f42
+310	plans/documentation_reconstruction/packages/TRD-858-support-exposition.md	Contributor support journey and package-manual exposition	Documentation	programme evidence	retain	104,302,305,311,317	-	-	b34cc33e7e73
+311	plans/documentation_reconstruction/packages/TRD-858.md	Phase VI estate assessment	Documentation	programme evidence	retain	104,242,247,305,312,315,318	-	-	bad5cbaac1db
+312	plans/documentation_reconstruction/packages/TRD-859.md	Keep a halt in place and choose an order repair	Documentation	programme evidence	retain	104,242,247,315	-	-	ea39e4fc332b
+313	plans/documentation_reconstruction/packages/TRD-860-original-link-crosswalk.json	TRD-860-original-link-crosswalk.json	Documentation	programme evidence	retain	104,305,315,325	-	-	41d9780d98e9
+314	plans/documentation_reconstruction/packages/TRD-860-publication-returns.json	TRD-860-publication-returns.json	Documentation	programme evidence	retain	104,247,305,315	-	-	6b2c97cc45f9
+315	plans/documentation_reconstruction/packages/TRD-860.md	Published handoffs and the Reference chooser	Documentation	programme evidence	retain	104,242,247,325	-	-	c8e0c74c3fb8
+316	plans/documentation_reconstruction/packages/TRD-861.md	Reading the evidence a research demonstration produces	Documentation	programme evidence	retain	104,242,247	-	-	b26e70b01e72
+317	plans/documentation_reconstruction/packages/TRD-862.md	Reading the Quantitative Methods charter	Documentation	programme evidence	retain	104,242,247	-	-	09f44fdc104e
+318	plans/documentation_reconstruction/packages/TRD-863.md	Who publishes experiment membership for a replay?	Documentation	programme evidence	retain	104,242,247	-	-	a657e78399e9
+319	plans/documentation_reconstruction/packages/TRD-871-menu-initial.json	TRD-871-menu-initial.json	Documentation	programme evidence	retain	104,324	-	-	e7ea52420d4f
+320	plans/documentation_reconstruction/packages/TRD-871-menu.json	TRD-871-menu.json	Documentation	programme evidence	retain	104,324,328	-	-	f2360a69705f
+321	plans/documentation_reconstruction/packages/TRD-871-preview.py	Render the private TRD-871 comparison from a built copy of the reviewed site.	Documentation	programme evidence	retain	104,324	-	-	ee7c05978024
+322	plans/documentation_reconstruction/packages/TRD-871-reader-observations.jsonl	TRD-871-reader-observations.jsonl	Documentation	programme evidence	retain	104,324	-	-	a6d021a6890b
+323	plans/documentation_reconstruction/packages/TRD-871-route-map.tsv	TRD-871-route-map.tsv	Documentation	programme evidence	retain	104,324,328	-	-	f4f9bf6d1bc1
+324	plans/documentation_reconstruction/packages/TRD-871-trial.md	Choosing the Trader documentation menu	Documentation	programme evidence	retain	104,242,325,328	-	-	b2862545b4cd
+325	plans/documentation_reconstruction/packages/TRD-871.md	A simpler way into the Trader manuals	Documentation	programme evidence	retain	104,324	-	-	f5dd12d4f518
+326	plans/documentation_reconstruction/packages/TRD-872-preservation-review.md	Independent preservation and route review for TRD-872	Documentation	programme evidence	retain	104,328	-	-	8b8487303b93
+327	plans/documentation_reconstruction/packages/TRD-872-reader-review.md	Independent reader review for TRD-872	Documentation	programme evidence	retain	104,328	-	-	d45740ee7273
+328	plans/documentation_reconstruction/packages/TRD-872.md	Cutover of the approved Trader documentation menu	Documentation	programme evidence	retain	104,242,324,329	-	-	3cd7aabc7a33
+329	plans/documentation_reconstruction/packages/TRD-873-dispositions.md	Disposition of the previous manual	Documentation	programme evidence	retain	104,331	-	-	908115704cae
+330	plans/documentation_reconstruction/packages/TRD-873-page-status.tsv	TRD-873-page-status.tsv	Documentation	programme evidence	retain	3,23,104,242,329	test_information_architecture	-	a1b00f846322
+331	plans/documentation_reconstruction/packages/TRD-873.md	The formal quantitative research manual	Documentation	programme evidence	retain	104,242	-	-	b11e3d332d69
+332	plans/documentation_reconstruction/records.md	Work packages, claims and decisions	Documentation	programme method/evidence	retain	104,242,245,246,250,271,274,277,279,281,284,285,288,291	-	829	3fa30c59df3e
+333	plans/mcp_trading_research_tools_plan.md	Deprecated: Linear MCP Trading Research Tools Plan	Research architecture	deprecated history pointer	retain; roadmap and qualification contracts	104,123,136,154	873,postgres_verification,research_doc_support,test_postgres_verification_runtime,test_research_roadmap_docs	829,873	6cab1e8bb8fb
+334	plans/research_capability_roadmap.md	Research Capability Roadmap	Research architecture	architecture and dated migration	retain	3,104,123,154,170,230,233,248,333	873,postgres_verification,research_doc_support,test_postgres_verification_runtime	829,873	0453af99bf90
+335	pyproject.toml	pyproject.toml	Trader	configuration or data input	retain	243,248	postgres_verification,test_package_documentation,test_postgres_verification_runtime	829	d2e40240ae2a
+336	run_data_quality.py	External entrypoint for data quality checks.	Trader	operator entry point	retain	-	-	829	4d457765cb31
+337	run_market_data_backfill.py	External entrypoint for market data backfills.	Trader	operator entry point	retain	-	-	829	907b920b665d
+338	run_market_data_stream.py	External entrypoint for market data streaming.	Trader	operator entry point	retain	-	-	829	33dc4e076b10
+339	run_operator.py	CLI operator surface for runtime status, halt control, and reconciliation.	Trader	operator entry point	retain	248,300,312	test_package_documentation	829	edc99a14d268
+340	run_order_recovery.py	Operator entrypoint for broker/local order recovery and local cleanup.	Trader	operator entry point	retain	312	test_package_documentation	829	dd6b387d048b
+341	run_trader_service.py	Deprecated entrypoint kept only to redirect users to injected wrappers.	Trader	operator entry point	retain	-	-	829	a78634dac9c5
+342	src/mkdocs_mermaid.py	MkDocs fence formatter for Mermaid source blocks.	Documentation	former site rendering input	investigate external consumers before retiring	-	-	829	9bc2c80ec3b4
+343	src/trader/README.md	`trader`	trader	checkout; formal use WIP	retain	4,23,25,126,168,248,265,284,356,363,421	873,package	829,873	d959c99f3535
+344	src/trader/docs/architecture.md	Trader Core Architecture	trader	checkout; formal use WIP	retain	26,33,105,123,248,265,284,343,352	873,diagram-source,package	829,873	9fcd15e4e807
+345	src/trader/docs/backtesting.md	Backtesting	trader	checkout; formal use WIP	retain	27,33,105,108,123,127,129,140,154,165,243,248,250,265,284,312,343,344,346,347,348,351,352,355,356,361,362,363,364,387,404,409,418,419,428	873,package	829,873	af64747bced5
+346	src/trader/docs/backtesting_tutorial.ipynb	Backtesting inputs and performance	trader	package tutorial	retain	28,33,248,265,284,343	kernel,test_package_documentation,test_tutorial_notebooks	829	e389573a9e11
+347	src/trader/docs/behavior_atlas.md	Execution and backtest behaviour atlas	trader	checkout; formal use WIP	retain	29,33,140,169,248,265,284,343,344,363	873,diagram-source,package	829,873	64a7963189a9
+348	src/trader/docs/broker_and_portfolio.md	Broker, Execution, And Portfolio	trader	checkout; formal use WIP	retain	30,33,108,123,243,248,265,284,343,344,345,349,350,361,364	873,package	829,873	df3eab8a782b
+349	src/trader/docs/configuration.md	Configuration	trader	checkout; formal use WIP	retain	31,33,123,156,248,265,284,343,351,356,359,363,364	873,package	829,873	b09a2c1bb0a8
+350	src/trader/docs/data_model.md	Data Model	trader	checkout; formal use WIP	retain	32,33,123,156,248,265,266,284,343,351	873,package	829,873	836b18ec6dce
+351	src/trader/docs/event_store.md	Event Store And Audit	trader	checkout; formal use WIP	retain	33,34,105,108,123,124,156,243,248,250,265,279,284,299,300,343,344,345,349,350,352,356,357,358,359,360,362,363,364	873,package	829,873	50fce9b8da61
+352	src/trader/docs/execution.md	Execution	trader	checkout; formal use WIP	retain	33,35,108,123,248,265,284,343,345,347,351,359	873,package	829,873	a641f19b4f2f
+353	src/trader/docs/formal/api.md	Core platform API	trader	generated reference selection	retain	33,143,354	package,site,wheel	-	87175a961b79
+354	src/trader/docs/formal/index.md	Core platform (`trader`)	trader	formal manual	retain	33,141,142,143,353	package,site,wheel	-	0bd36b9a365f
+355	src/trader/docs/market_data.md	Market Data	trader	checkout; formal use WIP	retain	33,36,108,123,243,248,265,284,343,344,356,408	873,package	829,873	5fbca5acbcaa
+356	src/trader/docs/operations.md	Operations	trader	checkout; formal use WIP	retain	33,37,123,127,129,140,152,154,169,248,265,284,300,311,312,343,344,351,352,358,359,363,364,429	873,package	829,873	9b3f8fd863c2
+357	src/trader/docs/results_and_metrics.md	Results And Metrics	trader	checkout; formal use WIP	retain	33,38,123,243,248,250,265,266,284,318,343,345,351,360	873,package	829,873	d27593dbef71
+358	src/trader/docs/runtime.md	Runtime Orchestration	trader	checkout; formal use WIP	retain	33,39,123,248,265,284,343,363	873,package,research_doc_support,test_journey_update_guard	829,873	e10d04d54ebd
+359	src/trader/docs/runtime_hot_path_and_reconciliation.md	Runtime Hot Path And Reconciliation	trader	checkout; formal use WIP	retain	23,33,40,105,123,140,152,153,154,165,243,248,265,284,300,343,344,347,348,352,356,362,363,405,426	873,diagram-source,package	829,873	b1e386b12fbc
+360	src/trader/docs/schema.md	Schema	trader	checkout; formal use WIP	retain	33,41,123,127,129,156,248,265,268,284,318,343,350,351,352,363,422	873,package	829,873	6989dbd02eaa
+361	src/trader/docs/strategy_and_risk.md	Strategy And Risk	trader	checkout; formal use WIP	retain	33,42,108,123,156,165,243,248,265,284,288,300,315,343,344,345,348,352,355,359,360,362,363,364,418,422	873,package	829,873	f19f3fe3145c
+362	src/trader/docs/testing.md	Testing	trader	checkout; formal use WIP	retain	33,43,123,127,129,154,165,166,248,265,284,343,344,345,351,356,359,364,404,405,407,410,418	873,package	829,873	5ae924f6fbba
+363	src/trader/docs/tutorial.md	Run and inspect a local Python replay	trader	checkout; formal use WIP	retain	4,33,44,108,123,168,247,248,250,251,265,266,268,284,299,343,349,351,364,426,428	873,package	829,873	a1dcc736fd36
+364	src/trader/docs/usage.md	Trader Core Usage Reference	trader	checkout; formal use WIP	retain	33,45,123,156,248,265,284,343,344,345,348,349,361,362,363,422,426,429	873,package	829,873	a65f4d95c59c
+365	src/trader_agents/README.md	`trader_agents`	trader_agents	checkout; formal use WIP	retain	4,23,46,126,153,154,168,248,265,270,274,388,404	873,package	829,873	f03671fa0cc8
+366	src/trader_agents/docs/architecture.md	Multi-Agent Architecture	trader_agents	checkout; formal use WIP	retain	3,47,52,105,123,170,230,237,239,248,265,274,333,365,378	873,package	829,873	0a3cb5fb363f
+367	src/trader_agents/docs/checkpointing_and_recovery.md	Checkpointing And Recovery	trader_agents	checkout; formal use WIP	retain	48,52,123,153,243,248,265,270,274,365,366,368,373,374,378	873,package	829,873	ffbaca38bcc2
+368	src/trader_agents/docs/contracts.md	Agent Contracts And State	trader_agents	checkout; formal use WIP	retain	49,52,123,156,237,248,265,274,365,366,378	873,package	829,873	6c5a07d3c067
+369	src/trader_agents/docs/coordinator.md	Research Coordinator	trader_agents	checkout; formal use WIP	retain	50,52,123,243,248,265,274,365	873,package,research_doc_support	829,873	986400a0917f
+370	src/trader_agents/docs/formal/api.md	Research Agents API	trader_agents	generated reference selection	retain	52,144,371	package,site,wheel	-	89e58a1af3fc
+371	src/trader_agents/docs/formal/index.md	Research Agents	trader_agents	formal manual	retain	52,141,142,144	package,site,wheel	-	c4cfa29ce7fb
+372	src/trader_agents/docs/glossary.md	src/trader_agents/model_runtime/glossary.md	trader_agents	checkout alias	retain	230,236,237,239,243,248,265,274,365,366,374,375,378	873,package,test_package_documentation,verify_wheel_documentation	829,873	debe7ed4781e
+373	src/trader_agents/docs/mcp_integration.md	Agent-To-MCP Integration	trader_agents	checkout; formal use WIP	retain	52,54,123,243,248,265,274,365,366,374,378,391	873,package	829,873	ba3d5bdb8c78
+374	src/trader_agents/docs/model_runtime.md	Model Runtime	trader_agents	checkout; formal use WIP	retain	52,55,123,230,237,248,265,274,365,366,367,375,377,378,379,383	873,package,research_doc_support	829,873	c6dba4dccf38
+375	src/trader_agents/docs/qualification.md	Agent Qualification	trader_agents	checkout; formal use WIP	retain	52,56,109,123,154,230,236,237,248,265,274,317,365,374,376,378,379,387	873,package	829,873	75262f1b49bd
+376	src/trader_agents/docs/roles_and_authority.md	Agent Roles And Authority	trader_agents	checkout; formal use WIP	retain	3,52,57,123,140,154,230,236,237,243,248,265,270,274,310,317,333,365,369,391,394	873,package,research_doc_support	829,873	fefbc1bb7268
+377	src/trader_agents/docs/specialists.md	Current Specialist Agents	trader_agents	checkout; formal use WIP	retain	52,58,123,248,265,274,365,374,376,378,379	873,package,research_doc_support	829,873	227964a1bc00
+378	src/trader_agents/docs/tutorial.md	Agent Runtime Tutorial	trader_agents	checkout; formal use WIP	retain	4,52,59,123,248,265,274,365,395	873,package	829,873	42c66a09a676
+379	src/trader_agents/docs/usage.md	Agent Runtime Usage Reference	trader_agents	checkout; formal use WIP	retain	52,60,123,156,248,265,274,365,366,378,387	873,package	829,873	1ed0eae64f43
+380	src/trader_agents/model_runtime/glossary.md	Trader research vocabulary	trader_agents	runtime guide/vocabulary	retain; wheel and runtime	53,108,154,230,236,237,239,243,248,265,274,365,366,372,374,375,378	test_package_documentation,verify_wheel_documentation,wheel	829,873	7dd5a52047e1
+381	src/trader_agents/skills/definition-review/SKILL.md	Review a proposed component definition	trader_agents	runtime guide/vocabulary	retain; wheel and runtime	51,248,265,274,374	873,test_package_documentation,verify_wheel_documentation,wheel	829,873	50b2aebba8b0
+382	src/trader_console_api/README.md	Trader Console API	trader_console_api	checkout; formal use WIP	retain	4,23,62,248,265,266,279,359	873,package	829,873	1a1559069a72
+383	src/trader_console_api/docs/architecture.md	Trader Console API Architecture	trader_console_api	checkout; formal use WIP	retain	12,63,64,123,154,165,243,248,265,279,281,382,387	873,diagram-source,package	829,873	dcc1a46234ab
+384	src/trader_console_api/docs/formal/api.md	Trader Console API reference	trader_console_api	generated reference selection	retain	64,146,385	package,site,wheel	-	21bcf448ffa8
+385	src/trader_console_api/docs/formal/index.md	Trader Console API	trader_console_api	formal manual	retain	64,142,146,384	package,site,wheel	-	4cbfd4510f83
+386	src/trader_console_api/docs/tutorial.md	Trader Console API Tutorial	trader_console_api	checkout; formal use WIP	retain	4,64,65,123,154,165,169,248,265,279,382,383,387,418,419,426	873,package	829,873	8f2a8cfa229c
+387	src/trader_console_api/docs/usage.md	Trader Console API Usage Reference	trader_console_api	checkout; formal use WIP	retain	12,64,66,123,124,154,156,243,248,265,279,318,351,382,383,386	873,package	829,873	2a4d04b2d854
+388	src/trader_mcp/README.md	`trader_mcp`	trader_mcp	checkout; formal use WIP	retain	4,23,67,126,154,248,265,277,343,404,421	873,package	829,873	1bbe19dbb313
+389	src/trader_mcp/docs/architecture.md	MCP Architecture	trader_mcp	checkout; formal use WIP	retain	68,71,123,248,265,277,388,395	873,package	829,873	ce3f656cb865
+390	src/trader_mcp/docs/configuration.md	MCP Configuration	trader_mcp	checkout; formal use WIP	retain	69,71,123,156,248,265,277,388,395	873,package	829,873	2b76b545c10f
+391	src/trader_mcp/docs/contracts.md	MCP Tool Contracts	trader_mcp	checkout; formal use WIP	retain	3,70,71,123,156,170,233,243,248,265,277,373,376,388,389,394,395,396,413	873,package	829,873	c257bd75dc37
+392	src/trader_mcp/docs/formal/api.md	MCP API	trader_mcp	generated reference selection	retain	71,147,393	package,site,wheel	-	5420cddac2b1
+393	src/trader_mcp/docs/formal/index.md	MCP	trader_mcp	formal manual	retain	71,141,142,147	package,site,wheel	-	2c7091418ad3
+394	src/trader_mcp/docs/tools.md	MCP Tool Catalogue	trader_mcp	checkout; formal use WIP	retain	3,71,72,123,126,156,170,248,265,277,310,333,388,389,390,391,396,413	873,package,research_doc_support,test_agent_orchestration_docs,test_research_capability_docs	829,873	1e54106be8bd
+395	src/trader_mcp/docs/tutorial.md	MCP Tutorial	trader_mcp	checkout; formal use WIP	retain	4,71,73,123,168,248,265,270,277,388,390,418	873,package	829,873	75713bdc9439
+396	src/trader_mcp/docs/usage.md	MCP Usage Reference	trader_mcp	checkout; formal use WIP	retain	71,74,123,248,265,277,388,390,391,395	873,package	829,873	5c5e885a4abf
+397	src/trader_mlflow/README.md	`trader_mlflow`	trader_mlflow	checkout; formal use WIP	retain	4,23,75,248,265,266,291	873,package	829,873	e86ac59f15cf
+398	src/trader_mlflow/docs/architecture.md	MLflow Adapter Architecture	trader_mlflow	checkout; formal use WIP	retain	76,77,123,248,265,291,397,402,403	873,package	829,873	fcf02cd95ba4
+399	src/trader_mlflow/docs/formal/api.md	MLflow inference adapter API	trader_mlflow	generated reference selection	retain	77,148,400	package,site,wheel	-	745faa090738
+400	src/trader_mlflow/docs/formal/index.md	MLflow inference adapter (`trader_mlflow`)	trader_mlflow	formal manual	retain	77,141,142,148,399	package,site,wheel	-	867e4c81390a
+401	src/trader_mlflow/docs/mlflow_prediction_tutorial.ipynb	MLflow prediction normalization	trader_mlflow	package tutorial	retain	77,78,248,265,291,397,402	kernel,test_package_documentation,test_tutorial_notebooks	829	6062138302bc
+402	src/trader_mlflow/docs/tutorial.md	MLflow Prediction Tutorial	trader_mlflow	checkout; formal use WIP	retain	4,77,79,123,243,248,265,291,397	873,package	829,873	d64f8d3c2623
+403	src/trader_mlflow/docs/usage.md	MLflow Adapter Usage Reference	trader_mlflow	checkout; formal use WIP	retain	77,80,123,156,248,265,291,397,398,402	873,package	829,873	5da686abdf72
+404	src/trader_research/README.md	`trader_research`	trader_research	checkout; formal use WIP	retain	4,23,81,248,259,265,285,388,421	873,package	829,873	91e3280689ef
+405	src/trader_research/docs/architecture.md	Research Capability Architecture	trader_research	checkout; formal use WIP	retain	82,87,105,123,162,248,258,259,265,285,359,362,404,407,419	873,package	829,873	63af4cb8378a
+406	src/trader_research/docs/artifacts_and_persistence.md	Artifacts And Persistence	trader_research	checkout; formal use WIP	retain	83,87,123,124,156,165,243,248,265,277,285,299,383,387,391,394,404,405,418,419	873,package	829,873	657338b81c77
+407	src/trader_research/docs/coding.md	Isolated Coding Workspaces	trader_research	checkout; formal use WIP	retain	84,87,123,248,265,285,404	873,package	829,873	155177dec084
+408	src/trader_research/docs/data.md	Data Research Capability	trader_research	checkout; formal use WIP	retain	85,87,105,123,154,156,162,243,248,265,285,355,391,404,405,409,418,419	873,package	829,873	fe431f47f390
+409	src/trader_research/docs/demonstration_journeys.md	Research demonstration journeys	trader_research	maintained page	retain	86,87,122,140,162,169,247,248,252,259,265,285,299,404	873,package	829,873	995864ac073c
+410	src/trader_research/docs/experiments.md	Experiments	trader_research	checkout; formal use WIP	retain	87,88,123,140,162,170,243,248,259,265,285,288,345,356,366,404,405,409,418,419	873,package,research_doc_support	829,873	d3f9cd24d166
+411	src/trader_research/docs/formal/api.md	Research API	trader_research	generated reference selection	retain	87,149,412	package,site,wheel	-	c5d90c55c684
+412	src/trader_research/docs/formal/index.md	Research	trader_research	formal manual	retain	87,141,142,149	package,site,wheel	-	895e3038f88c
+413	src/trader_research/docs/knowledge.md	Knowledge Ingestion And Semantic Methodology Extraction	trader_research	checkout; formal use WIP	retain	87,89,123,170,243,248,265,285,334,391,404,405	873,package,research_doc_support,test_research_capability_docs	829,873	9fc992b6d472
+414	src/trader_research/docs/methodology.md	Computational Methodology	trader_research	checkout; formal use WIP	retain	87,90,123,154,162,248,265,285,404,419	873,package	829,873	1b13a1cf09e2
+415	src/trader_research/docs/ml.md	ML Research Capability	trader_research	checkout; formal use WIP	retain	87,91,123,170,243,248,265,285,291,404	873,package	829,873	8f2d407bc5c6
+416	src/trader_research/docs/research_evidence_tutorial.ipynb	Research evidence identities	trader_research	package tutorial	retain	87,92,248,265,285,404	kernel,test_package_documentation,test_tutorial_notebooks	829	ce38603645f6
+417	src/trader_research/docs/review.md	Independent Review	trader_research	checkout; formal use WIP	retain	87,93,123,140,154,162,243,248,265,285,391,404,409,410	873,package	829,873	42323d881693
+418	src/trader_research/docs/tutorial.md	Research Capability Tutorial	trader_research	checkout; formal use WIP	retain	4,87,94,123,124,140,153,154,162,168,220,248,259,265,285,299,345,362,364,386,387,404,405,408,409,410,419,426	873,package	829,873	8a40d9191e6d
+419	src/trader_research/docs/usage.md	Research Capability Usage Reference	trader_research	checkout; formal use WIP	retain	87,95,123,156,248,259,265,285,404,407,410,418	873,package	829,873	0849ea5cbef8
+420	src/trader_research/methodology/maintained_method_contracts.json	maintained_method_contracts.json	trader_research	machine-readable contract	retain	-	-	829	b242c3ac6f23
+421	src/trader_standard/README.md	`trader_standard`	trader_standard	checkout; formal use WIP	retain	4,23,96,248,265,288,343	873,package	829,873	51e6a0c14aca
+422	src/trader_standard/docs/architecture.md	Maintained Implementation Architecture	trader_standard	checkout; formal use WIP	retain	97,99,123,248,265,288,421,428,429	873,package	829,873	9d063cf9c1d2
+423	src/trader_standard/docs/catalogue.md	Maintained Implementation Catalogue	trader_standard	checkout; formal use WIP	retain	98,99,123,156,248,265,288,421,422,428	873,package	829,873	efb5d967693c
+424	src/trader_standard/docs/formal/api.md	Standard implementations API	trader_standard	generated reference selection	retain	99,150,425	package,site,wheel	-	774fa70c8ade
+425	src/trader_standard/docs/formal/index.md	Standard implementations (`trader_standard`)	trader_standard	formal manual	retain	99,141,142,150,424	package,site,wheel	-	8159c83cb8ac
+426	src/trader_standard/docs/strategy_authoring.md	Strategy Authoring Workflow	trader_standard	checkout; formal use WIP	retain	99,100,123,140,243,248,265,288,352,421,428	873,package	829,873	92460787d963
+427	src/trader_standard/docs/strategy_composition_tutorial.ipynb	Maintained strategy composition	trader_standard	package tutorial	retain	99,101,248,265,288,421,428	kernel,test_package_documentation,test_tutorial_notebooks	829	b1b48934304a
+428	src/trader_standard/docs/tutorial.md	Maintained Strategy Tutorial	trader_standard	checkout; formal use WIP	retain	4,99,102,123,168,247,248,250,251,265,288,299,343,345,363,364,418,421,422,423,426,429	873,package	829,873	836ce14a5b68
+429	src/trader_standard/docs/usage.md	Maintained Implementation Usage Reference	trader_standard	checkout; formal use WIP	retain	99,103,123,156,248,265,288,291,364,402,403,421,423,428	873,package	829,873	28bd63b0a7b2
+430	src/trader_standard/indicators/bindings/sma_kernel_abi.json	sma_kernel_abi.json	trader_standard	machine-readable contract	retain	-	-	829	9faa217484fa
+431	tests/trader_research/experiments/fixtures/wrong_allocator.py.txt	wrong_allocator.py.txt	Research tests	controlled fixture	retain	-	-	829	a1e8dafa598c
+432	tests/trader_research/experiments/fixtures/wrong_composite.py.txt	wrong_composite.py.txt	Research tests	controlled fixture	retain	-	-	829	4c6281d294b9
+433	tests/trader_research/knowledge/fixtures/quant_notes.txt	quant_notes.txt	Research tests	controlled fixture	retain	-	-	829	afb37ec8ed3f
+434	tests/trader_research/knowledge/fixtures/sma_method.md	Simple Moving Average	Research tests	controlled fixture	retain	-	-	829	d72036c73f73
+435	tools/mkdocs_console_reference.py	Render Console HTTP contracts and browser client JSDoc in the formal manuals.	Trader	formal build input	retain	-	site	-	acca8b3ca87e
+436	tools/mkdocs_theme/404.html	404.html	Trader	formal build input	retain	328	site,test_information_architecture	-	dd3d2a142d8b
+437	tools/mkdocs_theme/main.html	main.html	Trader	formal build input	retain	328	site	-	fa7fe18e4f23

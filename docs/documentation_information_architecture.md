@@ -1,5 +1,7 @@
 # Trader documentation information architecture
 
+> **Historical documentation decision.** This design governed the earlier documentation rewrite. The reader model and vocabulary record that decision. The current publication structure is the [formal manual](manual/index.md).
+
 This document defines the reader model, canonical vocabulary, page types, and
 ownership rules for the Trader documentation site. It is a design record for the
 documentation rewrite. It does not change runtime behavior or Python contracts.

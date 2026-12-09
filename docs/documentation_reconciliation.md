@@ -1,5 +1,7 @@
 # Documentation reconciliation report
 
+> **Historical documentation decision.** TRD-577 assessed the revision and sources described below. For current engineering ownership use the [contributor index](README.md). The [formal manual](manual/index.md) serves the current published journey.
+
 This report is the delivery record for TRD-577. It answers a practical question: after the documentation-site work,
 which pages describe the current implementation, which pages deliberately describe history or design intent, and which
 claims still need an owner decision? The repository is authoritative for behavior. Notion records task status and

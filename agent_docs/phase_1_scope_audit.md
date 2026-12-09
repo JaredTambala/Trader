@@ -1,5 +1,7 @@
 # Phase 1 Scope Audit
 
+> **Historical Phase 1 record.** The scope, task states and requirements below describe the original core-engine programme. Use [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52) for current commitments and the [contributor index](../docs/README.md) for current engineering sources.
+
 This document reconciles the refactored Phase 1 roadmap with the current codebase.
 
 ## Audit Method
