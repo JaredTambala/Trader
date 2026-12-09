@@ -29,7 +29,7 @@ pages, the package suite resolves links and anchors and executes declared exampl
 diagrams, notebook tests execute tutorials from temporary copies, and the wheel verifier checks the packaged docs.
 When a pull request changes Python source under `src/` outside docs and tests, the guard looks for a qualifying Markdown, notebook, Mermaid or reStructuredText path in the diff. Reviewers check that the change explains the behavior in the owning documentation.
 
-Exploratory studies live in the repository’s [research notebook directory](https://github.com/JaredTambala/Trader/tree/main/notebooks/research). They are run from a checkout and are separate from the package tutorials shipped in the wheel.
+Exploratory studies live in the repository’s [research notebook directory](https://github.com/JaredTambala/Trader/tree/main/notebooks/research). Run these studies and the package tutorial notebooks from a checkout. The wheel includes formal Markdown for the seven Python packages and selected runtime resources, including the agent glossary and reviewed skill.
 
 ## Package documentation
 

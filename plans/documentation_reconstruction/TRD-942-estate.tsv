@@ -119,7 +119,7 @@ id	baseline_path	purpose_or_resolved_target	owner	authority_or_lifecycle	disposi
 118	docs/documentation_index.md	docs/README.md	Trader	checkout alias	retain	119,121,123,163	-	829,873	42061c01a1c7
 119	docs/documentation_information_architecture.md	Trader documentation information architecture	Documentation	historical migration	update authority notice	23,123,242,248	873,diagram-source	829,873	a7ed0467c53d
 120	docs/documentation_migration_map.md	Documentation migration map	Documentation	historical migration	update authority notice	23,123,242	873,test_information_architecture	829,873	9c173c1a7bde
-121	docs/documentation_quality_gate.md	Documentation quality gate	Documentation	maintained page	retain	3,23,106,242,243,246,247,248,250,259,261,271,305,311,332	873	829,873	289882f1aba7
+121	docs/documentation_quality_gate.md	Documentation quality gate	Documentation	maintained page	update publication, wheel and guard descriptions	3,23,106,242,243,246,247,248,250,259,261,271,305,311,332	873	829,873	289882f1aba7
 122	docs/documentation_reconciliation.md	Documentation reconciliation report	Documentation	historical migration	update authority notice	23,106	873	829,873	bd4b9e7d017b
 123	docs/documentation_surface.md	Documentation surface inventory and navigation proposal	Documentation	historical migration	update authority notice	23,106,122	873,test_information_architecture	829,873	f424cf6ba5d7
 124	docs/environment.md	Environment And Local Services	Trader	checkout; formal use WIP	retain	4,12,23,109,123,132,154,166,167,168,220,239,243,248,250,266,349,364,375,379,383,386,387,390,407,418	873,package,test_controlled_qualification_docs,test_package_documentation	829,873	e35d704dece9

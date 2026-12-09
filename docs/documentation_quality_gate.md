@@ -91,21 +91,17 @@ a specific finding, correction and acceptance condition. Review the revised cand
 The `test` job in [`.github/workflows/ci.yml`](https://github.com/JaredTambala/Trader/blob/main/.github/workflows/ci.yml) performs these checks in order:
 
 1. `mkdocs build --strict --clean` renders the versioned site and generated `mkdocstrings` API pages. A missing nav
-   page, broken configuration, or API import fails the build. The rendered-site verifier follows article links to local files and fragments,
-   checks repository source paths against the checkout, and opens the Reference chooser from the homepage menu.
+   page, broken configuration, or API import fails the build. The rendered-site verifier follows article links to local files and fragments
+   and checks repository source paths against the checkout. The publication tests compare the formal routes with search and sitemap entries and verify the menu from each article and the 404 page.
 2. `validate_mermaid.py` parses editable `.mmd` files and fenced Mermaid blocks, checking declarations, IDs, and
    delimiters.
 3. The documentation quality pytest command runs package link/anchor and executable-fence checks, source-excerpt
    drift tests, temporary-copy notebook execution, research/agent/qualification/roadmap contracts, and the development
    harness contract.
-4. The wheel is built and both installation-profile and packaged-documentation verifiers check that package-owned
-   README, Markdown, and notebook files survive distribution.
-5. On pull requests, `verify_journey_updates.py` compares the base and head revisions. A Python change under `src/`
-   must include a Markdown, notebook, Mermaid, README, or executable example change in the same pull request.
+4. The installation-profile verifier exercises fresh wheel installations. The packaged-documentation verifier checks that each of the seven Python packages ships its formal `index.md` and `api.md`. It also checks the bytes of the runtime glossary and reviewed Supervisor skill. Package READMEs and tutorial notebooks are checkout material.
+5. On pull requests, `verify_journey_updates.py` compares the base and checked-out revisions. Changes to Python files under `src/` outside tests and docs require a qualifying path in the same diff. Eligible paths are the root README and Markdown, notebook, Mermaid or reStructuredText files under `docs/`, `examples/` or package `src/…/docs/` directories.
 
-The last rule is intentionally a change-level guard rather than a prose-quality score. It prevents a public behavior
-change from silently bypassing the owning documentation review; the documentation suites still determine whether the
-changed material is linked, faithful, executable, and consistent with the implemented contracts.
+The guard checks the presence of a qualifying path. The reviewer checks that the owning documentation explains the changed behavior and its qualifications. The documentation tests exercise links, excerpts and declared examples.
 
 ## Running the gate locally
 
