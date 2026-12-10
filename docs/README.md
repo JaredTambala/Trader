@@ -126,7 +126,7 @@ The earlier [Getting Started workflow](workflows/getting_started.md), [research 
 
 ## Historical decisions and open reviews
 
-The [history index](history/README.md) collects earlier platform and research decisions. The [Product Intent draft](product_intent.md) records the October vision discussion. Current delivery commitments live in Notion. The [documentation estate inventory](../plans/documentation_reconstruction/inventory.md#december-2026-checkout-dispositions) distinguishes active sources, design, drafts and historical records. It links the earlier migration evidence and identifies open reader reviews.
+The [history index](history/README.md) collects earlier platform and research decisions. [Product Intent](product_intent.md#accepted-product-direction) records the accepted product direction and preserves the earlier vision, requirements and dated audits. Current delivery commitments live in Notion. The [documentation estate inventory](../plans/documentation_reconstruction/inventory.md#december-2026-checkout-dispositions) distinguishes active sources, design, drafts and historical records. It links the earlier migration evidence and identifies open reader reviews.
 
 ## Ownership rule
 

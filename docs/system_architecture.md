@@ -1,6 +1,16 @@
 # Trader System Architecture
 
-Trader’s seven Python packages ship in one distribution. The browser Console, the HTTP API and the execution worker run as separate processes. To see where a request stops, follow one read and one command across those boundaries.
+Trader runs locally. Seven Python packages ship in one distribution, while market-data ingestion, trading, the Console API and research workers have distinct process lifetimes. The most important boundary is who can change a portfolio. A notebook or a specialist can ask for a historical experiment. The execution service owns admission and broker submission for a running trading account.
+
+## From market data to a portfolio
+
+**Today, a stored bar can wake the paper executor.** The ingestion process persists the observation in PostgreSQL and sends a notification. The executor reads eligible market context and the account state, gathers the strategy output, checks risk and reserves the cash or shares needed by admitted orders. Control is checked again before a broker call. A partial fill advances the account only by the newly confirmed quantity. An outstanding order continues to reserve capacity for its unfilled part. If the external account cannot be established at startup, the service blocks trading. [Execution and reconciliation](_packages/trader/runtime_hot_path_and_reconciliation.md)
+
+The maintained target strategy nets desired holdings against positions and defers symbols with pending orders. A mandate violation can reject the proposed book with its original targets intact. The accepted design also allows risk to reduce a target before sizing orders, or to intervene between rebalances under the configured policy. Those behaviours need their own qualification. [Rebalance calculation](../src/trader_standard/strategies/target_rebalance.py) · [Mandate cases](../tests/trader/portfolio/test_portfolio_mandate.py)
+
+**Replay shares the decision cycle with the paper service.** A backtest advances on historical information availability and uses an internal broker under the declared price and cost assumptions. The paper service receives reports from Alpaca. A calculation can run asynchronously, but one coordinator gathers the result before its account owner applies risk and orders. From the same starting state, strategy, settings, ordered observations and fills, both modes should produce the same order instructions. A different broker fill changes the account the strategy sees at its next decision. [Runtime and execution modes](_packages/trader/runtime.md)
+
+**The funded and scaled deployment is a design target.** After explicit funded activation, the engine should manage orders automatically for that strategy’s distinct portfolio at one brokerage. A paper instance can then run beside it for comparison. Independent portfolio owners and bounded local compute workers are the proposed way to share one machine with research jobs. Preventing competing processes from owning the same deployment, protecting trading capacity under research load and qualifying remote recovery require further work. [Product boundaries](product_state.md#how-the-accepted-vision-maps-to-the-implementation) · [Accepted operating model](product_intent.md#accepted-product-direction)
 
 ## Dependency map
 
@@ -186,7 +196,8 @@ chart-side workaround. Superset remains outside this workflow boundary.
 
 | State | Authority |
 | --- | --- |
-| Runtime bars, runs, cycles, orders, fills, positions, metrics, and halts | Trader Postgres event store and broker truth where explicitly defined |
+| Stored market-data bars, run and cycle records, local order and fill evidence, account snapshots, metrics and halt state | Trader’s PostgreSQL event store retains the local record. Historical replay uses the declared simulated broker and account. |
+| External brokerage account, positions, orders and fills | The brokerage is authoritative for its account. The local store retains what the executor observed, when it observed it, and which decisions followed. |
 | Research artifacts, sessions, evidence, and accepted public decisions | canonical research Postgres store |
 | In-progress agent execution position | separate LangGraph Postgres checkpoint store |
 | Model and agent observation/evaluation projections | MLflow, non-authoritative unless a specific artifact contract says otherwise |
@@ -216,8 +227,7 @@ the account-owning thread. Custom asynchronous strategy computation remains supp
 decision inputs and diagnostic context; run-owned resources close before successful terminal evidence is published.
 Research specifications retain the selected core account admission policy in their canonical identity and pass it
 through the resolved execution boundary. MCP adapts that selection without owning a second accounting model.
-External paper service startup and reconciliation establish scoped account/history baselines before dispatch; full
-external reservation lifecycle integration remains a separate qualification boundary. Package-level details belong in
+External paper service startup and reconciliation establish scoped account/history baselines before dispatch; confirmed paper updates advance that account and its reservations. A confirmed pre-send intent under buffered persistence and recovery of ambiguous external sends remain separate qualification boundaries. See [paper intent durability](_packages/trader/execution.md#proposed-paper-intent-durability-barrier). Package-level details belong in
 the [strategy/risk contract](_packages/trader/strategy_and_risk.md) and
 [runtime architecture](_packages/trader/runtime_hot_path_and_reconciliation.md).
 
@@ -285,8 +295,7 @@ The complete placement rules, narrative contract, dependency exceptions, and sta
 ## Qualified equity research extension path
 
 The public library path now composes retained raw equity captures/session/action evidence, cutoff-bound inputs,
-execution-consistent labels and supplied forecast retention with maintained target strategies and one core funded
-account. Core owns netting, mandates, exact recorded-open/basket execution, actions, financing/conditional loans,
+execution-consistent labels and supplied forecast retention with maintained target strategies and one simulated account funded with the backtest’s declared starting capital. Core owns netting, mandates, exact recorded-open/basket execution, actions, financing/conditional loans,
 terminal handling and daily/matched results. Research owns deterministic label/forecast artifacts; their shared
 window value lives in Foundation. The [E1–E8 matrix](_packages/trader/backtesting.md#qualified-e1e8-public-extension-profiles)
 records bounded PostgreSQL extension qualification. Fitted study producers and Console authoring remain separate;

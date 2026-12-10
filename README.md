@@ -1,8 +1,12 @@
 # Trader
 
-Trader is an ecosystem for the discovery, research and exploitation of stock trading strategies. Quantitative researchers use it to define an investable hypothesis, examine the data behind it, test a rule under stated execution and risk assumptions, and decide whether the evidence supports using it.
+Trader is a local platform for quantitative researchers to explore market data, develop trading strategies and operate them in live markets. The researcher directs the work and judges what the evidence supports. Today the engine runs historical backtests and connects to Alpaca for paper trading. The product goal extends the same event-driven decision logic to a funded brokerage account after the user explicitly authorises the strategy.
 
-Read the [Trader ecosystem](docs/manual/index.md) for the product overview and the [Getting Started guide](docs/manual/getting-started.md) to try a first research decision. The package table below identifies the engineering owners in this checkout.
+- **Explore a question in code.** The [research notebooks](notebooks/research/README.md) show how to inspect retained observations, compare signals and keep a negative or inconclusive result. Trader’s intended workspace also lets a researcher start with a blank notebook, import their own data and finish with a plot or observation. A formal study can grow out of that exploration.
+- **Build a strategy and challenge it.** A strategy defines its signals, how it allocates capital and which assets are eligible. Historical replay shows the orders, fills and portfolio that follow under the chosen costs and risk rules. Researchers can use Python directly or delegate bounded work to research agents. Parameter searches and sealed holdouts work in defined cases. General walk-forward evaluation and end-to-end model training are development targets.
+- **Operate a portfolio.** The local ingestion process supplies market data to a separate executor. In the maintained rebalance path the strategy calculates the orders needed to reach its target, and the engine checks risk before sending them. In the intended funded workflow each strategy manages its own portfolio at one brokerage. After activation the engine handles individual orders automatically. The brokerage supplies the account’s positions and fills.
+
+Read the [Trader ecosystem](docs/manual/index.md) for the product overview or use [Getting Started](docs/manual/getting-started.md) to follow a research decision. The [product state](docs/product_state.md) identifies the evidence and limits for each capability. The [system architecture](docs/system_architecture.md) follows research requests and trading decisions through their respective processes.
 
 It is distributed as one project but organized into packages with explicit dependency and documentation ownership:
 
