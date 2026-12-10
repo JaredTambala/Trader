@@ -1,14 +1,15 @@
 """Change selection for the hosted CI workflow.
 
-Subject: Choosing documentation checks or full qualification for a GitHub event.
+Subject: Choosing documentation, development or full qualification for a GitHub event.
 Level: Repository integration.
 Collaborators: Real Git histories and the workflow's selector entry point.
 Guarantees: The whole proposed change determines scope, including removals and
-mode changes. Missing history and manual runs retain the full suite.
+mode changes. Release qualification follows the merge destination.
 Non-goals: Starting hosted runners or qualifying Trader runtime behaviour.
 """
 
 import os
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -26,7 +27,7 @@ def _git(*args: str) -> str:
 
 @pytest.fixture
 def base(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    """Create a two-branch repository with its base recorded in origin/main."""
+    """Create a two-branch repository with distinct development and main references."""
     monkeypatch.chdir(tmp_path)
     for key in list(os.environ):
         if key.startswith("GIT_"):
@@ -41,75 +42,98 @@ def base(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     _git("add", ".")
     _git("commit", "-qm", "base")
     _git("update-ref", "refs/remotes/origin/main", "HEAD")
+    _git("update-ref", "refs/remotes/origin/develop", "HEAD")
     _git("switch", "-qc", "topic")
     return _git("rev-parse", "HEAD")
 
 
-def _profile(event: str, ref: str, before: str) -> str:
-    env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF=ref, CI_DEFAULT_BRANCH="main", CI_COMPARE_BASE=before)
-    return subprocess.check_output([sys.executable, str(SELECTOR)], env=env, text=True).strip()
+def _checks(event: str, ref: str, before: str, target: str = "") -> tuple[str, list[str]]:
+    output = Path(".git/ci-output").resolve()
+    output.write_text("")
+    env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF=ref, GITHUB_BASE_REF=target, CI_COMPARE_BASE=before, GITHUB_OUTPUT=str(output))
+    subprocess.run([sys.executable, str(SELECTOR)], env=env, check=True, capture_output=True)
+    fields = dict(line.split("=", 1) for line in output.read_text().splitlines())
+    return fields["profile"], json.loads(fields["targets"])
 
 
-def test_documentation_push_pr_and_publication(base: str) -> None:
-    """Choose documentation checks for an ordinary guide, including a new branch push."""
+def test_documentation_uses_focused_development_and_full_promotion(base: str) -> None:
+    """The same tree takes focused documentation on develop and full qualification on main."""
     Path("docs").mkdir()
     Path("docs/guide with spaces.md").write_text("Research guide\n")
     _git("add", ".")
     _git("commit", "-qm", "docs")
-    assert _profile("push", "refs/heads/topic", "0" * 40) == "docs"
-    assert _profile("pull_request", "refs/pull/5/merge", base) == "docs"
-    assert _profile("push", "refs/heads/main", base) == "docs"
-    assert _profile("workflow_dispatch", "refs/heads/main", base) == "full"
-    assert _profile("push", "refs/tags/v1", base) == "full"
+    assert _checks("push", "refs/heads/topic", "0" * 40)[0] == "docs"
+    assert _checks("push", "refs/heads/develop", base)[0] == "docs"
+    assert _checks("pull_request", "refs/pull/5/merge", base, "develop")[0] == "docs"
+    assert _checks("pull_request", "refs/pull/5/merge", base, "main")[0] == "full"
+    assert _checks("push", "refs/heads/main", base)[0] == "full"
+    assert _checks("workflow_dispatch", "refs/heads/develop", base)[0] == "full"
+    assert _checks("push", "refs/tags/v1", base)[0] == "full"
 
 
-def test_branch_includes_earlier_code_and_both_sides_of_rename(base: str) -> None:
-    """A docs-only last commit cannot conceal earlier code or a removed executable input."""
-    Path("docs").mkdir()
-    _git("mv", "engine.py", "docs/example.md")
-    _git("commit", "-qm", "retire implementation")
+def test_application_changes_select_owning_context_and_changed_tests(base: str) -> None:
+    """Select a changed package context once, plus changed tests outside it and boundary checks."""
+    for name in ("src/trader/portfolio/target.py", "tests/trader/portfolio/test_target.py", "tests/trader/runtime/test_order.py"):
+        path = Path(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("pass\n")
+    _git("add", ".")
+    _git("commit", "-qm", "change portfolio behaviour")
     previous = _git("rev-parse", "HEAD")
     Path("README.md").write_text("Next steps\n")
     _git("commit", "-qam", "describe change")
-    assert _profile("push", "refs/heads/topic", previous) == "full"
-    assert _profile("pull_request", "refs/pull/5/merge", base) == "full"
-    assert _profile("push", "refs/heads/main", base) == "full"
+    expected = ("development", ["tests/cross_package/boundaries", "tests/trader/portfolio", "tests/trader/runtime/test_order.py"])
+    assert _checks("push", "refs/heads/topic", previous) == expected
+    assert _checks("pull_request", "refs/pull/5/merge", base, "develop") == expected
+    assert _checks("push", "refs/heads/develop", base) == expected
+    assert _checks("push", "refs/heads/main", base)[0] == "full"
+
+
+def test_renamed_implementation_remains_an_application_change(base: str) -> None:
+    """A rename to Markdown cannot hide the removed Python implementation."""
+    Path("docs").mkdir()
+    _git("mv", "engine.py", "docs/example.md")
+    _git("commit", "-qm", "retire implementation")
+    assert _checks("push", "refs/heads/topic", base)[0] == "development"
 
 
 @pytest.mark.parametrize("name", ["docs/example.ipynb", "docs/product_intent.md", "docs/helper.py", ".github/workflows/ci.yml", "pyproject.toml"])
-def test_executable_inputs_and_unknown_paths_get_full_coverage(base: str, name: str) -> None:
-    """Preserve full coverage for build inputs, notebooks, harness inputs and workflow changes."""
+def test_executable_inputs_use_development_checks(base: str, name: str) -> None:
+    """Inputs to builds, runtime and harnesses do not enter the reader-document route."""
     path = Path(name)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("fixture\n")
     _git("add", ".")
     _git("commit", "-qm", "change input")
-    assert _profile("push", "refs/heads/topic", base) == "full"
+    assert _checks("push", "refs/heads/develop", base)[0] == "development"
 
 
-def test_missing_empty_and_non_regular_comparisons_keep_full_ci(base: str) -> None:
-    """Missing history, an empty diff, or an executable README selects full CI."""
-    assert _profile("push", "refs/heads/main", base) == "full"
+def test_missing_empty_and_mode_changes_still_run_development_checks(base: str) -> None:
+    """A non-release branch with uncertain history still runs the fixed boundary suite."""
+    expected = ("development", ["tests/cross_package/boundaries"])
+    assert _checks("push", "refs/heads/develop", base) == expected
     _git("update-index", "--chmod=+x", "README.md")
     _git("commit", "-qm", "executable README")
-    assert _profile("push", "refs/heads/main", base) == "full"
-    assert _profile("push", "refs/heads/main", "0" * 40) == "full"
-    _git("update-ref", "-d", "refs/remotes/origin/main")
-    assert _profile("push", "refs/heads/topic", base) == "full"
+    assert _checks("push", "refs/heads/develop", base) == expected
+    assert _checks("push", "refs/heads/develop", "0" * 40) == expected
+    _git("update-ref", "-d", "refs/remotes/origin/develop")
+    assert _checks("push", "refs/heads/topic", base) == expected
 
 
-def test_workflow_keeps_the_documentation_gate_for_both_profiles() -> None:
-    """Both profiles build and verify the manual; full runs also execute the qualification jobs."""
-    workflow_path = SELECTOR.parents[1] / ".github/workflows/ci.yml"
-    workflow = yaml.load(workflow_path.read_text(), Loader=yaml.BaseLoader)
+def test_workflow_reserves_offline_browser_and_postgres_campaigns_for_full_ci() -> None:
+    """Development executes its own tests and the Console unit checks; promotion adds all campaigns."""
+    workflow = yaml.load((SELECTOR.parents[1] / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
     assert {"push", "pull_request", "workflow_dispatch"} <= workflow["on"].keys()
     jobs = workflow["jobs"]
-    assert jobs["test"]["needs"] == "scope"
     steps = {step["name"]: step for step in jobs["test"]["steps"] if "name" in step}
-    for name in ("Build documentation site", "Validate Mermaid diagrams", "Documentation quality gate", "Verify packaged documentation"):
-        assert "if" not in steps[name]
-    for name in ("Offline tests", "Ruff", "Mypy"):
-        assert steps[name]["if"] == "needs.scope.outputs.profile != 'docs'"
-    for name in ("console", "uj08-qualification", "uj09-qualification"):
+    assert "if" not in steps["Require a selected CI profile"]
+    assert "if" not in steps["Documentation quality gate"]
+    assert steps["Focused development tests"]["if"] == "needs.scope.outputs.profile == 'development'"
+    assert steps["Offline tests"]["if"] == "needs.scope.outputs.profile == 'full'"
+    assert jobs["console"]["if"] == "needs.scope.outputs.profile != 'docs'"
+    for step in jobs["console"]["steps"]:
+        if "playwright install" in step.get("run", "") or "CONSOLE_BROWSER_TESTS" in step.get("env", {}):
+            assert step["if"] == "needs.scope.outputs.profile == 'full'"
+    for name in ("uj08-qualification", "uj09-qualification"):
         assert jobs[name]["needs"] == "scope"
-        assert "needs.scope.outputs.profile != 'docs'" in jobs[name]["if"]
+        assert jobs[name]["if"] == "needs.scope.outputs.profile == 'full'"

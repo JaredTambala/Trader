@@ -93,8 +93,10 @@ raw hidden scratchpad persistence.
 
 ## Worktrees And Integration
 
-- Reserve `main` for reviewed integrations. Before the first edit on **every new work item**, including
-  documentation, start a linked worktree on its own branch from the agreed base. Resume in that item's worktree.
+- Use one shared `develop` branch for routine integration. Before the first edit on **every new work item**, including
+  documentation, start a linked worktree on its own branch from the current `develop` tip. Review and merge work back
+  into `develop` after focused checks. Promote a significant, fully qualified revision to `main` through the protected
+  landing process. Resume existing items in their own worktrees.
   Keep the primary checkout on `main`. Never write, stage, commit or amend task changes there.
 - Follow the [development harness](docs/development_harness.md#protect-main-and-start-isolated-work) to activate
   the local commit guard and start work. Confirm the path, branch, base commit and `git status --short` before

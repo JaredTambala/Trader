@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       profile: ${{ steps.changes.outputs.profile }}
+      targets: ${{ steps.changes.outputs.targets }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,12 +18,8 @@ jobs:
       - id: changes
         name: Select checks for this change
         env:
-          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           CI_COMPARE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          profile=$(python3 tools/ci_scope.py)
-          echo "profile=$profile" >> "$GITHUB_OUTPUT"
-          echo "Selected CI profile: $profile"
+        run: python3 tools/ci_scope.py
 
   test:
     needs: scope
@@ -30,6 +27,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Require a selected CI profile
+        env:
+          PROFILE: ${{ needs.scope.outputs.profile }}
+          SCOPE_RESULT: ${{ needs.scope.result }}
+        run: |
+          test "$SCOPE_RESULT" = success
+          case "$PROFILE" in docs|development|full) ;; *) exit 1 ;; esac
+
       - uses: actions/checkout@v4
         with:
           # The PR journey guard compares the synthetic merge with its base parent.
@@ -87,8 +92,14 @@ jobs:
         if: needs.scope.outputs.profile != 'docs'
         run: uv run mypy
 
+      - name: Focused development tests
+        if: needs.scope.outputs.profile == 'development'
+        env:
+          CI_TEST_TARGETS: ${{ needs.scope.outputs.targets }}
+        run: uv run python tools/ci_scope.py --run-focused
+
       - name: Offline tests
-        if: needs.scope.outputs.profile != 'docs'
+        if: needs.scope.outputs.profile == 'full'
         run: uv run pytest -m 'not postgres'
 
       - name: Build distribution
@@ -102,7 +113,7 @@ jobs:
 
   console:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.profile != 'docs' }}
+    if: needs.scope.outputs.profile != 'docs'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -123,8 +134,10 @@ jobs:
         working-directory: apps/trader-console
       - run: uv run python -m trader_console_api.openapi --output contracts/trader-console/openapi.json --check
       - run: npx playwright install --with-deps chromium
+        if: needs.scope.outputs.profile == 'full'
         working-directory: apps/trader-console
       - name: Real database and browser workflows (includes production build)
+        if: needs.scope.outputs.profile == 'full'
         env:
           CONSOLE_DEMO_TESTS: "1"
           CONSOLE_BROWSER_TESTS: "1"
@@ -134,7 +147,7 @@ jobs:
 
   uj08-qualification:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.profile != 'docs' }}
+    if: needs.scope.outputs.profile == 'full'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -182,7 +195,7 @@ jobs:
 
   uj09-qualification:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.profile != 'docs' }}
+    if: needs.scope.outputs.profile == 'full'
     runs-on: ubuntu-latest
     services:
       postgres:

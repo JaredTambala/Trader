@@ -41,6 +41,7 @@ def batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> harness.HarnessCon
     _git(tmp_path, "config", "user.email", "test@example.com")
     (tmp_path / ".gitignore").write_text(".worktrees/\n.trader-development/\n")
     manifest = yaml.safe_load((ROOT / "plans/development_tracks.yaml").read_text())
+    manifest["repository"]["base_branch"] = "main"  # This fixture exercises a release batch.
     intent = manifest["product_intent"]["source"]
     (tmp_path / "docs").mkdir()
     (tmp_path / intent).write_bytes((ROOT / intent).read_bytes())

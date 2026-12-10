@@ -57,7 +57,7 @@ def shared_server():
 
 
 def _config(root):
-    subprocess.run(["git", "init", "-b", "main"], cwd=root, check=True)
+    subprocess.run(["git", "init", "-b", "develop"], cwd=root, check=True)
     subprocess.run(
         [
             "git",

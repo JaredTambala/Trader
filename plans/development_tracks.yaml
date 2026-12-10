@@ -3,7 +3,7 @@ version: 1
 # This is a local execution manifest, not the planning database. Notion remains
 # authoritative for assignment, dependencies, priority, and delivery status.
 repository:
-  base_branch: main
+  base_branch: develop
   worktrees_dir: .worktrees
   state_dir: .trader-development/state
 
@@ -98,7 +98,7 @@ tracks:
       - envelope and error contracts
       - capability and authority tests
     branch: dev/mcp-capabilities
-    merge: {mode: independent, target: main}
+    merge: {mode: independent, target: develop}
     depends_on: []
     serves: [assess_agents, choose_next_work]
     scenarios: [qualify-agent-path, choose-next-track]
@@ -134,7 +134,7 @@ tracks:
       - real-model execution
       - recovery, trace, and evaluation evidence
     branch: dev/agent-identities
-    merge: {mode: stacked, target: main, after: [mcp-capabilities]}
+    merge: {mode: stacked, target: develop, after: [mcp-capabilities]}
     depends_on: [mcp-capabilities]
     serves: [assess_agents, choose_next_work]
     scenarios: [qualify-agent-path, choose-next-track]
@@ -167,7 +167,7 @@ tracks:
       - evidence review and authoring
       - accessible failure and progress states
     branch: dev/console-experience
-    merge: {mode: independent, target: main}
+    merge: {mode: independent, target: develop}
     depends_on: []
     serves: [choose_next_work, trust_data, trust_backtest]
     scenarios: [choose-next-track, trust-data-source, trust-backtest-result]
@@ -196,7 +196,7 @@ tracks:
       - quality and coverage reports
       - bounded loading and provenance
     branch: dev/data-sources
-    merge: {mode: independent, target: main}
+    merge: {mode: independent, target: develop}
     depends_on: []
     serves: [trust_data, choose_next_work]
     scenarios: [trust-data-source, choose-next-track]
@@ -229,7 +229,7 @@ tracks:
       - risk and order evidence
       - persistence and reconciliation
     branch: dev/backtest-reality
-    merge: {mode: stacked, target: main, after: [data-sources]}
+    merge: {mode: stacked, target: develop, after: [data-sources]}
     depends_on: [data-sources]
     serves: [trust_backtest, choose_next_work]
     scenarios: [trust-backtest-result, choose-next-track]
@@ -262,7 +262,7 @@ tracks:
       - deterministic admission and validation
       - experiment and evaluation loops
     branch: dev/strategy-research
-    merge: {mode: stacked, target: main, after: [backtest-reality]}
+    merge: {mode: stacked, target: develop, after: [backtest-reality]}
     depends_on: [data-sources, backtest-reality]
     serves: [assess_strategy, trust_data, trust_backtest]
     scenarios: [advance-strategy-candidate, trust-data-source, trust-backtest-result]

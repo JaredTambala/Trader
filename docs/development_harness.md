@@ -13,21 +13,25 @@ record of which revision passed.
    [verification policy](../AGENTS.md#verification-policy) for the changed surfaces. A database check needs
    [a private database pair](#run-parallel-work-on-one-local-postgresql-server). A paid model trial needs
    [a separately authorised campaign](#model-qualification).
-3. When a change is ready for review, record the source revision, checks and limitations on the work item.
-   An integration owner follows [the landing procedure](#land-a-tested-combination), including for a single
-   source. It binds the combined checks and decision to one candidate. Verify the landed journey before
-   recording delivery in Notion.
+3. Record the source revision, focused checks and review decision on the work item. Integrate reviewed work on
+   `develop`. For release, the integration owner follows [the main landing procedure](#land-a-tested-combination)
+   for the selected revision and verifies the landed journey before recording release in Notion.
 
 The local manifest describes executable worktree setup and checks. Its `status` and `report` commands can
 help an owner inspect progress across several worktrees. Use the existing Notion item for handoff and resume.
 
-## CI check selection
+## Development and release checks
 
-A change confined to ordinary Markdown guides runs the documentation suite, strict manual build, link and diagram checks, and distribution checks. GitHub skips the full offline suite, Console browser job and UJ-08/UJ-09 database campaigns for that change. Eligible files are the root README and agent instructions, Markdown under `docs/`, and package READMEs and Markdown under `src/<package>/docs/`. The landing harness reads `docs/product_intent.md` as an approval input, so a change to that file runs full CI.
+`develop` is the shared integration branch. Start each work item in its own worktree from the current `develop` tip. Review the item and merge it into `develop` after its focused checks pass. The primary checkout stays on `main`. In a fresh clone, fetch the shared branch and create a local tracking branch before starting the first work item.
 
-A review branch is compared with its common ancestor with the default branch. A pull request uses the base from its event and the checked-out merge result. A push to the default branch covers the whole update from its previous tip. This catches a runtime change followed by a documentation-only commit. Code, tests, notebooks, CI configuration, mixed changes and missing comparison history run full CI. To request all checks on any branch, choose **Actions → CI → Run workflow**.
+| Event | GitHub checks |
+| --- | --- |
+| Task branch push, pull request into `develop`, or push to `develop` | Documentation and distribution checks. Application changes also run Ruff, Mypy, package-boundary tests, changed test modules, and tests for matching package contexts. The Console runs lint, type checks, unit tests and API contract checks. |
+| Promotion pull request targeting `main`, push to `main`, release tag, or manual **Run workflow** | Full offline suite, documentation and packaging, Console browser workflows and both retained PostgreSQL qualification campaigns. |
 
-For landing evidence, record the event, commit, selected profile and outcomes of its required jobs. A skipped qualification job supplies no new qualification evidence.
+For task pushes, CI compares the whole branch with its common ancestor with `origin/develop`. For a pull request it checks the merge result against the event's base. On `develop` it examines the update since the previous tip. An unavailable or empty comparison still runs development checks. For example, a change to `src/trader/portfolio/` includes `tests/trader/portfolio/`; a later README edit on that task branch keeps those tests in scope. The work item supplies any further tests for a cross-package change. A change confined to ordinary Markdown guides can use the documentation checks alone.
+
+To promote a significant update, select the exact `develop` revision, run full qualification on the release candidate, and follow the [protected main landing](#land-a-tested-combination). Record the CI event, profile and results in the landing evidence. Keep the same revision through approval, publication and post-landing verification.
 
 ## Protect main and start isolated work
 
@@ -95,8 +99,7 @@ why it remains. These are delivery responsibilities; the harness advances local 
 
 The integration owner runs the harness from the primary checkout. Use the same reviewed manifest
 throughout. A short-lived batch can use `--manifest .trader-development/batch.yaml` before each
-subcommand. Copy the existing manifest there and declare the source items and one integration
-item. Keep that copy with the evidence. Each item needs its own ID, branch, worktree and checks.
+subcommand. Copy the development manifest there, set the release batch’s `repository.base_branch` to `main`, and declare the reviewed sources and one integration item targeting `main`. For a promotion from `develop`, pin its accepted revision as the source. Keep that copy with the evidence. Each item needs its own ID, branch, worktree and checks.
 The owner may run the harness from a candidate script by absolute path while keeping the working
 directory at the primary checkout. The manifest contains trusted shell commands. Review them and
 the source code before running them. Use the linked checkout's code and leave credentials out of commands.
@@ -109,7 +112,7 @@ the source code before running them. Use the linked checkout's code and leave cr
    The owner checks the profile against the repository workflows. The harness cannot tell whether a
    shell command covers CI or authenticate a human decision. Keep the reviewed plan, command results,
    base, ordered source SHAs, candidate SHA and decision reference in the Notion handoff.
-2. **Build and assemble.** Start the items and candidate on current `main`. Review each writer's
+2. **Build and assemble.** Start the release candidate on current `main`. Use the reviewed source commits from `develop` and confirm that each includes the release base. Review each writer's
    commit and run `check ITEM --profile PROFILE` for every profile. In the integration worktree,
    merge each reviewed SHA separately in the declared order using `git merge --no-ff SHA`. Resolve
    conflicts there. The gate checks ancestry and order. Prepare any squashes on the source branches

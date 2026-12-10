@@ -160,6 +160,8 @@ def test_manifest_exposes_outcomes_dependencies_checks_and_review() -> None:
         assert track.requirements
         assert track.checks
         assert track.review.question
+    assert config.base_branch == "develop"
+    assert all(track.merge.target == "develop" for track in config.tracks)
     assert config.product_intent.mission
     assert config.product_intent.source == Path("docs/product_intent.md")
     assert {journey.identifier for journey in config.product_intent.journeys} >= {
