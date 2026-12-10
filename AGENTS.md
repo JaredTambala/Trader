@@ -7,7 +7,7 @@ checklist, not a replacement for the project documentation.
 
 Trader is an ecosystem for discovering, researching and exploiting stock trading strategies from the perspective of a quantitative researcher. Data, methods, hypothesis testing, evidence review and the decision to use a strategy give the trading runtime its context. Research agents produce inspectable artifacts and have no authority to place live orders.
 
-The [formal manual](docs/manual/index.md) owns the product introduction. Its publication boundary is the ecosystem, [Getting Started](docs/manual/getting-started.md), and the eight package manuals with concepts, architecture, functions and source-generated API references. Publish from `docs/manual/` only. Keep planning, capability status and numbered experimental campaigns in the checkout. Record a page that still needs review as **Work In Progress** in the [page disposition register](plans/documentation_reconstruction/packages/TRD-873-page-status.tsv). Keep such drafts outside the formal site until reviewed.
+The [formal manual](docs/manual/index.md) owns the product introduction. Its publication boundary is the ecosystem, [Getting Started](docs/manual/getting-started.md), and the eight package manuals with concepts, architecture, functions and source-generated API references. Publish from `docs/manual/` only. Keep technical qualification evidence and numbered experimental campaigns in the checkout. Use Notion for product planning. Record a page that still needs review as **Work In Progress** in the [page disposition register](plans/documentation_reconstruction/packages/TRD-873-page-status.tsv). Keep such drafts outside the formal site until reviewed.
 
 Use the existing documentation as the source of truth:
 
@@ -48,8 +48,7 @@ Use Notion as the source of truth for development planning and progress:
   tools. Agent code should call MCP tools, not platform internals, when a tool exists.
 - `trader_mlflow`: optional MLflow pyfunc loading and prediction normalization over core prediction contracts. It does
   not own training governance, strategy mapping, or agent decisions.
-- `trader_console_api`: outward-facing HTTP application boundary intended to become the primary human-facing way to
-  interact with Trader. It owns API contracts, scope and authorization policy, application services, transport,
+- `trader_console_api`: outward-facing HTTP application boundary for the Console and other clients. It owns API contracts, scope and authorization policy, application services, transport,
   persistence adapters, and OpenAPI. The current health and database-compatibility slice has no Trader execution
   dependency and uses read-only transactions, but those are slice-specific constraints rather than package identity.
   Future query and command capabilities must enter through explicit router, service, and repository boundaries with
@@ -77,6 +76,7 @@ raw hidden scratchpad persistence.
 
 ## Planning And Delivery Authority
 
+- Record product intent, delivery timelines and Product Owner decisions, including when they were made, in Notion. Link to those records from the checkout when helpful.
 - Notion is authoritative for work intake, assignment, priority, status, dependencies, and delivery progress.
 - The Git repository is authoritative for architecture, technical design, functional behavior, contracts,
   implementation documentation, tests, and executable evidence.

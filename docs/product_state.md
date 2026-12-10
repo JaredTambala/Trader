@@ -2,15 +2,7 @@
 
 This guide records what Trader implements, how it has been exercised and how a caller can use it. Those questions can have different answers for the same capability. Use the [capability matrix](#capability-matrix) to find the operation you need, then follow the evidence for its exact provider, revision and execution path.
 
-## How the accepted vision maps to the implementation
-
-The [accepted product direction](product_intent.md#accepted-product-direction) includes open-ended exploration through funded operation. The December baseline supports the following distinctions. In the historical equity evidence below, a *funded backtest* uses simulated starting capital and enforces the stated account constraints. Real-money operation refers to a funded brokerage account.
-
-| Area | What a researcher can use today | Intended capability still to establish |
-| --- | --- | --- |
-| Exploration and data | [Executable notebooks](../notebooks/research/README.md) inspect retained observations and keep findings, including inconclusive ones. Saved Console data scopes can replay exact retained inputs or report missing evidence. | A researcher can create an arbitrary notebook workspace, import a personal dataset, combine it with Trader data and reopen that analysis. Historical provider vintages and asset membership need evidence for each data source. |
-| Statistical research and agents | Scoped agents can retrieve sources and hand off component work. The [capability matrix](#capability-matrix) records bounded parameter searches, sealed holdouts and inference with a pinned local MLflow model. | A fitted model can be traced from training or import through held-out evaluation. Walk-forward testing combines successive out-of-sample intervals. Independent agent challenges and concurrent supervision need qualification across studies. |
-| Portfolio execution | Historical replay produces orders and fills under declared assumptions. Alpaca paper is the supported external brokerage path. The [paper qualification campaign](_packages/trader/runtime.md#paper-qualification-campaign) uses internal fixtures for admission, interruption and recovery. | User-approved funded execution, comparison against simultaneous paper fills, and recovery after ambiguous external submission need their own implementation or venue qualification. A passing backtest grants no trading authority. |
+In the equity qualification records, a *funded backtest* uses simulated starting capital and enforces the stated account constraints. Alpaca paper trading is the supported external execution mode.
 
 Development baseline reviewed on 2026-12-09.
 
@@ -42,11 +34,11 @@ In the local optimisation fixture, the caller loads sample CSV bars into a tempo
 
 Console evidence has several levels. The in-process data-to-backtest test uses real FastAPI routers and persistence doubles and ends with a command. On the same baseline, 20 API and worker tests passed with `python -B -m pytest -p no:cacheprovider -q tests/cross_package/workflows/test_console_data_to_backtest.py tests/trader_console_api/services/test_paper_operator_commands.py tests/trader_console_api/routers/test_paper_operator_commands_router.py tests/trader_console_api/services/test_backtest_worker.py`. The separate `CONSOLE_EXECUTION_TESTS=1 python -B -m pytest -p no:cacheprovider -q tests/cross_package/workflows/test_console_execution_to_review.py` passed one test against a disposable Docker PostgreSQL database. The worker executed controlled bars, produced internal fills, replayed a command idempotently and reopened the human rejection with seeded review records. The test docstring describes standalone comparison as ineligible, but its executed assertion expects eligibility on this fixture. An expired reservation without producer evidence went to reconciliation. An independent run of `CONSOLE_EXECUTION_BROWSER_TESTS=1 python -B -m pytest -o addopts= -p no:cacheprovider -q tests/cross_package/workflows/test_console_execution_to_review_browser.py` passed one real Chromium journey on the frozen source, with a worker and PostgreSQL. The distinct UJ-09 browser campaign covers decisions with missing scientific reports. Seeded review inputs and demonstrator authentication limit what those journeys establish about independent scientific producers and an installed deployment. [Command submission](https://github.com/JaredTambala/Trader/blob/49039cfed62ee4319d3394a84e18558d7949f5e7/tests/cross_package/workflows/test_console_data_to_backtest.py) · [Worker execution](https://github.com/JaredTambala/Trader/blob/49039cfed62ee4319d3394a84e18558d7949f5e7/tests/cross_package/workflows/test_console_execution_to_review.py) · [Blocked decision in Chromium](https://github.com/JaredTambala/Trader/blob/49039cfed62ee4319d3394a84e18558d7949f5e7/tests/cross_package/qualification/test_uj09_postgres_browser_campaign.py)
 
-### Discrepancies and questions for the Product Owner
+### Limits of the verified workflows
 
 - **Availability of orchestration.** The earlier initial-slice description called the runtime branch-only. The frozen main tree contains both the CLI and the Console conversation worker. The older deterministic profile at `b1f49bd` qualified a removed composition. Individual momentum and reversal runs reached independent checks and separate adoption. General reliability of current model decisions remains unknown. [Qualification baselines](#qualification-baselines) · [Authoring evidence](#following-a-definition-from-methods-to-human-adoption) · [Notion first-slice record](https://app.notion.com/p/3d0e5fade8318147b341f9468b914767)
-- **M1.5 scope.** The milestone calls for a selected idea and transfer to a different unprepared idea from additional books. Verified passage retrieval or a successful named signal meets only part of that criterion. The saved 10/30 EMA correction reached Methods on an isolated candidate and produced no admissible successor. The failure cause remains unresolved and the correction is parked for observability review. A separate headless diagnostic at `01b13aa1` used an offline provider and the real checker. A fresh kernel retained 257 events in its successful turn. The [diagnostic review record](https://app.notion.com/p/431e5fade831817082eae18bfb9fa491) identifies the separate worktree and outstanding human review. Its offline successor does not resolve the failed live correction at the frozen baseline. [M1.5 scope](https://app.notion.com/p/429e5fade8318188b92beb46df3a5fe2) · [Parked correction](https://app.notion.com/p/431e5fade8318135975bdc0dbde7ff21)
-- **Research and deployment.** The [formal manual](https://github.com/JaredTambala/Trader/blob/49039cfed62ee4319d3394a84e18558d7949f5e7/docs/manual/index.md) describes the researcher's path through discovery, research and exploitation. The candidate route, notebooks, model adapter and paper service have different inputs and authorities. At the time of that review, interface ownership, human decisions and the handoff to operations were open product questions. The [accepted December direction](product_intent.md#accepted-product-direction) assigns scientific judgment and funded activation to the researcher and order management to the engine. The current implementation supplies no automatic promotion from a run, component check or agent conclusion to trading authority. [Experiment scope](https://github.com/JaredTambala/Trader/blob/49039cfed62ee4319d3394a84e18558d7949f5e7/src/trader_research/experiments/human_proposals.py) · [Paper governance](https://github.com/JaredTambala/Trader/blob/49039cfed62ee4319d3394a84e18558d7949f5e7/src/trader_research/governance/paper_admission.py)
+- **Transfer to another research idea.** Passage retrieval and a checked signal are qualified for the named examples. Transfer to an unprepared idea from a different book remains unverified. The saved 10/30 EMA correction reached Methods on an isolated candidate and produced no admissible successor. The failure cause remains unresolved. A separate headless diagnostic at `01b13aa1` used an offline provider and the real checker. A fresh kernel retained 257 events in its successful turn. The [diagnostic review record](https://app.notion.com/p/431e5fade831817082eae18bfb9fa491) identifies the separate worktree and outstanding human review. Its offline successor does not resolve the failed live correction at the frozen baseline. [M1.5 scope](https://app.notion.com/p/429e5fade8318188b92beb46df3a5fe2) · [Parked correction](https://app.notion.com/p/431e5fade8318135975bdc0dbde7ff21)
+- **Research and deployment.** The [formal manual](https://github.com/JaredTambala/Trader/blob/49039cfed62ee4319d3394a84e18558d7949f5e7/docs/manual/index.md) describes the researcher's path through discovery, research and exploitation. The candidate route, notebooks, model adapter and paper service have different inputs and authorities. The current implementation supplies no automatic promotion from a run, component check or agent conclusion to trading authority. [Experiment scope](https://github.com/JaredTambala/Trader/blob/49039cfed62ee4319d3394a84e18558d7949f5e7/src/trader_research/experiments/human_proposals.py) · [Paper governance](https://github.com/JaredTambala/Trader/blob/49039cfed62ee4319d3394a84e18558d7949f5e7/src/trader_research/governance/paper_admission.py)
 
 ## How To Read Capability State
 
@@ -379,22 +371,12 @@ See the [component contract](_packages/trader_research/methodology.md#reusable-c
 
 ## Equity programme qualification boundary
 
-Jared's **Trader Equity Research Programme and Experiment Models**, dated 14 October 2026, is the accepted source
-for the bounded equity research requirements recorded in
-[Product Intent](product_intent.md#accepted-equity-research-programme). Source file:
-`Trader_Equity_Research_Programme_and_Experiment_Models.docx`; SHA-256
-`ab66863c60f324cc19cf36ea159d9cad00b37076741cb107f7a12e60a9d389c8`.
-The [equity programme initiative](https://app.notion.com/p/3fae5fade83181ddad5efb16318a3f32) and its
-[capability audit](https://app.notion.com/p/3fae5fade831816bb310f6a85ec84f3d) own the detailed gap plan and delivery
-status. The acceptance target is a researcher constructing strategy/risk behaviour, freezing a study, executing it,
-inspecting forecast-to-allocation-to-account evidence, challenging its result and retaining a supported decision.
+The equity profiles exercise strategy and risk interfaces, historical account execution and the evidence connecting a forecast to allocations and fills. The [equity programme](https://app.notion.com/p/3fae5fade83181ddad5efb16318a3f32) and its [capability audit](https://app.notion.com/p/3fae5fade831816bb310f6a85ec84f3d) hold the study requirements.
+
 
 **No programme-compliant E1–E8 experiment is currently qualified.** Existing BTC demonstrations, deterministic
 fixtures, agent contracts and interface validation establish narrower capabilities. They do not establish a usable
-equity research workbench or the scientific conclusions of any proposed experiment. The primary programme case is E5
-with a simple E6 allocation baseline and then a fixed-forecast cost-aware comparison. E1 is the small first case when
-minute data permit, otherwise E2; E4 is conditional, E3/E7 are later studies and E8 follows static E6. All eight are not
-required for the first release.
+equity research workbench or the scientific conclusions of any proposed experiment.
 
 The [platform readiness initiative](https://app.notion.com/p/3fae5fade831815b9abdfc5e4f4a8339) now separates the
 shared E1–E8 prerequisites from experiment implementation and Console delivery. Its completed bounded qualification exercises documented strategy/risk/prediction interfaces with known-answer inputs, actual replay and persisted account evidence. Research estimators and optimisers remain
@@ -525,8 +507,7 @@ database contract and preserves canonical identifiers, nulls, statuses and expli
 API also persists user-authored comparison definitions in its isolated `console_app` table and rereads producer
 evidence on preview/load; it never mutates canonical backtest results. The checked OpenAPI artifact is reproducible offline. Resource
 queries run in short PostgreSQL read-only transactions and have no Trader execution, broker, research, MCP, Agent, or
-MLflow dependency. Those constraints describe the current implementation, not the permanent identity of the API: the
-package is intended to grow into Trader's primary human-facing query and command boundary. The separate Next.js app
+MLflow dependency. Write operations have separate authority and transaction boundaries. The Next.js app
 now exposes `/data` for bounded OHLCV exploration and `/backtests` for experiment/run selection plus scoped single-run
 review. The review surface preserves run state, scope, assumptions, performance, strategy-versus-benchmark curves,
 drawdown, trades, positions, warnings, evidence coverage, and risk-manager composition/decision evidence; missing scope identity remains explicit while metrics are
@@ -670,9 +651,7 @@ Experiment Design handoff, scientific review, or the complete UJ-08 feature.
 
 ## Data-to-Backtest Story Audit
 
-The first detailed product-intent audit is the instrument-agnostic story in
-[Trader Product Intent](product_intent.md): a researcher qualifies a bounded data scope, carries that exact evidence
-into backtest authoring, and receives a traceable result or an actionable blocker. The Data and MCP layers already
+A researcher qualifies a bounded data scope, carries that exact evidence into backtest authoring, and receives a traceable result or an actionable blocker. The Data and MCP layers already
 provide symbol discovery, inventory manifests, quality reports, bounded loading, and matching research snapshots. The
 Console `/data` workflow provides aggregate coverage, source rows, and exact Data manifest/quality evidence. The
 backtest authoring route now accepts the selected saved scope through a typed handoff and preserves its provider
@@ -682,8 +661,7 @@ evidence, unavailable evidence, and missing scope are explicit blockers.
 The original audit separated four boundaries: Console quality/provenance evidence, exact scope handoff, replay bar
 identity, and integrated selection-to-review qualification. All four now have deterministic implementation and
 qualification evidence. The integrated fixture proves the successful human route and stale/mismatch blockers; broader
-worker failure and ambiguous-outcome campaigns remain part of the UJ-03 execution boundary. The desired journey and
-acceptance criteria live in [product_intent.md](product_intent.md).
+worker failure and ambiguous-outcome campaigns remain part of the UJ-03 execution boundary.
 
 GAP-06-01 is now delivered in the Console API and market-data workspace. `console_read.data_scope_evidence` resolves
 the Data-owned manifest and quality pair by exact symbols, asset class, timeframe/interval, bar type, UTC window,
@@ -865,13 +843,6 @@ explicitly unavailable when the outcome has no canonical session link, and no gr
 `uj09-qualification` CI job requires PostgreSQL and Chromium rather than silently skipping either. This campaign
 does not qualify deployment authentication, third-party models or independent scientific judgment, and does not by
 itself complete the broader UJ-09 feature.
-
-The functional-requirement audit sizes the remaining work relative to its boundary: FR-02 and FR-06 are medium Console
-evidence projections; FR-14 is medium once the evidence chain exists; FR-01, FR-03, FR-04, FR-05, FR-07, and FR-08 through
-FR-13 are large because they cross persistence, authority, Console, agent, runtime, or controlled-qualification seams.
-The delivery order is identity contracts, research execution/review, bounded agent qualification, paper operation, and
-then the professional case-study surface. These are relative sizes, not calendar estimates; the detailed decomposition
-and linked work items live in [product_intent.md](product_intent.md).
 
 ### Model-backed development boundary
 
@@ -1077,15 +1048,7 @@ limitations and negative findings preserved through a fresh-process reopen. This
 lineage slices while leaving model-backed design judgment, independent producer maturity, and end-to-end execution
 qualification outside the claim.
 
-The selected implementation focus is now the first Coordinator–Data–Strategy agentic slice. It will prove real-model
-agenda formation, specialist delegation, multi-asset Data tool use and bounded backfill, implementation-catalogue
-comparison, isolated reuse/adapt/author decisions, failed-admission revision, canonical evidence return, interrupts,
-restart, and fail-closed behavior. This first-slice review stopped at an admitted strategy/risk candidate. Study design and Coordinator-invoked
-deterministic execution have separate qualification requirements.
-
-The ML Signal Research Agent and active ML delivery are intentionally parked. Existing controlled ML runtime artifacts
-and behavior remain part of current product state. Roadmap `ready` labels on individual ML capabilities continue to
-describe dependency state, not selected priority; no new ML agent or ML capability work blocks the non-ML slice.
+The Coordinator–Data–Strategy review exercised agenda formation, delegation, Data tools and implementation admission within the limits of each test’s model and services. Its evidence ends at an admitted strategy/risk candidate. Study design and Coordinator-invoked execution have separate qualification requirements. The ML adapter has runtime evidence for inference. No ML specialist graph is registered.
 
 ### Agentic redesign capability plane in progress
 
@@ -1252,7 +1215,7 @@ and successor state matched exactly after reopening.
 | Maintained indicators, signals, strategies, risk managers, feature providers and prediction mappers | `trader_standard` |
 | Research implementations, specifications, runs, trials, selections, reviews and deployment evidence | Trader Postgres |
 | Source text, evidence units, embeddings and canonical method cards | `trader_research` Postgres knowledge store |
-| ML training telemetry, packaged models and registry records | Configured MLflow instance, once the planned training lifecycle exists |
+| Pinned model artifacts for inference | The optional MLflow adapter loads the supplied model reference. The MCP services do not implement the training lifecycle. |
 | MCP registration, transport envelopes and coarse policy gates | `trader_mcp` |
 | Agent planning, allowed tool use, handoffs and operational checkpoints | `trader_agents` and its configured checkpointer |
 | Human agent-session inspection and lifecycle intents | Console typed redacted projection over `research_agent_*` evidence plus Console-owned command-intent storage |
@@ -1330,21 +1293,20 @@ mutations fail closed.
 
 ## Agent State
 
-The current operational column describes this branch. The target column describes the next accepted maturity beyond
-the current first slice.
+The table identifies the runtime or service behind each role and the limits of its evidence. [Target state for research agents and supervision](https://app.notion.com/p/432e5fade831816cb9a1f8e823d41395) is documented in Notion.
 
-| Agent | Current operational state | Target state | Main gap |
-| --- | --- | --- | --- |
-| Data Research Agent | A strict model/tool loop investigates complete composite scope through role- and phase-scoped MCP, performs only approved bounded loading, revalidates evidence, and returns exact snapshot refs or typed blockers. Scripted conformance is focused; the rejected Qwen profile failed three repeated ready-scope choice tests. The still-gated LFM contract has now been run diagnostically twice and failed strict turn-schema validation before any MCP call. | Controlled Data specialist with broader calendar/provider coverage and measured behavioral reliability. | Resolve the Coordinator and Data model-choice failures before controlled real-MCP/Postgres recovery, prompt-security, and repeated evaluation. |
-| Experiment Design runtime identity | Deterministic protocol proposal services are available through MCP. | Signal and allocation study design belongs to Quantitative Methods. Existing actor names preserve receipt attribution. | Study-design authority and real-model qualification are separate delivery work. |
-| Knowledge Research Agent | No separate current identity. Full-document source ingestion, hybrid retrieval, bounded evidence dereferencing, exact claim spans, and method artifacts are currently assigned to the deterministic Quantitative Methods surface. | Optional bounded evidence investigator under the Supervisor; ordinary direct retrieval and component definition review stay with the Supervisor. | Bounded direct Supervisor retrieval for existing component contracts has offline PostgreSQL and MCP coverage. An actual model-backed source handoff remains to be qualified. Deep-worker entry, evidence return, recovery and comparative benefit evaluation are deferred and do not gate M1. |
-| Quantitative Methods Agent | Scoped component authoring exposes definition proposals and formal checks. See the [implemented role policy](_packages/trader_agents/roles_and_authority.md). | Define component meaning and propose prospective signal and allocation studies over accepted revisions and qualified inputs. | Verify the study-design handoff and protected-evidence boundary separately from the component authoring path. |
-| Research Coordinator | The user-facing model creates/revises typed agendas, delegates context-isolated Data/Strategy work, schedules disjoint work concurrently, verifies canonical refs, checkpoints decisions before receipt mutation, records decisions, interrupts for authority, supports owning-operator cancellation, and returns grounded terminal results. Scripted behavior is focused; the active LFM profile passed three Data-only selections but failed the material-ambiguity case. | Controlled supervisor extended to later accepted specialists and deterministic experiment execution tools. | Resolve and pass the complete Coordinator model gate, then controlled security/scale/recovery evidence, repeated evaluation, and final acceptance. |
-| Strategy Engineering Agent | A catalogue-first model/tool loop compares prior implementations, reuses only exact admitted versions, or authors/checks/packages/submits code through isolated Coding Workspace and admission MCP tools. An actionable failed admission cleans up the workspace and may consume one bounded new candidate attempt. | Controlled coding specialist with qualified real sandbox execution and robust bounded admission repair. | Frozen real-container, prompt-security, fresh-process repair, and repeated real-model qualification. |
-| ML Agent | Ownership and deployment MCP tools exist; no ML Agent graph exists. | Parked future ML Signal Research Agent coordinating point-in-time features, training, evaluation, MLflow registry evidence, runtime parity, and drift. | Intentionally deferred until the first non-ML agentic slice is qualified; deterministic ML lifecycle tools and model-backed qualification remain future gaps. |
-| Evaluation Agent | Optimisation Evaluation service/tool exists; no Evaluation graph exists. | Independent model-backed critic of leakage, selection, costs, robustness, completeness, and alternative explanations. | Broader attribution/evaluation tools, isolated context, agent program, and evidence-grounding evaluations. |
-| Adversarial Agent | Optimisation audit planning and judgment tools exist; no Adversarial graph exists. | Robustness & Walk-Forward Agent that synthesizes multi-agent evidence into a staged plan, operates it after approval, inspects sensitivity, and requests successors without issuing the final verdict. | General robustness and WFO tools, canonical multi-agent input contract, staged-plan schema, model policy, and behavioral qualification. |
-| Hypothesis Agent | No standalone graph; the deterministic governance service persists revisioned hypothesis cards and enforces actor authorization. | The researcher frames the claim with the Research Coordinator and Quantitative Methods. | Reconsider only if isolated divergent ideation produces measured benefit; Console and MCP creation remain future slices. |
+| Agent | Current operational state | Qualification boundary |
+| --- | --- | --- |
+| Data Research Agent | A strict model/tool loop investigates complete composite scope through role- and phase-scoped MCP, performs only approved bounded loading, revalidates evidence, and returns exact snapshot refs or typed blockers. Scripted conformance is focused; the rejected Qwen profile failed three repeated ready-scope choice tests. The still-gated LFM contract has now been run diagnostically twice and failed strict turn-schema validation before any MCP call. | Real-model recovery and repeated end-to-end evaluation remain unqualified. |
+| Experiment Design runtime identity | Deterministic protocol proposal services are available through MCP. | A deterministic proposal preserves the identity that produced it. This does not qualify a model-backed study designer. |
+| Knowledge Research Agent | No separate current identity. Full-document source ingestion, hybrid retrieval, bounded evidence dereferencing, exact claim spans, and method artifacts are currently assigned to the deterministic Quantitative Methods surface. | Bounded direct retrieval has offline PostgreSQL and MCP coverage. An independent model-backed source handoff remains unqualified. |
+| Quantitative Methods Agent | Scoped component authoring exposes definition proposals and formal checks. See the [implemented role policy](_packages/trader_agents/roles_and_authority.md). | Component checks establish reference-case behaviour. Prospective study design and access to protected evidence have separate qualification boundaries. |
+| Research Coordinator | The user-facing model creates/revises typed agendas, delegates context-isolated Data/Strategy work, schedules disjoint work concurrently, verifies canonical refs, checkpoints decisions before receipt mutation, records decisions, interrupts for authority, supports owning-operator cancellation, and returns grounded terminal results. Scripted behavior is focused; the active LFM profile passed three Data-only selections but failed the material-ambiguity case. | The complete model-choice gate remains open, including the material-ambiguity case. |
+| Strategy Engineering Agent | A catalogue-first model/tool loop compares prior implementations, reuses only exact admitted versions, or authors/checks/packages/submits code through isolated Coding Workspace and admission MCP tools. An actionable failed admission cleans up the workspace and may consume one bounded new candidate attempt. | Repeated real-model repair and fresh-process sandbox recovery remain unqualified. |
+| ML Agent | Ownership and deployment MCP tools exist; no ML Agent graph exists. | Pinned local inference has separate evidence from training, drift monitoring and agent orchestration. |
+| Evaluation Agent | Optimisation Evaluation service/tool exists; no Evaluation graph exists. | The optimisation-specific tool covers the selected dataset and strategy. Broader attribution and independent model-backed evaluation remain unqualified. |
+| Adversarial Agent | Optimisation audit planning and judgment tools exist; no Adversarial graph exists. | The optimisation audit does not cover general walk-forward or model-backed challenges. |
+| Hypothesis Agent | No standalone graph; the deterministic governance service persists revisioned hypothesis cards and enforces actor authorization. | The hypothesis card records a claim and its revision. Its existence supplies no evidence for the claim. |
 
 ## Reading older orchestration records
 
@@ -1792,7 +1754,7 @@ bytes. The default 8 MiB atomic limit cannot publish the large aggregate curve p
 show 24.90% less drain for the representative group-size mix; the separate four-event stress case improved 10.66%
 and missed its 20% target. These component observations cannot be added to whole-run improvements.
 
-The PO deferred exhaustive release qualification. The final campaign completed order/Python cohorts, stopped during
+The final campaign completed order/Python cohorts, stopped during
 universe measurements, and did not run its maintained-signal/phase cohorts. Earlier unsuccessful/interrupted
 checkpoints remain labelled by revision in [the evidence record](_packages/trader/testing.md#integrated-research-release-qualification).
 They do not supersede the [current development verdict](_packages/trader/testing.md#indicative-integrated-development-evidence).

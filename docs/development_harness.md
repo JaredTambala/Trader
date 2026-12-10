@@ -163,19 +163,14 @@ condition, and verification that prevents old and new semantics from being confu
 
 ## Product intent baseline
 
-The canonical intent record is [Trader Product Intent](product_intent.md). It preserves the human's natural-language
-vision, then records the collaboratively reviewed user journeys and functional requirements derived from it. The
-manifest points to this document and each manifest entry names at least one product feature/user journey and requirement;
-those references provide traceability and are not the work-item identity, so a low-level branch can be reviewed against
-the product behavior it is meant to enable. The decision and scenario map in the manifest is
-supporting review scaffolding; it does not replace the human vision or the intent document.
+The [product vision](https://app.notion.com/p/432e5fade83181db8348f4d6b556bbb5) and [functional requirements](https://app.notion.com/p/432e5fade83181b9b2b1f8b7714707e2) live in Notion. The harness reads the [local baseline](product_intent.md) named in the manifest to resolve journey and requirement IDs. It fingerprints the local content for its human-review check. It does not read Notion or detect changes to a Notion page.
 
-Inspect the proposed intent with `intent`. After the Product Owner has accepted that content, record the decision locally.
+Inspect the exact local baseline with `intent`. Once the Product Owner records acceptance of that baseline in Notion, use the command below to create the corresponding local review receipt. Reference the Notion decision in the receipt.
 
 <!-- verified: integration:repository tests/cross_package/documentation/test_development_harness.py -->
 ```bash
 uv run python tools/development_harness.py intent
-uv run python tools/development_harness.py review-intent accept --notes "The journeys and requirements match the current product direction."
+uv run python tools/development_harness.py review-intent accept --notes "<Notion decision URL for this baseline>"
 ```
 
 Use `review-intent revisit` when the interpretation is wrong or incomplete. A source track cannot report `ready-for-integration`

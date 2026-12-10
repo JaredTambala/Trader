@@ -4,13 +4,11 @@ Trader runs locally. Seven Python packages ship in one distribution, while marke
 
 ## From market data to a portfolio
 
-**Today, a stored bar can wake the paper executor.** The ingestion process persists the observation in PostgreSQL and sends a notification. The executor reads eligible market context and the account state, gathers the strategy output, checks risk and reserves the cash or shares needed by admitted orders. Control is checked again before a broker call. A partial fill advances the account only by the newly confirmed quantity. An outstanding order continues to reserve capacity for its unfilled part. If the external account cannot be established at startup, the service blocks trading. [Execution and reconciliation](_packages/trader/runtime_hot_path_and_reconciliation.md)
+**A stored bar can wake the paper executor.** The ingestion process persists the observation in PostgreSQL and sends a notification. The executor reads eligible market context and the account state, gathers the strategy output, checks risk and reserves the cash or shares needed by admitted orders. Control is checked again before a broker call. A partial fill advances the account only by the newly confirmed quantity. An outstanding order continues to reserve capacity for its unfilled part. If the external account cannot be established at startup, the service blocks trading. [Execution and reconciliation](_packages/trader/runtime_hot_path_and_reconciliation.md)
 
-The maintained target strategy nets desired holdings against positions and defers symbols with pending orders. A mandate violation can reject the proposed book with its original targets intact. The accepted design also allows risk to reduce a target before sizing orders, or to intervene between rebalances under the configured policy. Those behaviours need their own qualification. [Rebalance calculation](../src/trader_standard/strategies/target_rebalance.py) · [Mandate cases](../tests/trader/portfolio/test_portfolio_mandate.py)
+The maintained target strategy nets desired holdings against positions and defers symbols with pending orders. A mandate violation can reject the proposed book with its original targets intact. [Rebalance calculation](../src/trader_standard/strategies/target_rebalance.py) · [Mandate cases](../tests/trader/portfolio/test_portfolio_mandate.py)
 
-**Replay shares the decision cycle with the paper service.** A backtest advances on historical information availability and uses an internal broker under the declared price and cost assumptions. The paper service receives reports from Alpaca. A calculation can run asynchronously, but one coordinator gathers the result before its account owner applies risk and orders. From the same starting state, strategy, settings, ordered observations and fills, both modes should produce the same order instructions. A different broker fill changes the account the strategy sees at its next decision. [Runtime and execution modes](_packages/trader/runtime.md)
-
-**The funded and scaled deployment is a design target.** After explicit funded activation, the engine should manage orders automatically for that strategy’s distinct portfolio at one brokerage. A paper instance can then run beside it for comparison. Independent portfolio owners and bounded local compute workers are the proposed way to share one machine with research jobs. Preventing competing processes from owning the same deployment, protecting trading capacity under research load and qualifying remote recovery require further work. [Product boundaries](product_state.md#how-the-accepted-vision-maps-to-the-implementation) · [Accepted operating model](product_intent.md#accepted-product-direction)
+**Replay shares the decision cycle with the paper service.** A backtest advances on historical information availability and uses an internal broker under the declared price and cost assumptions. The paper service receives reports from Alpaca. A calculation can run asynchronously, but one coordinator gathers the result before its account owner applies risk and orders. To compare two runs, match the starting account, strategy, settings, order of observations and fills. A different broker fill changes the account the strategy sees at its next decision. [Runtime and execution modes](_packages/trader/runtime.md)
 
 ## Dependency map
 
@@ -45,12 +43,10 @@ adapters consume its typed dependency bundle and cannot import those concrete su
 
 The Console architecture contains `trader_console_api` as a seventh bounded package under `src/` and
 `apps/trader-console/` as a separate Next.js application. They run as separate processes; the local frontend rewrites
-supported API paths, including context, health, market data and experiment commands, to a server-configured origin. A deployment gateway and
-remote IAM remain later work.
+supported API paths, including context, health, market data and experiment commands, to a server-configured origin. The local stack provides neither a deployment gateway nor remote identity management.
 
 `trader_console_api` owns the outward-facing HTTP application boundary: request and response contracts, scope and
-authorization policy, application services, repositories, OpenAPI, and lifecycle. It is intended to become the
-primary human-facing mechanism for querying and commanding Trader. One process currently serves one server-configured
+authorization policy, application services, repositories, OpenAPI, and lifecycle. The Console uses this boundary for queries and commands. One process currently serves one server-configured
 scope and owns one lifespan-managed bounded connection pool. The implemented health and schema-compatibility slice
 reads approved database surfaces directly and imports no Trader execution, research, MCP, Agent, MLflow, or broker
 dependency. Tests enforce that current slice without imposing the same dependency or mutation policy on future API
@@ -477,7 +473,7 @@ qualification belong to [core backtesting](_packages/trader/backtesting.md#defer
 and [research persistence](_packages/trader_research/artifacts_and_persistence.md#backtest-completion-and-separate-artifact-publication).
 
 
-The [integrated research release qualification](_packages/trader/testing.md#integrated-research-release-qualification) exercises these boundaries together: managed authoring/admission, deterministic execution, ordered account mutation, asynchronous evidence writing and durable publication. Original raw hashes and authenticated comparison hashes are retained separately so new policy/completion metadata cannot conceal changed economics. This qualification adds no production boundary or compatibility path; [indicative development measurements](_packages/trader/testing.md#indicative-integrated-development-evidence) now cover complete order-heavy and admitted-Python runs. Exhaustive release qualification is deferred at the PO’s direction.
+The [integrated research release qualification](_packages/trader/testing.md#integrated-research-release-qualification) exercises these boundaries together: managed authoring/admission, deterministic execution, ordered account mutation, asynchronous evidence writing and durable publication. Original raw hashes and authenticated comparison hashes are retained separately so new policy/completion metadata cannot conceal changed economics. This qualification adds no production boundary or compatibility path; [indicative development measurements](_packages/trader/testing.md#indicative-integrated-development-evidence) now cover complete order-heavy and admitted-Python runs. The exhaustive release suite has not passed.
 
 ## Behavioural diagrams
 

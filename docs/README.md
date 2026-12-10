@@ -10,8 +10,7 @@ Older pages remain available for engineering and research in the checkout. The [
 
 ## Planning and delivery
 
-Notion is the source of truth for development work intake, assignment, priority, dependencies, and progress. Trader
-uses continuous flow rather than required sprints:
+Notion holds the [product vision](https://app.notion.com/p/432e5fade83181db8348f4d6b556bbb5), [functional requirements](https://app.notion.com/p/432e5fade83181b9b2b1f8b7714707e2), delivery timelines and Product Owner decisions. Use the development hub, roadmap and work items to find priorities, dependencies and progress. Work proceeds in continuous flow without a required sprint assignment.
 
 - [Trader Development Hub](https://app.notion.com/p/3d0e5fade83181129bdcd5d08f1e3e1b)
 - [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84)
@@ -111,7 +110,7 @@ worked application of this standard; other pages are not certified by that examp
 When behaviour or evidence changes, identify the affected concept, contract, mechanism, guarantee or qualification.
 Read the surrounding argument and the dependent reader paths. Decide whether a local correction suffices or whether
 the new prerequisite changes the sequence of the explanation. Integrate the change where the reader first needs it.
-Keep delivery chronology in history unless it explains a current decision. Check both the old qualifications and the
+Keep delivery chronology in Notion. Date technical evidence when the date identifies the revision or run it describes. Check both the old qualifications and the
 new claims against their sources. Record the scope, semantic changes, evidence and limitations on the work item.
 Use the [diagnostic and independent review method](documentation_quality_gate.md#diagnostic-review) for substantial
 revision and the applicable criteria for routine changes.
@@ -126,7 +125,7 @@ The earlier [Getting Started workflow](workflows/getting_started.md), [research 
 
 ## Historical decisions and open reviews
 
-The [history index](history/README.md) collects earlier platform and research decisions. [Product Intent](product_intent.md#accepted-product-direction) records the accepted product direction and preserves the earlier vision, requirements and dated audits. Current delivery commitments live in Notion. The [documentation estate inventory](../plans/documentation_reconstruction/inventory.md#december-2026-checkout-dispositions) distinguishes active sources, design, drafts and historical records. It links the earlier migration evidence and identifies open reader reviews.
+The [history index](history/README.md) collects earlier platform and research decisions. The [documentation estate inventory](../plans/documentation_reconstruction/inventory.md#december-2026-checkout-dispositions) distinguishes active sources, design, drafts and historical records. It links the earlier migration evidence and identifies open reader reviews.
 
 ## Ownership rule
 
@@ -140,4 +139,4 @@ the code. Completion evidence must identify the changed reference and executable
 any new normal workflow, and the architecture/schema changes for new boundaries or persisted state. If a category is
 unaffected, record the specific reason. Run the documentation and example checks required by `AGENTS.md` and record
 their exact commands and results on the work item before marking it Done. Documentation is part of the feature's
-acceptance, not deferred cleanup. Keep implemented behaviour, known limitations and proposed capabilities distinct.
+acceptance, not deferred cleanup. Document implemented behaviour and its known limitations. Link to Notion for proposed product capabilities.

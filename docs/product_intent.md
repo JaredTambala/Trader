@@ -1,18 +1,14 @@
 # Trader Product Intent
 
-## Accepted product direction
+This is a human-review draft of Jared's 2 October 2026 vision. The journeys and requirements are an assistant
+interpretation to refine together. They are desired product behavior, not claims about what the current repository
+already delivers. [Product State](product_state.md) records implemented and qualified
+behavior. The synchronized Notion copy is [Trader Product
+Intent](https://app.notion.com/p/3ede5fad-e831-815a-a559-e89534eefe62).
 
-On 10 December 2026 Jared accepted Trader’s vision as a quantitative research and live algorithmic trading platform. The intended user is a mathematically trained researcher who works in code, can call on agents, and decides what a result justifies. [Accepted product vision](https://app.notion.com/p/432e5fade83181db8348f4d6b556bbb5) · [Functional requirements draft](https://app.notion.com/p/432e5fade83181b9b2b1f8b7714707e2)
-
-- **Exploration can start with a file and end with a chart.** In a local code workspace the researcher can create notebooks, import data and combine it with Trader observations. When an analysis becomes a study finding, retain the hypothesis, data vintage, universe, method and executable analysis so someone else can reproduce and challenge it. Negative findings have the same place in the record.
-- **Signals, allocation and eligibility define a strategy.** A signal has declared inputs, a lookback, an output and worked cases. Its predictive value is a separate scientific question. A researcher can apply a strategy to another eligible universe or period, train or import a fitted model, and challenge a frozen choice using later data, costs and other perturbations. The Console, Python and role-scoped agent tools give different ways to inspect the work.
-- **The researcher owns scientific judgment and the decision to commit capital.** A Coordinator can delegate hypotheses, experiments, implementation and independent challenges to specialists. A paper deployment provides forward evidence before the end user explicitly approves funded trading. Each deployment has one strategy portfolio at one brokerage. Once authorised, the engine adjusts orders toward the risk-adjusted target and books broker-reported fills. Paper and funded instances should be comparable against each other and the original research.
-
-[Product State](product_state.md) records which parts have implementation and verification evidence. The [system architecture](system_architecture.md) identifies who owns research records, account decisions and broker actions.
-
-## Earlier intent and dated evidence
-
-The [2 October vision](#human-authored-vision) preserves Jared’s own words. The assistant drafted the [candidate journeys](#candidate-user-journeys) and requirements as an interpretation for review. The [original Notion intent draft](https://app.notion.com/p/3ede5fad-e831-815a-a559-e89534eefe62) predates the [14 November workbench requirements and audit](#dialogic-research-workbench-requirements-and-audit-14-november-2026). The repository retains that audit and subsequent decisions with their original identifiers, evidence and scope. Read their implementation statements at the dates given.
+The [14 November workbench requirements and audit](#dialogic-research-workbench-requirements-and-audit-14-november-2026)
+consolidate the later interactive discovery, source-backed gaps and linked build items. That dated section is maintained
+here; the older Notion intent copy should not be assumed to include this update.
 
 ## Research decisions across the workbench
 
