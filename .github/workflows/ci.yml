@@ -3,9 +3,30 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      profile: ${{ steps.changes.outputs.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: changes
+        name: Select checks for this change
+        env:
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CI_COMPARE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          profile=$(python3 tools/ci_scope.py)
+          echo "profile=$profile" >> "$GITHUB_OUTPUT"
+          echo "Selected CI profile: $profile"
+
   test:
+    needs: scope
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
 
     steps:
@@ -48,6 +69,7 @@ jobs:
           tests/cross_package/documentation/test_research_capability_docs.py
           tests/cross_package/documentation/test_research_roadmap_docs.py
           tests/cross_package/documentation/test_journey_update_guard.py
+          tests/cross_package/documentation/test_ci_scope.py
           tests/cross_package/documentation/test_development_harness.py -q
 
       - name: Require a journey update for public behavior changes
@@ -58,12 +80,15 @@ jobs:
           --base "${{ github.event.pull_request.base.sha }}"
 
       - name: Ruff
+        if: needs.scope.outputs.profile != 'docs'
         run: uv run ruff check src tests examples run_*.py external_strategy_demo.py
 
       - name: Mypy
+        if: needs.scope.outputs.profile != 'docs'
         run: uv run mypy
 
       - name: Offline tests
+        if: needs.scope.outputs.profile != 'docs'
         run: uv run pytest -m 'not postgres'
 
       - name: Build distribution
@@ -76,6 +101,8 @@ jobs:
         run: uv run python tests/cross_package/documentation/support/verify_wheel_documentation.py /tmp/trader-dist/*.whl
 
   console:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.profile != 'docs' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -106,6 +133,8 @@ jobs:
         run: uv run pytest tests/cross_package/workflows/test_console_demo.py tests/cross_package/workflows/test_console_demo_postgres.py tests/cross_package/workflows/test_console_browser.py tests/cross_package/workflows/test_console_execution_to_review.py tests/cross_package/workflows/test_console_execution_to_review_browser.py -q
 
   uj08-qualification:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.profile != 'docs' }}
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -152,6 +181,8 @@ jobs:
           if-no-files-found: error
 
   uj09-qualification:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.profile != 'docs' }}
     runs-on: ubuntu-latest
     services:
       postgres:

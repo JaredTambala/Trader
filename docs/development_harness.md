@@ -21,6 +21,14 @@ record of which revision passed.
 The local manifest describes executable worktree setup and checks. Its `status` and `report` commands can
 help an owner inspect progress across several worktrees. Use the existing Notion item for handoff and resume.
 
+## CI check selection
+
+A change confined to ordinary Markdown guides runs the documentation suite, strict manual build, link and diagram checks, and distribution checks. GitHub skips the full offline suite, Console browser job and UJ-08/UJ-09 database campaigns for that change. Eligible files are the root README and agent instructions, Markdown under `docs/`, and package READMEs and Markdown under `src/<package>/docs/`. The landing harness reads `docs/product_intent.md` as an approval input, so a change to that file runs full CI.
+
+A review branch is compared with its common ancestor with the default branch. A pull request uses the base from its event and the checked-out merge result. A push to the default branch covers the whole update from its previous tip. This catches a runtime change followed by a documentation-only commit. Code, tests, notebooks, CI configuration, mixed changes and missing comparison history run full CI. To request all checks on any branch, choose **Actions → CI → Run workflow**.
+
+For landing evidence, record the event, commit, selected profile and outcomes of its required jobs. A skipped qualification job supplies no new qualification evidence.
+
 ## Protect main and start isolated work
 
 Keep the primary checkout on `main` so its history shows reviewed outcomes. Each new work item gets a branch
