@@ -440,11 +440,11 @@ def test_adopted_origin_requires_one_scoped_authoring_reply_with_exact_receipt_p
     identity = pin.uri.rsplit("/", 1)[1]
     _projected_implementation(store, pin, "passed")
 
-    async def detail():
+    async def detail(*, adoption=None, owner=OWNER):
         async with repository(dsn) as (_, database):
             repo = ComponentLibraryRepository(database, SCOPE, source_root=tmp_path,
                                               editor_conversations=frozenset({"original"}))
-            return await repo.get(OWNER, identity)
+            return await repo.get(owner, identity, adoption=adoption)
 
     item = asyncio.run(detail()).item
     implementation = item.implementation_ref.to_dict()
@@ -500,6 +500,15 @@ def test_adopted_origin_requires_one_scoped_authoring_reply_with_exact_receipt_p
         reopened = asyncio.run(detail())
         assert reopened.item.technical == "blocked"
         assert reopened.checked_workspace_id == "coding_workspace_first"
+        handoff = asyncio.run(detail(adoption="adoption"))
+        assert handoff.item.technical == "passed"
+        assert handoff.item.implementation_ref.to_dict() == implementation
+        assert handoff.item.technical_report_ref.to_dict() == report
+        assert handoff.checked_workspace_id == "coding_workspace_first"
+        with pytest.raises(ComponentLibraryNotFound):
+            asyncio.run(detail(adoption="other-receipt"))
+        with pytest.raises(ComponentLibraryNotFound):
+            asyncio.run(detail(adoption="adoption", owner="human:other"))
         copy = root / "coding_workspace_second/candidate/implementation.py"
         copy.parent.mkdir(parents=True)
         copy.write_bytes(source.read_bytes())
@@ -512,3 +521,12 @@ def test_adopted_origin_requires_one_scoped_authoring_reply_with_exact_receipt_p
         ambiguous = asyncio.run(detail())
         assert ambiguous.originating_conversation_id is None
         assert ambiguous.item.human_receipt_id == "adoption"
+        rejection = {**receipt, "receipt_id": "later-rejection",
+                     "command": {**receipt["command"], "action": "reject"}}
+        connection.execute("INSERT INTO research_component_decision_receipts "
+            "(receipt_id,working_id,revision,operation_key,created_at,payload) VALUES (%s,%s,2,'reject',now(),%s)",
+            ["later-rejection", identity, Jsonb(rejection)])
+        assert asyncio.run(detail()).item.human == "rejected"
+        assert asyncio.run(detail(adoption="adoption")).item.technical_report_ref.to_dict() == report
+        with pytest.raises(ComponentLibraryNotFound):
+            asyncio.run(detail(adoption="later-rejection"))

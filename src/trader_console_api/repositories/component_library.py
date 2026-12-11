@@ -198,6 +198,15 @@ WITH RECURSIVE visible AS NOT MATERIALIZED (
  FROM definitions d
  JOIN lineage ON lineage.artifact_id=d.artifact_id
  LEFT JOIN LATERAL (
+    SELECT h.payload FROM research_component_decision_receipts h
+    WHERE h.payload->>'requested_by'=%(owner)s AND h.payload->>'scope_id'=%(scope)s
+      AND h.payload->'command'->'definition_ref'->>'uri'='research://postgres/component_definition/' || d.artifact_id
+      AND h.payload->'command'->>'action' IN ('adopt','reject')
+      AND (%(adoption)s::text IS NULL OR (h.receipt_id=%(adoption)s AND h.payload->'command'->>'action'='adopt'))
+      AND txid_visible_in_snapshot(h.recorded_txid,%(snapshot)s::txid_snapshot)
+    ORDER BY h.revision DESC,h.receipt_id DESC LIMIT 1
+ ) h ON true
+ LEFT JOIN LATERAL (
     SELECT f.* FROM visible f WHERE f.artifact_type='component_formal_report'
       AND f.payload->'definition'->>'uri'='research://postgres/component_definition/' || d.artifact_id
     ORDER BY f.created_at DESC, f.artifact_id DESC LIMIT 1
@@ -208,20 +217,16 @@ WITH RECURSIVE visible AS NOT MATERIALIZED (
     WHERE t.artifact_type='implementation_validation_report'
       AND v.payload->'runtime_requirements'->'component'->'definition'->>'uri'=
           'research://postgres/component_definition/' || d.artifact_id
+      AND (%(adoption)s::text IS NULL OR h.payload->'command'->'report_ref'->>'uri'=
+           'research://postgres/implementation_validation_report/' || t.artifact_id)
     ORDER BY t.created_at DESC,t.artifact_id DESC LIMIT 1
  ) t ON true
  LEFT JOIN visible i ON i.artifact_type='implementation_version'
       AND i.artifact_id=t.payload->>'implementation_version_id'
- LEFT JOIN LATERAL (
-    SELECT h.payload FROM research_component_decision_receipts h
-    WHERE h.payload->>'requested_by'=%(owner)s AND h.payload->>'scope_id'=%(scope)s
-      AND h.payload->'command'->'definition_ref'->>'uri'='research://postgres/component_definition/' || d.artifact_id
-      AND h.payload->'command'->>'action' IN ('adopt','reject')
-      AND txid_visible_in_snapshot(h.recorded_txid,%(snapshot)s::txid_snapshot)
-    ORDER BY h.revision DESC,h.receipt_id DESC LIMIT 1
- ) h ON true
+
  WHERE (%(history)s::text IS NULL OR lineage.root_id=(SELECT root_id FROM lineage WHERE artifact_id=%(history)s))
    AND (%(identity)s::text IS NULL OR d.artifact_id=%(identity)s)
+   AND (%(adoption)s::text IS NULL OR h.payload IS NOT NULL)
    AND (%(kind)s::text IS NULL OR d.payload->>'kind'=%(kind)s)
    AND (position(lower(%(search)s) in lower(d.payload->>'name'))>0
         OR position(lower(%(search)s) in lower(d.payload->>'purpose'))>0)
@@ -380,7 +385,8 @@ class ComponentLibraryRepository:
                 connection.row_factory = previous
 
     async def _query(self, owner: str, query: ComponentLibraryQuery, *,
-                     history: str | None = None, identity: str | None = None) -> tuple[list[dict], str, str]:
+                     history: str | None = None, identity: str | None = None,
+                     adoption: str | None = None) -> tuple[list[dict], str, str]:
         digest = _query_digest(query, owner, self._scope_id, history)
         cursor = _decode(query.cursor, digest) if query.cursor else None
         async with self._database.transaction(repeatable_read=True) as connection:
@@ -390,7 +396,7 @@ class ComponentLibraryRepository:
                 raise ComponentLibraryInvalid("Library snapshot exceeds its cursor bound; retry after active work settles")
             params = {**query.model_dump(exclude={"cursor", "sort"}), "owner": owner,
                       "scope": self._scope_id, "snapshot": snapshot, "history": history,
-                      "identity": identity, "limit": query.limit + 1}
+                      "identity": identity, "adoption": adoption, "limit": query.limit + 1}
             if history:
                 exists = await connection.execute(
                     "SELECT 1 FROM research_artifacts WHERE artifact_type='component_definition' "
@@ -472,13 +478,20 @@ class ComponentLibraryRepository:
             continuation = _encode(_Cursor(query=digest, snapshot=snapshot, last_key=key, last_id=last["artifact_id"]))
         return ComponentLibraryPage(items=items, next_cursor=continuation)
 
-    async def get(self, owner: str, definition_id: str) -> ComponentLibraryDetail:
-        """Reopen one exact semantic version and its latest committed evidence."""
-        rows, _, _ = await self._query(owner, ComponentLibraryQuery(limit=1), identity=definition_id)
+    async def get(self, owner: str, definition_id: str, *, adoption: str | None = None) -> ComponentLibraryDetail:
+        """Reopen a revision with its latest evidence or the exact evidence selected by an adoption."""
+        rows, _, _ = await self._query(owner, ComponentLibraryQuery(limit=1), identity=definition_id, adoption=adoption)
         if not rows:
             raise ComponentLibraryNotFound("Component is unavailable in this owner/scope")
         row = rows[0]
         detail = _detail(row, owner, self._scope_id)
+        if adoption is not None:
+            pins = row["human_receipt"]["command"]
+            item = detail.item
+            if (item.human_receipt_id != adoption or item.technical != "passed"
+                    or not item.implementation_ref or item.implementation_ref.to_dict() != pins.get("implementation_ref")
+                    or not item.technical_report_ref or item.technical_report_ref.to_dict() != pins.get("report_ref")):
+                raise ComponentLibraryInvalid("The adopted implementation and report could not be verified")
         origin = detail.originating_conversation_id
         if self._source_root and origin and row.get("editor_digest"):
             key = editor_key(origin, owner, self._editor_conversations, self._editors)

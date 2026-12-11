@@ -10,9 +10,9 @@ import styles from "./research-authoring.module.css";
 type Page = Schema["ComponentEvidencePage"];
 
 /** Read immutable, bounded evidence only when requested; reopening never executes a check. */
-export function CheckEvidence({ detail }: { detail: DefinitionDetail }) {
+export function CheckEvidence({ detail, fromAdoption = false }: { detail: DefinitionDetail; fromAdoption?: boolean }) {
   const [opened, setOpened] = useState(false);
-  const [mode, setMode] = useState<"expected" | "actual">("expected");
+  const [mode, setMode] = useState<"expected" | "actual">(fromAdoption ? "actual" : "expected");
   const [formal, setFormal] = useState<Page | null>(null);
   const [page, setPage] = useState<Page | null>(null);
   const [offset, setOffset] = useState(0);
@@ -21,25 +21,27 @@ export function CheckEvidence({ detail }: { detail: DefinitionDetail }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const formalRef = detail.item.formal_report_ref;
+  const basisRef = fromAdoption ? detail.item.technical_report_ref : detail.item.formal_report_ref;
   const technicalRef = detail.item.technical_report_ref;
   const definitionId = detail.item.definition_id;
   const expectedDescription = detail.definition.operation === "numerical_signal_v1" && !detail.independent_numerical_cases
     ? "Worked examples calculated from this exact formula."
     : "Independent expected behavior for this exact meaning.";
-  const formalUri = formalRef?.uri;
+  const basisUri = basisRef?.uri;
   const technicalUri = technicalRef?.uri;
 
   useEffect(() => {
-    if (!opened || !formalRef) return;
+    if (!opened || !basisRef) return;
     const controller = new AbortController();
     async function read() {
       setLoading(true);
       try {
-        const definitionCheck = await loadCheckEvidence(definitionId, formalRef!, 0, controller.signal);
-        const reference = mode === "actual" ? technicalRef : exactReference(definitionCheck.metadata.reference_cases);
-        const value = reference ? await loadCheckEvidence(definitionId, reference, offset, controller.signal) : null;
-        if (!controller.signal.aborted) { setFormal(definitionCheck); setPage(value); setError(undefined); }
+        const basis = await loadCheckEvidence(definitionId, basisRef!, fromAdoption && mode === "actual" ? offset : 0, controller.signal);
+        const reference = mode === "actual" ? technicalRef : exactReference(basis.metadata.reference_cases);
+        let value: Page | null = null;
+        if (fromAdoption && mode === "actual") value = basis;
+        else if (reference) value = await loadCheckEvidence(definitionId, reference, offset, controller.signal);
+        if (!controller.signal.aborted) { setFormal(basis); setPage(value); setError(undefined); }
       } catch (cause) {
         if (!controller.signal.aborted) { setPage(null); setError(cause instanceof Error ? cause.message : "Check details are unavailable."); }
       } finally { if (!controller.signal.aborted) setLoading(false); }
@@ -48,7 +50,7 @@ export function CheckEvidence({ detail }: { detail: DefinitionDetail }) {
     return () => controller.abort();
     // Exact immutable identities drive this read, not incidental response-object allocation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened, formalUri, technicalUri, definitionId, mode, offset, refresh]);
+  }, [opened, basisUri, technicalUri, definitionId, fromAdoption, mode, offset, refresh]);
 
   const rows = page?.cases.filter(row => String(row.name ?? "").toLowerCase().includes(query.trim().toLowerCase())) ?? [];
   function select(next: "expected" | "actual") { setMode(next); setOffset(0); setPrevious([]); setQuery(""); }
@@ -63,12 +65,12 @@ export function CheckEvidence({ detail }: { detail: DefinitionDetail }) {
         <WorkbenchButton aria-pressed={mode === "expected"} onClick={() => select("expected")}>Reference cases</WorkbenchButton>
         <WorkbenchButton aria-pressed={mode === "actual"} disabled={!technicalRef} onClick={() => select("actual")}>Actual outputs</WorkbenchButton>
       </div>
-      {!formalRef ? <p>No retained definition check is available.</p> : <>
+      {!basisRef ? <p>No retained check is available.</p> : <>
         {formal && <p>{mode === "expected" ? (comparison ?? expectedDescription) : "Whole outputs from the retained implementation check."}</p>}
         {error && <div role="alert"><p>{error}</p><WorkbenchButton onClick={() => setRefresh(value => value + 1)}>Retry evidence read</WorkbenchButton></div>}
         <CollectionTable label={mode === "expected" ? "Reference cases" : "Actual check outputs"}
           columns={[{ key: "case", label: "Case" }, { key: "result", label: mode === "expected" ? "Expected behavior" : "Result" }, { key: "details", label: "Details" }]}
-          rowCount={rows.length} loading={loading} error={error} empty="No cases on this page."
+          rowCount={rows.length} loading={loading} error={error} empty={fromAdoption && mode === "expected" && !page ? "The adopted report has no linked reference-case set." : "No cases on this page."}
           filters={<label className={styles.caseFilter}>Filter this page<input value={query} onChange={event => setQuery(event.target.value)} /></label>}>
           <tbody>{rows.map((row, index) => <tr key={String(row.name ?? index)}>
             <th scope="row">{String(row.name ?? `Case ${offset + index + 1}`).replaceAll("_", " ")}</th>

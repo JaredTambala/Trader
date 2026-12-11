@@ -5,12 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { AuthoringWorkspaceFrame } from "../shell/authoring-workspace-frame";
 import { IdentityInspector } from "../shell/identity-inspector";
-import { workspaceHref } from "../shell/workspace-context";
+import { studyHandoffHref, workspaceHref } from "../shell/workspace-context";
 import { CollectionTable } from "../workbench/collection-table";
 import { WorkbenchButton, WorkbenchStatus } from "../workbench/workbench";
 import { CheckEvidence } from "../research-authoring/check-evidence";
 import { loadDefinition, type DefinitionDetail } from "../research-authoring/client";
 import { loadLibrary, type LibraryItem, type LibraryPage } from "./client";
+import { StudyHandoff } from "./study-handoff";
 import styles from "./component-library.module.css";
 
 const columns = [
@@ -48,8 +49,10 @@ function Library() {
   const params = new URLSearchParams(search);
   const selected = params.get("definition_id");
   const history = params.get("history");
+  const adoption = params.get("adoption");
   const [page, setPage] = useState<LibraryPage | null>(null);
-  const [detail, setDetail] = useState<DefinitionDetail | null>(null);
+  const [loaded, setDetail] = useState<{ search: string; value: DefinitionDetail } | null>(null);
+  const detail = loaded?.search === search ? loaded.value : null;
   const [error, setError] = useState<string | undefined>();
   const [detailError, setDetailError] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
@@ -62,8 +65,8 @@ function Library() {
       await Promise.all([
         loadLibrary(values, controller.signal).then(value => { if (!controller.signal.aborted) setPage(value); })
           .catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "The Library could not be opened."); }),
-        values.get("definition_id") ? loadDefinition(values.get("definition_id")!, controller.signal)
-          .then(value => { if (!controller.signal.aborted) setDetail(value); })
+        values.get("definition_id") ? loadDefinition(values.get("definition_id")!, controller.signal, values.get("adoption"))
+          .then(value => { if (!controller.signal.aborted) setDetail({ search, value }); })
           .catch(cause => { if (!controller.signal.aborted) setDetailError(cause instanceof Error ? cause.message : "This version is unavailable."); }) : Promise.resolve(),
       ]);
       if (!controller.signal.aborted) setLoading(false);
@@ -74,6 +77,7 @@ function Library() {
   function navigate(values: Record<string, string | null>, resetPage = false) {
     const next = new URLSearchParams(search);
     if (resetPage) next.delete("cursor");
+    if ("definition_id" in values) next.delete("adoption");
     for (const [key, value] of Object.entries(values)) { if (value) next.set(key, value); else next.delete(key); }
     router.push(`/library${next.size ? `?${next}` : ""}`, { scroll: false });
   }
@@ -103,7 +107,10 @@ function Library() {
         <div className={styles.detailActions}><WorkbenchButton onClick={() => navigate({ definition_id: null })}>Close details</WorkbenchButton></div>
         {detailError && <p role="alert">{detailError}</p>}
         {loading && !detail && <p role="status">Opening selected version…</p>}
-        {detail && item && <>
+        {detail && item && adoption && (item.kind === "allocation"
+          ? <p role="status">Study handoffs are available for adopted signals.</p>
+          : <StudyHandoff key={adoption} detail={detail} />)}
+        {detail && item && !adoption && <>
           <h2>{item.name}</h2><p>{item.purpose}</p>
           <dl className={styles.facts}><dt>Type</dt><dd>{kindNames[item.kind]}</dd><dt>Meaning</dt><dd>{checkNames[item.formal]}</dd><dt>Implementation</dt><dd>{checkNames[item.technical]}</dd><dt>Decision</dt><dd>{decisionNames[item.human]}</dd><dt>Research evidence</dt><dd>Not assessed</dd></dl>
           {item.has_successor && <p>A later version exists. This view retains the selected version.</p>}
@@ -115,6 +122,8 @@ function Library() {
             }) + (item.kind !== "allocation" && detail.checked_workspace_id ? "&view=code" : "")}>
               Open in {item.kind === "allocation" ? "Capital allocation" : "Signal research"}
             </Link>
+            {item.kind !== "allocation" && item.human === "adopted" && item.human_receipt_id &&
+              <Link className={styles.open} href={studyHandoffHref(item.definition_id, item.human_receipt_id)}>Next-study handoff</Link>}
             <WorkbenchButton onClick={() => navigate({ history: item.definition_id }, true)}>Version history</WorkbenchButton>
           </div>
           {!!detail.formal_blockers.length && <ul>{detail.formal_blockers.map((text, i) => <li key={i}>{text}</li>)}</ul>}

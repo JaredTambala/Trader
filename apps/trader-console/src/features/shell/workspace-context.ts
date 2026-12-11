@@ -68,3 +68,8 @@ export function workspaceHref(workspace: Workspace, context: Partial<WorkspaceCo
 export function hasContext(context: WorkspaceContext): boolean {
   return CONTEXT_KEYS.some(([property]) => Boolean(context[property]));
 }
+
+/** A study handoff identifies the specific human decision as well as its signal revision. */
+export function studyHandoffHref(definitionId: string, receiptId: string): string {
+  return `/library?${new URLSearchParams({ definition_id: definitionId, adoption: receiptId })}`;
+}

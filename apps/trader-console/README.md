@@ -17,6 +17,10 @@ To see Trader's configured environment, start the Python API and the Next.js fro
 
 The first tutorial ends when you can explain a ready, empty environment. You can then [choose data](#choose-data-and-prepare-an-experiment), [follow an execution](#follow-execution-and-interpret-the-result), or [inspect the chart and run contracts](#chart-run-and-comparison-contracts).
 
+## Reopen the inputs for a signal study
+
+Choose **Next-study handoff** on an adopted signal in Library or Signal research. The bookmark retains the decision, its exact implementation check, input requirements and source links. The [researcher guide](docs/formal/index.md#prepare-a-study-from-an-adopted-signal) walks through the evidence and the proposed question.
+
 ## Inspect the basis for a definition
 
 From Library open the saved component in Research review. Choose **Source check** beside

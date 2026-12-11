@@ -68,6 +68,18 @@ async def get_component(definition_id: Identity, response: Response, principal: 
     return result
 
 
+@router.get("/{definition_id}/adoptions/{receipt_id}", response_model=ComponentLibraryDetail, responses=_ERRORS)
+async def get_adoption(definition_id: Identity, receipt_id: Annotated[str, Path(min_length=1, max_length=160)],
+                       response: Response, principal: Principal, service: Service) -> ComponentLibraryDetail | JSONResponse:
+    """Reopen the exact human adoption used to prepare a study handoff."""
+    try:
+        result = await service.adoption(principal, definition_id, receipt_id)
+    except Exception as exc:
+        return _failure(exc)
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
 @router.get("/{definition_id}/history", response_model=ComponentLibraryPage, responses=_ERRORS)
 async def component_history(definition_id: Identity, response: Response, principal: Principal,
                             service: Service, query: Annotated[ComponentLibraryQuery, Query()]

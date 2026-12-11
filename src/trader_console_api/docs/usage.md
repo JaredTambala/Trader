@@ -199,7 +199,11 @@ The router implements the status distinction at the HTTP boundary:
 
 Apply the same reading to a command. Identify the request schema, required authority, response status and returned identity. Then find the read operation for that identity. A durable submission receipt is enough to reopen progress. The producer result needs its own evidence.
 
-### OpenAPI export
+### Read an adopted signal for a study
+
+Read `GET /api/library/components/{definition_id}/adoptions/{receipt_id}` as the signed-in researcher. Use the definition and adoption receipt from Library. The response uses the component detail shape with the implementation and technical report selected by that receipt. An ordinary definition read continues to describe the most recent check. Use the evidence endpoint for the selected report to page its saved case results. A receipt from another definition, researcher or scope is unavailable. An inconsistent evidence pin prevents the handoff from opening.
+
+## OpenAPI export
 
 Run from the repository root. Neither command requires a database, environment settings or external credentials.
 The second command fails without modifying the artifact if it is missing or stale; the package test runs this drift

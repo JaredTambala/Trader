@@ -53,6 +53,10 @@ class ComponentLibraryService:
         """Reopen canonical meaning without claiming it is adopted or profitable."""
         return await self._repository.get(self._owner(principal), definition_id)
 
+    async def adoption(self, principal: TraderPrincipal, definition_id: str, receipt_id: str) -> ComponentLibraryDetail:
+        """Read the exact implementation and independent report selected by a scoped adoption."""
+        return await self._repository.get(self._owner(principal), definition_id, adoption=receipt_id)
+
     async def sources(self, principal: TraderPrincipal, definition_id: str) -> ComponentSourceCheck:
         """Read recorded origins only after resolving an exact owner-visible revision."""
         review, _ = await self._read_sources(principal, definition_id)

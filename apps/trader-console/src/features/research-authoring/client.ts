@@ -21,7 +21,16 @@ function result<T>(response: { data?: T; error?: unknown; response: Response }):
   throw new ResearchRequestError(message, response.response.status);
 }
 
-export async function loadDefinition(definitionId: string, signal?: AbortSignal): Promise<DefinitionDetail> {
+export async function loadDefinition(definitionId: string, signal?: AbortSignal, adoption?: string | null): Promise<DefinitionDetail> {
+  if (adoption != null) {
+    const detail = result(await client.GET("/api/library/components/{definition_id}/adoptions/{receipt_id}", {
+      params: { path: { definition_id: definitionId, receipt_id: adoption } }, signal,
+    }));
+    if (detail.item.definition_id !== definitionId || detail.item.human !== "adopted" || detail.item.human_receipt_id !== adoption) {
+      throw new Error("The returned adoption does not match this handoff.");
+    }
+    return detail;
+  }
   return result(await client.GET("/api/library/components/{definition_id}", { params: { path: { definition_id: definitionId } }, signal }));
 }
 /** Read the recorded origins for a saved revision without changing its meaning or approvals. */

@@ -39,6 +39,7 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
         "/api/hypothesis-briefs/{brief_id}",
         "/api/library/components",
         "/api/library/components/{definition_id}",
+        "/api/library/components/{definition_id}/adoptions/{receipt_id}",
         "/api/library/components/{definition_id}/history",
         "/api/library/components/{definition_id}/sources",
         "/api/library/components/{definition_id}/sources/{citation_id}",

@@ -1216,6 +1216,10 @@ Refreshing without a cursor opens a new view of later commits. The guarded test
 `tests/trader_console_api/repositories/test_component_library_postgres.py` exercises late commits, new inserts,
 decision changes between pages, filtering, owner/scope isolation and exact reopen on real PostgreSQL.
 
+### Receipt-bound Library evidence
+
+The Library can resolve a signal revision under one particular adoption. The read joins the authenticated owner, configured scope, definition and receipt in one repeatable-read transaction. The selected report comes from the receipt. The repository verifies the definition, implementation and report content pins before returning the existing detail projection. Recovery of an originating conversation and checked editor file uses those same pins. An ordinary Library read still exposes later checks and human decisions. Opening either view reads retained evidence.
+
 ## Human research authoring and continuing dialogue
 
 The component read joins the current authorization receipt to its exact definition in the owner’s scope. It subtracts every reservation on that receipt, including unresolved reservations, from the grant. Command responses calculate the same count from the decision ledger. This projection informs the Console. The reservation service enforces the limit again when Engineering submits source.

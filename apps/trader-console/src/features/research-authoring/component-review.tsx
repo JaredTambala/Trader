@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { studyHandoffHref } from "../shell/workspace-context";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
 import { acceptedCurrentMeaning, loadDefinition, sameReference, type DefinitionDetail, type ResearchCommand, type Schema, type Working } from "./client";
 import styles from "./research-authoring.module.css";
@@ -103,6 +105,8 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence, st
       </div>
       {authorized && !canStart && !researchSignal && !attempt && !adopted && <p>Checks are authorized. Use “Run authorized work” in the conversation to request execution.</p>}
       {adopted && <p>Available for reuse. Predictive value and portfolio performance remain unassessed.</p>}
+      {item.kind !== "allocation" && item.human === "adopted" && item.human_receipt_id &&
+        <Link href={studyHandoffHref(item.definition_id, item.human_receipt_id)}>Next-study handoff</Link>}
     </>}
   </section>;
 }

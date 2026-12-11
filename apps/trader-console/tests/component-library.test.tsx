@@ -91,6 +91,22 @@ describe("Component Library", () => {
       .toHaveAttribute("href", `/signals?conversation_id=conversation_original&definition_id=${id}&view=code`);
   });
 
+  it("reopens a bookmarked adoption with its study question and an explicit missing code location", async () => {
+    window.history.replaceState(null, "", `/library?definition_id=${id}&adoption=original`);
+    vi.mocked(loadDefinition).mockResolvedValue({
+      item: { ...item, kind: "signal", human: "adopted", human_receipt_id: "original" },
+      definition: { input_contract: { history_sessions: 6, horizon_sessions: 1 } },
+      formal_blockers: [], independent_numerical_cases: true, technical_blockers: [],
+    });
+    render(<ComponentLibrary />);
+    const handoff = await screen.findByRole("region", { name: "Next-study handoff" });
+    expect(loadDefinition).toHaveBeenCalledWith(id, expect.any(AbortSignal), "original");
+    expect(within(handoff).getByText("6 completed sessions")).toBeVisible();
+    expect(within(handoff).getByText(/predict subsequent returns over the next 1 trading session/)).toBeVisible();
+    expect(within(handoff).queryByRole("link", { name: "Open adopted implementation" })).toBeNull();
+    expect(within(handoff).getByText(/does not identify a unique originating conversation/)).toBeVisible();
+  });
+
   it("clears stale rows on an owner denial and disables continuation until a successful refresh", async () => {
     vi.mocked(loadLibrary).mockRejectedValue(new Error("Sign in through Connection to open your Library."));
     render(<ComponentLibrary />);
