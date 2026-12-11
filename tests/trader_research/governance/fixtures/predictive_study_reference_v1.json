@@ -1,0 +1,98 @@
+{
+  "definition": {
+    "schema_version": 1,
+    "profile_name": "synthetic-spy-incremental-gross-return-v1",
+    "question": "Does the fixed signal improve the forecast of the declared gross executable holding return over a prior-data mean?",
+    "simulated_frozen_at": "2023-03-13T19:29:00+00:00",
+    "signal": {
+      "signal_id": "synthetic-spy-score",
+      "revision": 1,
+      "units": "dimensionless_score",
+      "availability_rule": "The score must be known by the decision."
+    },
+    "outcome": {
+      "label_kind": "executable_gross_holding_return",
+      "security_id": "fixture-spy",
+      "symbol": "SPY",
+      "asset_currency": "USD",
+      "units": "simple_return_fraction",
+      "horizon_seconds": 1680,
+      "entry": "exact recorded open after one full minute of delay",
+      "exit": "exact recorded open at scheduled exit",
+      "price_source": "raw one-minute opens from the retained source snapshot",
+      "execution_policy": {
+        "convention": "full_minute_delay",
+        "delay_intervals": 1,
+        "missing_open": "reject",
+        "zero_activity": "reject",
+        "reference": "recorded_open"
+      },
+      "normal_sessions_only": true,
+      "distribution_convention": "cash at effective time without reinvestment",
+      "costs_and_financing": "excluded_use_funded_account_for_net_returns",
+      "availability_convention": "completed_reference_bars_under_retained_capture",
+      "maturity_rule": "The later completion time of the entry and exit reference bars."
+    },
+    "partitions": {
+      "membership_clock": "decision_at",
+      "intervals": "start inclusive and end exclusive",
+      "development": {
+        "start": "2023-03-06T00:00:00+00:00",
+        "end": "2023-03-13T00:00:00+00:00"
+      },
+      "held_out": {
+        "start": "2023-03-13T00:00:00+00:00",
+        "end": "2023-03-14T00:00:00+00:00"
+      },
+      "fit_eligibility": "Only development rows with features available at their own decisions and labels available by the forecast decision. No held-out outcomes enter fitting.",
+      "scoring_eligibility": "Evaluate both forecasts on the same held-out row from its actual label availability onward."
+    },
+    "comparison": {
+      "baseline": "expanding mean of eligible prior gross executable returns",
+      "candidate": "expanding linear regression with intercept and the declared score on the same history",
+      "statistic": "baseline squared error minus candidate squared error",
+      "units": "squared simple-return fractions",
+      "direction": "Positive values favor the candidate on the scored observations.",
+      "evaluation_looks": 1
+    }
+  },
+  "profile_sha256": "b6cb51d7ac10d1bc251ed7b4af715df56c0972f5d65751f71e170296dde542c0",
+  "replay": {
+    "source_snapshot_id": "equity-snapshot-v1:8672ea8ba27391acbb813a9fdb50984e92f4f0219bfcb7c56567cff517097fd2",
+    "label_key": "TRD-956",
+    "score": 0.2,
+    "score_available_at": "2023-03-13T19:30:00+00:00",
+    "decision_at": "2023-03-13T19:30:00+00:00",
+    "scheduled_exit_at": "2023-03-13T19:59:00+00:00",
+    "scoring_as_of": "2023-03-13T20:00:00+00:00",
+    "forecasts": {
+      "baseline": 0.01,
+      "candidate": 0.02
+    }
+  },
+  "expected": {
+    "entry_at": "2023-03-13T19:31:00+00:00",
+    "entry_price": 461,
+    "exit_at": "2023-03-13T19:59:00+00:00",
+    "exit_price": 489,
+    "label_available_at": "2023-03-13T20:00:00+00:00",
+    "gross_return": 0.06073752711496749,
+    "exact": {
+      "gross_return": "28/461",
+      "baseline_squared_error": "5470921/2125210000",
+      "candidate_squared_error": "881721/531302500",
+      "paired_loss_difference": "4217/4610000"
+    }
+  },
+  "alternative_outcome": {
+    "label_kind": "session_momentum_association_and_execution",
+    "security_id": "fixture-spy",
+    "symbol": "SPY",
+    "asset_currency": "USD",
+    "units": "log_return",
+    "horizon_seconds": 1800,
+    "window": "15:30 New York completed reference through normal session close",
+    "price_source": "completed minute total-return index levels",
+    "distribution_convention": "reinvest distributions at each completed minute"
+  }
+}
