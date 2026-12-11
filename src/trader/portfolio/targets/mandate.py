@@ -1,14 +1,22 @@
 """Whole-account target validation against supplied exposure models and limits."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timedelta
+from enum import StrEnum
 import math
 from types import MappingProxyType
-from typing import Mapping
+from typing import Mapping, TypedDict
 
 from trader.market_data.availability import utc_timestamp
 from trader.portfolio.models import PortfolioState
-from .models import RebalancePlan
+from .models import RebalancePlan, TargetAdjustment, TargetRiskDecision, adjusted_targets, rebalance_id
+
+
+class TargetRiskPolicy(StrEnum):
+    """Version-one dispositions available for a supplied portfolio mandate."""
+
+    REJECT = "reject"
+    CAP_PER_NAME = "cap_per_name"
 
 
 def _finite(value: float) -> bool:
@@ -110,15 +118,39 @@ class ExposureInputs:
                 "betas": dict(self.betas), "cost_reserve": self.cost_reserve}
 
 
+class _MandateEvidence(TypedDict):
+    mandate: dict[str, object]
+    inputs: dict[str, object]
+
+
+class _ExposureMeasures(TypedDict):
+    nav: float
+    cash: float
+    cash_weight: float
+    gross: float
+    net: float
+    beta: float
+    name_weights: dict[str, float]
+    sector_net: dict[str, float]
+
+
+class MandateAssessment(_MandateEvidence):
+    """Retained result of checking one complete portfolio against its mandate."""
+
+    accepted: bool
+    violations: list[str]
+    measures: _ExposureMeasures | None
+
+
 def assess_rebalance_mandate(plan: RebalancePlan, *, account: PortfolioState,
-                             mandate: PortfolioMandate, inputs: ExposureInputs) -> dict[str, object]:
+                             mandate: PortfolioMandate, inputs: ExposureInputs) -> MandateAssessment:
     """Assess the complete posttrade target without editing any target quantity.
 
     Returns retained input evidence, projected cash/NAV, all exposure measures and
     explicit violation codes. Marks are decision-time estimates, not future fills.
     Missing/stale model coverage and invalid NAV reject the entire target book.
     """
-    evidence = {"mandate": mandate.to_dict(), "inputs": inputs.to_dict()}
+    evidence: _MandateEvidence = {"mandate": mandate.to_dict(), "inputs": inputs.to_dict()}
     violations: list[str] = []
     if inputs.available_at > plan.decision_at:
         violations.append("future_exposure_inputs")
@@ -166,3 +198,41 @@ def assess_rebalance_mandate(plan: RebalancePlan, *, account: PortfolioState,
     return {**evidence, "accepted": not violations, "violations": sorted(violations),
             "measures": {"nav": nav, "cash": cash, "cash_weight": cash / nav, "gross": gross,
                          "net": net, "beta": beta, "name_weights": weights, "sector_net": sectors}}
+
+
+def apply_target_risk(
+    plan: RebalancePlan, *, account: PortfolioState, mandate: PortfolioMandate,
+    inputs: ExposureInputs, policy: TargetRiskPolicy = TargetRiskPolicy.REJECT,
+) -> RebalancePlan:
+    """Assess the requested book and attach the permitted book and decision evidence.
+
+    Args:
+        plan: Netted signed share requests and original contributor attribution.
+        account: Actual holdings and cash at the decision cutoff.
+        mandate: Complete set of hard exposure limits.
+        inputs: Decision-time marks, factor model and cost reserve.
+        policy: Explicit rule for handling a per-name breach.
+
+    Returns:
+        The original plan with a content-addressed risk decision. A veto has no permitted holdings.
+    """
+    policy = TargetRiskPolicy(policy)
+    assessment = assess_rebalance_mandate(plan, account=account, mandate=mandate, inputs=inputs)
+    original_violations = tuple(assessment["violations"])
+    measures = assessment["measures"]
+    adjustments: tuple[TargetAdjustment, ...] = ()
+    if policy is TargetRiskPolicy.CAP_PER_NAME and measures is not None:
+        weights = measures["name_weights"]
+        adjustments = tuple(
+            TargetAdjustment(target.security_id, target.desired_qty * (mandate.per_name_max / abs(weights[target.symbol])))
+            for target in plan.targets if "name_limit:" + target.symbol in original_violations
+        )
+        if adjustments:
+            candidate = replace(plan, targets=adjusted_targets(plan.targets, adjustments))
+            assessment = assess_rebalance_mandate(candidate, account=account, mandate=mandate, inputs=inputs)
+    decision = TargetRiskDecision(
+        disposition=("adjusted" if adjustments else "approved") if assessment["accepted"] else "vetoed",
+        policy=policy.value, policy_revision=1, original_violations=original_violations, adjustments=adjustments,
+    )
+    identity = rebalance_id({"target_plan_id": plan.plan_id, "assessment": assessment, "target_risk": asdict(decision)})
+    return replace(plan, plan_id=identity, mandate_assessment=dict(assessment), target_risk=decision)

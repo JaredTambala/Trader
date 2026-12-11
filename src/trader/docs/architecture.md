@@ -501,10 +501,11 @@ holding time rather than strategy evaluation frequency. No provider calls, broke
 enter the deterministic core.
 
 
-Aggregate mandate calculation belongs to `portfolio.targets.mandate`: pure whole-account arithmetic over an already
-netted plan, explicit account and supplied exposure model. The maintained strategy composes this function with its
-input provider and persists the assessment in the existing immutable plan before order emission. Transport, model
-estimation, future-price admission and complete-basket execution are separate responsibilities.
+Core `portfolio.targets.mandate` checks the complete book and owns the selectable per-name cap. A change to the book
+requires a second whole-account assessment at the same cutoff. The maintained strategy hands the decision to the
+host with the original plan. At a recorded open the basket reader reconstructs the permitted holdings and verifies
+their feasibility against actual prices and costs. [Target-risk decisions](strategy_and_risk.md#validate-the-aggregate-mandate)
+describe the recorded quantities and failure outcomes.
 
 `backtest.execution.terminal` owns the predeclared end-of-run position policy and funded boundary evidence. It reuses
 the recorded-open index and pending broker's fee/fill/account publication, enclosing terminal closures and outcome

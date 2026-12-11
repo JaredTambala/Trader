@@ -99,7 +99,7 @@ The retained PostgreSQL case in `tests/cross_package/workflows/test_model_backte
 
 A `TargetRebalanceStrategy` receives one synchronised universe snapshot. The application’s producer sees actual holdings and bounded completed-bar windows. Core netting turns its absolute targets into deltas. The host supplies pending-account information so earlier orders can block a repeated delta. The producer itself receives no store or broker.
 
-If you supply a mandate, the exposure provider contributes point-in-time inputs at the decision cutoff. Core calculates whole-account measures and returns the assessment. The adapter includes it in the plan identity. What happens to the plan when every proposed leg fails?
+If you supply a mandate, the exposure provider contributes point-in-time inputs at the decision cutoff. Core checks the whole account and, if an explicit position cap changes holdings, checks the revised book again. The adapter retains the requested holdings, policy decision and final assessment in the same plan identity. What happens to the plan when every proposed leg fails?
 
 <!-- verified: source-excerpt ../strategies/target_rebalance.py -->
 ```python

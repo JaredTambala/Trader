@@ -500,7 +500,10 @@ cycle's signal logging retains these plans; the maintained target adapter requir
 
 `rebalance_plans.plan.mandate_assessment` retains supplied limits/model inputs and whole-account measures or rejection
 reasons. It is null when the caller did not request a mandate check. No separate table or inferred default mandate
-is introduced; see [strategy and risk](strategy_and_risk.md#validate-the-aggregate-mandate).
+is introduced. The optional `target_risk` object records a disposition, policy and revision, original violations and
+sparse absolute share replacements keyed by security ID. The final assessment determines permission. Earlier plan
+JSON may omit this object. Its original target and assessment remain readable through `RebalancePlan.from_dict`.
+See [strategy and risk](strategy_and_risk.md#validate-the-aggregate-mandate).
 
 A strategy can reject its aggregate mandate before returning executable orders. To investigate, locate `(run_id, cycle_id)`, read `plan_id` and inspect the assessment in `plan`. If orders did leave the strategy, inspect the risk decisions for the same cycle before looking for a broker outcome. A missing fill alone cannot distinguish those two cases. In a deferred run, queue admission precedes SQL visibility. Use the [commit ledger](#evidence-commit-ledger) and the [run-bound receipt](event_store.md#run-bound-completion-receipts) to interpret an incomplete read.
 

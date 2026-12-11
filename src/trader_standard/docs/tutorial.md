@@ -198,7 +198,7 @@ a guarantee of execution, a successful pair model or a complete-basket risk poli
 
 
 For E4–E8 portfolio construction, add the [supplied mandate check](usage.md#supplied-mandate-checks) after target
-composition. Inspect rejected plans before changing a model or allocation rule. A retained gross/net/name/sector/beta
+composition. To follow an adjustment, select the per-name cap in the usage example, then compare the requested and permitted shares before inspecting the order. Inspect rejected plans before changing a model or allocation rule. A retained gross/net/name/sector/beta
 violation explains why a proposed book could not be requested; it is not evidence of an optimizer failure or fill.
 
 ## Start with charged cash and passive controls

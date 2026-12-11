@@ -1,8 +1,6 @@
 """Maintained universe strategy adapting supplied contributions to one account book."""
 
-from dataclasses import dataclass, replace
-import hashlib
-import json
+from dataclasses import dataclass
 from datetime import datetime
 from types import MappingProxyType
 from typing import Callable, Mapping, Sequence
@@ -14,7 +12,8 @@ from trader.portfolio.targets import (
     PortfolioMandate,
     RebalancePlan,
     TargetContribution,
-    assess_rebalance_mandate,
+    TargetRiskPolicy,
+    apply_target_risk,
     net_rebalance_targets,
 )
 from trader.signals import Bar
@@ -66,9 +65,10 @@ class TargetRebalanceStrategy(Strategy):
         *,
         provider_id: str,
         securities: Mapping[str, str],
-        producer: Callable[[TargetContext], Sequence[TargetContribution]],
+        producer: Callable[[TargetContext], Sequence[TargetContribution] | None],
         required_lookback: int = 0,
         mandate: PortfolioMandate | None = None,
+        target_risk_policy: TargetRiskPolicy = TargetRiskPolicy.REJECT,
         exposure_provider: Callable[[TargetContext], ExposureInputs] | None = None,
     ) -> None:
         """Freeze the controlled security scope and identify the supplied producer."""
@@ -76,6 +76,9 @@ class TargetRebalanceStrategy(Strategy):
             raise ValueError("Target producer identity and nonnegative lookback are required")
         if (mandate is None) != (exposure_provider is None):
             raise ValueError("Supply both a mandate and its exposure provider")
+        self._target_risk_policy = TargetRiskPolicy(target_risk_policy)
+        if self._target_risk_policy is not TargetRiskPolicy.REJECT and mandate is None:
+            raise ValueError("The position-cap policy requires a mandate and exposure provider")
         self._mandate = mandate
         self._exposure_provider = exposure_provider
         self._provider_id = provider_id
@@ -105,6 +108,7 @@ class TargetRebalanceStrategy(Strategy):
                 "provider_id": self._provider_id,
                 "securities": self._securities,
                 "required_lookback": self._lookback,
+                "target_risk_policy": {"policy": self._target_risk_policy.value, "revision": 1} if self._mandate else None,
                 "mandate": self._mandate.to_dict() if self._mandate is not None else None,
             },
             author="trader_standard",
@@ -124,7 +128,10 @@ class TargetRebalanceStrategy(Strategy):
         """Compose one synchronized target book and return bounded order intents."""
         account = context.account or PortfolioState({}, 0.0)
         target_context = TargetContext(context.as_of_ts, account, context.windows)
-        contributions = tuple(self._producer(target_context))
+        contributions = self._producer(target_context)
+        if contributions is None:
+            self._last_plan = RebalancePlan.unavailable(context.as_of_ts, self._securities, self._provider_id)
+            return StrategyOutput(orders=())
         plan = net_rebalance_targets(
             decision_at=context.as_of_ts,
             securities=self._securities,
@@ -135,21 +142,13 @@ class TargetRebalanceStrategy(Strategy):
         if self._mandate is not None:
             if self._exposure_provider is None:
                 raise ValueError("Target mandate requires an exposure provider")
-            assessment = assess_rebalance_mandate(
+            plan = apply_target_risk(
                 plan,
                 account=target_context.account,
                 mandate=self._mandate,
                 inputs=self._exposure_provider(target_context),
+                policy=self._target_risk_policy,
             )
-            digest = hashlib.sha256(
-                json.dumps(
-                    {"target_plan_id": plan.plan_id, "assessment": assessment},
-                    sort_keys=True,
-                    separators=(",", ":"),
-                    allow_nan=False,
-                ).encode()
-            ).hexdigest()
-            plan = replace(plan, plan_id="rebalance:" + digest, mandate_assessment=assessment)
         self._last_plan = plan
         return StrategyOutput(orders=plan.orders())
 
