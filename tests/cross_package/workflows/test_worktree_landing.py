@@ -2,26 +2,62 @@
 
 Subject: Exact worktree evidence, combined checks and local fast-forward.
 Level: Repository workflow integration.
-Collaborators: Real Git, harness, YAML manifest and shell checks. Source tasks are fixtures.
+Collaborators: Real Git, harness, YAML and shell checks. A fixture supplies Notion API objects.
 Guarantees: Independent passes never hide a combined failure or stale approval.
-Non-goals: GitHub publication, human authentication, model execution and database provisioning.
+Non-goals: Authenticating to a live Notion workspace, publishing to GitHub or placing orders.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 import yaml
 
 from tools import development_harness as harness
+from tools import notion_scope
 
 
 ROOT = Path(__file__).resolve().parents[3]
+BLOCK_ID = "00000000-0000-4000-8000-000000000002"
+PAGE_ID = "3ede5fad-e831-815a-a559-e89534eefe62"
+STATE_PAGE_ID = "00000000-0000-4000-8000-000000000003"
+REVIEWER_ID = "00000000-0000-4000-8000-000000000004"
+STATE_REVISION = "2020-01-01T00:00:00.000Z"
+
+
+@pytest.fixture
+def decision_block(monkeypatch):
+    """Serve an editable Notion API response without touching a live workspace."""
+    text = json.dumps({
+        "decision": "approve", "scope": ["left", "right", "combined"],
+        "reviewed_on": datetime.now(UTC).date().isoformat(),
+        "authority": "Human approval of the two fixture items",
+        "state_page_id": STATE_PAGE_ID, "state_last_edited_time": STATE_REVISION,
+    })
+    block = {
+        "id": BLOCK_ID, "object": "block", "parent": {"type": "page_id", "page_id": PAGE_ID},
+        "last_edited_by": {"id": REVIEWER_ID},
+        "type": "code", "in_trash": False, "archived": False, "has_children": False,
+        "last_edited_time": "2020-01-01T10:00:00Z", "code": {"rich_text": [{"plain_text": text}]},
+    }
+
+    def fetch(endpoint, object_id):
+        if endpoint == "blocks" and object_id == BLOCK_ID:
+            return block
+        if (endpoint, object_id) == ("users", REVIEWER_ID):
+            return {"object": "user", "type": "person", "id": REVIEWER_ID}
+        assert (endpoint, object_id) == ("pages", STATE_PAGE_ID)
+        return {"object": "page", "id": object_id, "archived": False, "in_trash": False,
+                "last_edited_time": STATE_REVISION}
+
+    monkeypatch.setattr(notion_scope, "_notion_get", fetch)
+    return block
 
 
 def _git(path: Path, *args: str) -> str:
@@ -29,7 +65,7 @@ def _git(path: Path, *args: str) -> str:
 
 
 @pytest.fixture
-def batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> harness.HarnessConfig:
+def batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, decision_block) -> harness.HarnessConfig:
     """Create two source branches with a rule that fails when both are present."""
     for name in list(os.environ):
         if name.startswith("GIT_"):
@@ -38,15 +74,12 @@ def batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> harness.HarnessCon
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     _git(tmp_path, "init", "-b", "main")
     _git(tmp_path, "config", "user.name", "Test")
+    _git(tmp_path, "config", "--local", "trader.scopeReviewer", REVIEWER_ID)
     _git(tmp_path, "config", "user.email", "test@example.com")
     (tmp_path / ".gitignore").write_text(".worktrees/\n.trader-development/\n")
     manifest = yaml.safe_load((ROOT / "plans/development_tracks.yaml").read_text())
+    manifest["state_page_id"] = STATE_PAGE_ID
     manifest["repository"]["base_branch"] = "main"  # This fixture exercises a release batch.
-    intent = manifest["product_intent"]["source"]
-    (tmp_path / "docs").mkdir()
-    (tmp_path / intent).write_bytes((ROOT / intent).read_bytes())
-    (tmp_path / "state.md").write_text(f"Last reviewed: {datetime.now(UTC).date().isoformat()}\n")
-    manifest["current_state"] = {"path": "state.md"}
     for name in ("left", "right", "combined"):
         track = dict(manifest["tracks"][0], id=name, branch=f"dev/{name}", workspace_files=[], depends_on=[])
         track["merge"] = {"mode": "independent", "target": "main"}
@@ -64,10 +97,9 @@ def batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> harness.HarnessCon
             ]
         manifest["tracks"].append(track)
     (tmp_path / "tracks.yaml").write_text(yaml.safe_dump(manifest))
-    _git(tmp_path, "add", ".gitignore", intent, "state.md", "tracks.yaml")
+    _git(tmp_path, "add", ".gitignore", "tracks.yaml")
     _git(tmp_path, "commit", "-m", "setup")
     config = harness.load_config(tmp_path / "tracks.yaml", tmp_path)
-    harness.record_intent_review(config, "accept", "test intent")
     combined = harness.start_track(config, "combined")
     for name in ("left", "right"):
         source = harness.start_track(config, name)
@@ -78,6 +110,8 @@ def batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> harness.HarnessCon
         state = harness.run_checks(config, name, "focused")
         assert len(state["checks"]) == 2 and all(item["returncode"] == 0 for item in state["checks"])
         _git(combined, "merge", "--no-ff", "--no-edit", state["commit"])
+    digest = harness.inspect_scope(config, "combined", BLOCK_ID).sha256
+    harness.record_scope(config, "combined", BLOCK_ID, digest)
     return config
 
 
@@ -182,3 +216,89 @@ def test_missing_source_profile_and_declared_ci_failure_each_stop_landing(batch:
     harness.landing_check(plan, "combined")
     with pytest.raises(harness.HarnessError, match="failed"):
         harness.approve_landing(plan, "combined", sha, "known failure")
+
+@pytest.mark.parametrize("change", ["edited", "moved", "archived", "scope", "revoked", "expired", "removed", "state-revised", "bot-edited", "wrong-authority", "bot-account"])
+def test_changed_notion_evidence_blocks_land(batch, decision_block, change, monkeypatch):
+    """After candidate approval a remote revision, withdrawal or missing record blocks the fast-forward."""
+    sha = _repair(batch)
+    harness.landing_check(batch, "combined")
+    harness.approve_landing(batch, "combined", sha, "fixture commit approval")
+    if change == "edited":
+        decision_block["last_edited_time"] = "2020-01-02T10:00:00Z"
+    elif change == "moved":
+        decision_block["parent"]["page_id"] = BLOCK_ID
+    elif change == "archived":
+        decision_block["archived"] = True
+    elif change == "bot-edited":
+        decision_block["last_edited_by"] = {"id": BLOCK_ID}
+    elif change == "wrong-authority":
+        _git(batch.root, "config", "--unset", "trader.scopeReviewer")
+    elif change == "bot-account":
+        fetch = notion_scope._notion_get
+        def impersonated(endpoint, object_id):
+            payload = fetch(endpoint, object_id)
+            if endpoint == "users":
+                payload["type"] = "bot"
+            return payload
+        monkeypatch.setattr(notion_scope, "_notion_get", impersonated)
+    elif change == "removed":
+        def missing(endpoint, object_id):
+            raise notion_scope.ScopeError("Notion scope decision unavailable (HTTP 404)")
+        monkeypatch.setattr(notion_scope, "_notion_get", missing)
+    elif change == "state-revised":
+        fetch = notion_scope._notion_get
+        def changed_state(endpoint, object_id):
+            payload = fetch(endpoint, object_id)
+            if endpoint == "pages":
+                payload["last_edited_time"] = "2020-02-02T00:00:00.000Z"
+            return payload
+        monkeypatch.setattr(notion_scope, "_notion_get", changed_state)
+    else:
+        span = decision_block["code"]["rich_text"][0]
+        record = json.loads(span["plain_text"])
+        if change == "revoked":
+            record["decision"] = "revisit"
+        elif change == "scope":
+            record["scope"] = ["right", "left", "combined"]
+        else:
+            record["reviewed_on"] = (datetime.now(UTC).date() - timedelta(days=15)).isoformat()
+        span["plain_text"] = json.dumps(record)
+    before = _git(batch.root, "rev-parse", "HEAD")
+    with pytest.raises(harness.HarnessError):
+        harness.land(batch, "combined", sha)
+    assert _git(batch.root, "rev-parse", "HEAD") == before
+
+
+def test_missing_or_unreviewed_scope_blocks_candidate_approval(batch, monkeypatch):
+    """A passing candidate requires a fresh digest from a human review of the right Notion block."""
+    sha = _repair(batch)
+    monkeypatch.chdir(batch.root)
+    cli = ["--manifest", "tracks.yaml"]
+    track = batch.tracks[-1]
+    state = harness._read_state(batch, track)
+    del state["scope_review"]
+    harness._write_state(batch, track, state)
+    assert harness.main([*cli, "landing-check", "combined"]) == 0
+    assert harness.main([*cli, "landing-approve", "combined", "--commit", sha, "--notes", "test"]) == 2
+    args = ["combined", "--block-id", BLOCK_ID]
+    assert harness.main([*cli, "inspect-scope", *args]) == 0
+    assert harness.main([*cli, "review-scope", *args, "--sha256", "a" * 64]) == 2
+    digest = harness.inspect_scope(batch, "combined", BLOCK_ID).sha256
+    assert harness.main([*cli, "review-scope", *args, "--sha256", digest]) == 0
+    assert harness.main([*cli, "land", "combined", "--commit", sha]) == 2
+    assert harness.main([*cli, "landing-approve", "combined", "--commit", sha, "--notes", "fixture approval"]) == 0
+
+def test_source_track_readiness_requires_a_matching_scoped_decision(batch, decision_block):
+    """An individual source becomes ready only with its own reviewed checks, commit and human scope."""
+    track = next(track for track in batch.tracks if track.track_id == "left")
+    harness.record_review(batch, "left", "merge", "source reviewed")
+    assert harness.track_status(batch, track)["phase"] == "needs-review"
+    with pytest.raises(harness.HarnessError, match="exact ordered"):
+        harness.inspect_scope(batch, "left", BLOCK_ID)
+    span = decision_block["code"]["rich_text"][0]
+    record = json.loads(span["plain_text"])
+    record["scope"] = ["left"]
+    span["plain_text"] = json.dumps(record)
+    digest = harness.inspect_scope(batch, "left", BLOCK_ID).sha256
+    harness.record_scope(batch, "left", BLOCK_ID, digest)
+    assert harness.track_status(batch, track)["phase"] == "ready-for-integration"
