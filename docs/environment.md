@@ -356,8 +356,7 @@ environment loading; it does not install graph agents, PDF extraction or transpo
 | `ml` | MLflow prediction adapter |
 | `full` | All maintained integrations above |
 
-Use `uv sync --dev --extra full --group docs` for repository development and the full test suite. Feature installs use
-`uv sync --extra console`, for example; later `uv run` commands must retain the selected extra, or use `--no-sync`
+For a feature installation, use `uv sync --locked --no-dev --extra console` for the HTTP API, for example; later `uv run` commands must retain the selected extra, or use `--no-sync`
 against that configured environment. The frontend still has its own npm lockfile. Missing optional integrations fail
 with an installation instruction at their package or operation boundary; no fallback simulates the missing capability.
 

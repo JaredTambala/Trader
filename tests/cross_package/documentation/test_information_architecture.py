@@ -147,13 +147,22 @@ def test_search_and_articles_omit_named_experiments_and_programme_records(publis
         assert not forbidden.search(unescape(article.read_text())), route
 
 
-def test_superseded_checkout_inventory_still_identifies_its_replacement() -> None:
-    """Keep the historical inventory usable by contributors reviewing the earlier migration."""
-    surface = (REPO_ROOT / "docs/documentation_surface.md").read_text()
-    assert "Status: superseded as the active navigation proposal" in surface
-    assert "documentation_migration_map.md" in surface
-    migration = (REPO_ROOT / "docs/documentation_migration_map.md").read_text()
-    assert "The map does not authorize deletion" in migration
+def test_user_checkout_excludes_internal_guides_and_product_records() -> None:
+    """Prevent internal records from returning to Git while allowing ignored local copies."""
+    if not (REPO_ROOT / ".git").exists():
+        pytest.skip("Checking Git distribution requires a checkout")
+    paths = subprocess.check_output(
+        ["git", "ls-files", "-z"], cwd=REPO_ROOT, text=True,
+    ).split("\0")
+    retired = {
+        "AGENTS.md", "apps/trader-console/AGENTS.md", "apps/trader-console/CLAUDE.md",
+        "docs/product_intent.md", "docs/product_state.md", "docs/capability_status.md",
+        "docs/development_harness.md", "docs/test_architecture.md", "docs/python_code_quality.md",
+    }
+    assert retired.isdisjoint(paths)
+    assert not any(path.startswith("agent_docs/") for path in paths)
+    for name in ("README.md", "docs/manual/index.md", "docs/manual/getting-started.md"):
+        assert name in paths
 
 
 def test_withheld_sources_have_a_traceable_editorial_disposition() -> None:
@@ -163,7 +172,13 @@ def test_withheld_sources_have_a_traceable_editorial_disposition() -> None:
         records = list(csv.DictReader(source, delimiter="\t"))
     assert len(records) == len({row["former_route"] for row in records}) == 186
     for row in records:
-        owner = REPO_ROOT / row["checkout_source"]
+        source = row["checkout_source"]
+        if source.startswith("https://"):
+            frozen = "https://github.com/JaredTambala/Trader/blob/0019f0c400edabf2c10a3e9425a8a468f4f666d1/"
+            assert source.startswith(frozen)
+            assert source.removeprefix(frozen).startswith(("docs/", "plans/", "agent_docs/"))
+            continue
+        owner = REPO_ROOT / source
         assert owner.is_file(), owner
         if row["former_source_status"] == "Work In Progress":
             assert row["notice_at_cutover"] in {"Page and register", "Register (active engineering work)"}

@@ -22,11 +22,11 @@ It is distributed as one project but organized into packages with explicit depen
 
 ## Setup
 
-Python 3.12 and `uv` are required.
+For local replay and deterministic research, install Python 3.12 and `uv`. The Console, agents, optimisation and ML integrations have [separate installation profiles](docs/environment.md#installation-profiles).
 
 <!-- verified: integration:postgres tests/cross_package/documentation/test_package_documentation.py tests/trader/event_store/test_postgres_event_store_schema.py -->
 ```bash
-uv sync --dev --extra full --group docs
+uv sync --locked --no-dev
 docker compose -f docker-compose.postgres.yml up -d
 ```
 

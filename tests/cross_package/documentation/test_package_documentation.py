@@ -374,7 +374,6 @@ def test_retired_central_documentation_paths_are_absent() -> None:
     stale = ("docs/core", "docs/research_agents", "README_ENV.md")
     paths = [
         REPO_ROOT / "README.md",
-        REPO_ROOT / "AGENTS.md",
         *(REPO_ROOT / "plans").glob("*.md"),
         *(REPO_ROOT / "plans" / "agent_designs").glob("*.md"),
         *_active_markdown_docs(),
@@ -404,11 +403,12 @@ def _active_markdown_docs() -> tuple[Path, ...]:
     root_docs = (
         REPO_ROOT / "README.md",
         REPO_ROOT / "docs" / "README.md",
-        REPO_ROOT / "docs" / "environment.md",
-        REPO_ROOT / "docs" / "product_state.md",
+        *(REPO_ROOT / "docs" / name for name in (
+            "architecture.md", "concepts.md", "environment.md", "journeys.md",
+            "operations.md", "reference.md", "start_here.md",
+        )),
         REPO_ROOT / "docs" / "research.md",
         REPO_ROOT / "docs" / "system_architecture.md",
-        REPO_ROOT / "docs" / "test_architecture.md",
         REPO_ROOT / "apps" / "trader-console" / "README.md",
         REPO_ROOT / "examples" / "console_demo" / "README.md",
         REPO_ROOT / "examples" / "superset_demo" / "README.md",

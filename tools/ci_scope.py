@@ -27,9 +27,9 @@ def _comparison(event: str, ref: str, event_base: str) -> bytes:
 
 
 def _reader_document(path: Path) -> bool:
-    if path.as_posix() in {"README.md", "AGENTS.md"}:
+    if path.as_posix() == "README.md":
         return True
-    if path.suffix != ".md" or path.as_posix() == "docs/product_intent.md":
+    if path.suffix != ".md":
         return False
     parts = path.parts
     return parts[0] == "docs" or (

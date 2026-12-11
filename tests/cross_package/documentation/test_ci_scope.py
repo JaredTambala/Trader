@@ -97,7 +97,7 @@ def test_renamed_implementation_remains_an_application_change(base: str) -> None
     assert _checks("push", "refs/heads/topic", base)[0] == "development"
 
 
-@pytest.mark.parametrize("name", ["docs/example.ipynb", "docs/product_intent.md", "docs/helper.py", ".github/workflows/ci.yml", "pyproject.toml"])
+@pytest.mark.parametrize("name", ["docs/example.ipynb", "docs/helper.py", ".github/workflows/ci.yml", "pyproject.toml"])
 def test_executable_inputs_use_development_checks(base: str, name: str) -> None:
     """Inputs to builds, runtime and harnesses do not enter the reader-document route."""
     path = Path(name)

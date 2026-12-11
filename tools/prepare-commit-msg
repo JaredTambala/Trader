@@ -15,5 +15,5 @@ fi
 merge_head=$(git rev-parse --git-path MERGE_HEAD)
 [ ! -s "$merge_head" ] || exit 0
 
-echo "Trader reserves main for reviewed integrations. Commit in the work item's linked worktree. See docs/development_harness.md." >&2
+echo "Trader reserves main for reviewed integrations. Commit in the work item's linked worktree. See the Trader contributor guides in Notion: https://app.notion.com/p/433e5fade831816585f7ede1b6f0b01a." >&2
 exit 1

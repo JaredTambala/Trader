@@ -14,9 +14,7 @@ from trader_research.governance.ownership import AGENT_DEFINITIONS
 
 from tests.cross_package.documentation.research_doc_support import (
     DOC_ROOT,
-    LEGACY_TRACKER_PATH,
     PACKAGE_ROOTS,
-    PRODUCT_STATE_PATH,
     REPO_ROOT,
     ROADMAP_PATH,
     STALE_CURRENT_CLAIMS,
@@ -84,9 +82,9 @@ def test_research_package_readme_links_resolve() -> None:
         assert (readme_path.parent / path_target).exists(), target
 
 
-def test_product_state_and_roadmap_links_resolve() -> None:
-    """Keep active product-state and roadmap links resolvable within the repository."""
-    for source_path in (PRODUCT_STATE_PATH, ROADMAP_PATH, LEGACY_TRACKER_PATH):
+def test_research_reference_links_resolve() -> None:
+    """Resolve local links from the user index and retained technical reference."""
+    for source_path in (DOC_ROOT / 'README.md', ROADMAP_PATH):
         content = source_path.read_text(encoding='utf-8')
         for target in re.findall('\\]\\(([^)]+)\\)', content):
             if target.startswith(('http://', 'https://', '#')):
@@ -101,37 +99,26 @@ def test_semantic_extraction_doc_is_canonical_and_preserves_overlap_invariant() 
     required_phrases = ('Evidence units are non-exclusive', 'addressable claim span', 'target-conditioned claim-span selection', 'bounded multi-span field synthesis', 'Another method appearing elsewhere in a cited evidence unit is not a blocker', 'no maintained method-target registry')
     for phrase in required_phrases:
         assert phrase in semantic_doc
-    linked_docs = (REPO_ROOT / 'src' / 'trader_research' / 'README.md', ROADMAP_PATH, REPO_ROOT / 'src' / 'trader_mcp' / 'docs' / 'contracts.md', DOC_ROOT / 'workflows' / 'research.md')
+    linked_docs = (REPO_ROOT / 'src' / 'trader_research' / 'README.md', REPO_ROOT / 'src' / 'trader_mcp' / 'docs' / 'contracts.md', DOC_ROOT / 'workflows' / 'research.md')
     for path in linked_docs:
         content = path.read_text(encoding='utf-8')
         assert 'knowledge.md' in content
 
 
-def test_docs_pin_knowledge_baseline_and_identify_next_delivery_focus() -> None:
-    """Require documentation to distinguish the knowledge baseline from future work."""
-    product_state = _read_doc('product_state.md')
+def test_docs_define_knowledge_and_implementation_entry_points() -> None:
+    """Distinguish methodology evidence from the inputs to executable implementation admission."""
     semantic_doc = _read_doc('semantic_extraction.md')
     contracts = _read_doc('tool_contracts.md')
     workflows = _read_doc('workflows.md')
-    roadmap = ROADMAP_PATH.read_text(encoding='utf-8')
-    assert '| Methodology extraction and method cards | implemented | integration |' in product_state
     assert 'The implemented bounded methodology subsystem supports' in semantic_doc
     assert 'execution begins with content-addressed implementation versions' in contracts
     assert 'Handwritten code and AI-produced code' in workflows
-    assert '| KNOW-1 | Composite methodology representation | deferred | BASE-KNOW |' in roadmap
-    assert '| BASE-IMPL | Knowledge-independent implementation admission through 56A-D |' in roadmap
-    assert '| BASE-EXP | Strategy, risk-stack and backtest specifications through 57A-C |' in roadmap
-    assert '| BASE-OPT | Provider-neutral optimisation and independent review through 57D-H |' in roadmap
-    assert 'Knowledge provenance is optional' not in roadmap
-    assert 'KNOWLEDGE ── optional provenance' in roadmap
 
 
 def test_docs_define_current_research_architecture_and_refactor_lineage() -> None:
     """Keep current research topology and historical refactor lineage explicitly documented."""
     readme = _read_doc('README.md')
     architecture = _read_doc('architecture.md')
-    product_state = _read_doc('product_state.md')
-    roadmap = ROADMAP_PATH.read_text(encoding='utf-8')
     required_readme_phrases = ('deterministic research capability layer', '## Bounded contexts', '## Learning path', 'canonical', 'data readiness', 'experiment specifications and execution', 'adversarial review')
     for phrase in required_readme_phrases:
         assert phrase in readme
@@ -141,11 +128,6 @@ def test_docs_define_current_research_architecture_and_refactor_lineage() -> Non
     historical_architecture_phrases = ('## `trader_research` Refactor Review And Plan', '### Review Scope And Baseline', '### Baseline Findings', '### Staged Hard Cutover', 'Production refactoring starts at TRR-5 only', 'The refactor will establish')
     for phrase in historical_architecture_phrases:
         assert phrase not in architecture
-    assert '| BASE-ARCH | `trader_research` bounded-context cutover through TRR-12 |' in roadmap
-    assert '| 53-54 and TRR-1 through TRR-12 |' in roadmap
-    assert '`verification-57i-freeze-v6`' in product_state
-    assert 'Current operational state' in product_state
-    assert 'Target state' in product_state
 
 
 def test_active_docs_reference_current_research_source_paths() -> None:
@@ -199,15 +181,6 @@ def test_docs_define_provider_neutral_optimization_and_independent_review() -> N
     assert 'ml_list_training_experiments' in combined
 
 
-def test_product_state_separates_implementation_qualification_and_availability() -> None:
-    """Keep implemented, qualified, and operator-available states distinct in product documentation."""
-    product_state = _read_doc('product_state.md')
-    for heading in ('## How To Read Capability State', '## Executive State', '## Capability Matrix', '## Agent State', '## Target Orchestration Position', '## Qualification Baselines', '## Known Product Limits'):
-        assert heading in product_state
-    for phrase in ('`absent`, `partial`, `implemented`', '`none`, `focused`, `integration`, `controlled`', '`unregistered`, `registered`, `gated`, `operator_only`, `deferred`', '`Implemented` does not mean autonomously orchestrated', 'implemented but unqualified first model-backed orchestration slice', 'commit `577c774`', 'but they are not part of the'):
-        assert phrase in product_state
-
-
 def test_docs_define_mlflow_lifecycle_and_implemented_runtime_boundary() -> None:
     """Document MLflow lifecycle ownership and the currently implemented runtime boundary."""
     architecture = _read_doc('architecture.md')
@@ -215,8 +188,6 @@ def test_docs_define_mlflow_lifecycle_and_implemented_runtime_boundary() -> None
     catalog = _read_doc('mcp_tools.md')
     contracts = _read_doc('tool_contracts.md')
     workflows = _read_doc('workflows.md')
-    product_state = _read_doc('product_state.md')
-    roadmap = ROADMAP_PATH.read_text(encoding='utf-8')
     assert '## ML Lifecycle Architecture' in architecture
     assert 'MLflow is authoritative for' in architecture
     assert 'Random train/test splitting must not be the default' in architecture
@@ -231,26 +202,18 @@ def test_docs_define_mlflow_lifecycle_and_implemented_runtime_boundary() -> None
     assert 'external_research_mutating' in contracts
     assert '### Runtime Prediction And Deployment Contracts' in contracts
     assert '## MLflow Model Lifecycle And Runtime Integration' in workflows
-    assert '| ML-1 | MLflow runtime and mutation policy | ready | BASE-OPT |' in roadmap
-    assert '| ML-7 | Prediction monitoring and drift | ready | BASE-ML-RUNTIME |' in roadmap
-    assert '| ML Agent | Ownership and deployment MCP tools exist; no ML Agent graph exists.' in product_state
 
 
 def test_docs_defer_walk_forward_optimization_but_keep_validation_foundational() -> None:
     """Keep walk-forward work deferred while preserving its prerequisite validation contracts."""
-    product_state = _read_doc('product_state.md')
     architecture = _read_doc('architecture.md')
     agents = _read_doc('agents.md')
     catalog = _read_doc('mcp_tools.md')
     contracts = _read_doc('tool_contracts.md')
     workflows = _read_doc('workflows.md')
-    roadmap = ROADMAP_PATH.read_text(encoding='utf-8')
-    assert '| Walk-forward optimisation | absent | none | deferred |' in product_state
     assert '## Walk-Forward Validation And Optimisation' in architecture
     assert 'Chronological walk-forward validation is foundational model-fitting correctness' in architecture
     assert '## Optimisation And Walk-Forward Decisions' in agents
     assert '## Deferred Walk-Forward Tool Universe' in catalog
     assert '### Deferred Walk-Forward Contract Invariants' in contracts
     assert '## Deferred Walk-Forward Optimisation Workflow' in workflows
-    assert '| WFO-1 | Strategy walk-forward core | blocked | BASE-OPT, ROB-1 |' in roadmap
-    assert '| WFO-2 | Stitched OOS Evaluation and independent audit | blocked | WFO-1, ROB-2 |' in roadmap
