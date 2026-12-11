@@ -28,10 +28,10 @@ The target-book path uses the same host contract. Its adapter builds the input t
 ```python
 account = context.account or PortfolioState({}, 0.0)
 target_context = TargetContext(context.as_of_ts, account, context.windows)
-contributions = tuple(self._producer(target_context))
+contributions = self._producer(target_context)
 ```
 
-The adapter combines those contributions across the declared securities, checks pending symbols and assesses any supplied mandate. A complete book that violates its mandate can leave a plan explaining the rejection and produce no orders. The host can take the completed plan for persistence. The account will reflect only what later passed risk and filled. Reading plan, admission and fills in that order lets a researcher distinguish a sizing decision from an execution outcome.
+A producer can return `None` when a target cannot be formed. The adapter records that result and emits no orders. An available empty collection instead requests zero holdings across the declared securities. For an available book the adapter nets contributions and checks pending symbols. By default any mandate breach vetoes the book. An explicit position-cap policy can reduce a requested holding, then rechecks the complete book against the mandate. Only the permitted holdings can generate orders. The host can take the completed plan for persistence. The account will reflect only what later passed risk and filled. Reading plan, admission and fills in that order lets a researcher distinguish a sizing decision from an execution outcome.
 
 The maintained catalogue provides a second way to construct a strategy or risk manager. A profile identifies a supported implementation and version with declared parameters. The catalogue normalises parameters and validates the profile's supported inputs before constructing the object. The running strategy receives bounded values from core regardless of how the caller built it.
 
