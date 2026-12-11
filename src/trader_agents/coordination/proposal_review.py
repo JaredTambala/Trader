@@ -83,15 +83,15 @@ class ProposalReview:
             return decision.summary.rstrip() + "\n\n" + self.question
         return decision.summary
 
-def methods_stopped_for_budget(delegation: SpecialistDelegation, returned: SpecialistReturn) -> bool:
-    """Identify stopped definition work that can leave an independently reviewable draft."""
-    return (returned.role == "quant_methods_agent" and delegation.task.mutation_requested
-            and delegation.task.work_kind in {"define", "complete"}
-            and returned.status in {SpecialistStatus.BLOCKED, SpecialistStatus.FAILED}
-            and not returned.unresolved_questions and any(issue.code in {
-                "session_budget_exceeded", "execution_budget_exhausted", "model_budget_exhausted",
-                "tool_budget_exhausted", "token_budget_exhausted", "duration_budget_exhausted",
-            } for issue in returned.blockers))
+def needs_methods_stop_review(delegation: SpecialistDelegation, returned: SpecialistReturn) -> bool:
+    """Review the effects of a stopped write-capable Methods assignment."""
+    return (
+        returned.role == "quant_methods_agent"
+        and delegation.task.mutation_requested
+        and returned.status in {SpecialistStatus.BLOCKED, SpecialistStatus.FAILED}
+        and bool(returned.blockers)
+        and not returned.unresolved_questions
+    )
 
 
 def stopped_methods_draft(delegation: SpecialistDelegation, returned: SpecialistReturn,
@@ -103,22 +103,29 @@ def stopped_methods_draft(delegation: SpecialistDelegation, returned: Specialist
              and r["reference"]["uri"] not in inputs]
     drafts = [pins[r["reference"]["uri"]] for r in owned if r["producer_tool"] == "research_define_component"
               and r["reference"]["artifact_type"] == "component_definition"]
-    refs = list(drafts)
+    reports = [r for r in owned if r["producer_tool"] == "research_validate_component"
+               and r["reference"]["artifact_type"] == "component_formal_report"]
     if not drafts:
-        finding = "No new Methods draft was verified for this assignment."
-    else:
-        finding = "Methods saved a draft." if len(drafts) == 1 else "Methods saved multiple draft versions."
-        for record in owned:
-            if record["producer_tool"] != "research_validate_component" or record["reference"]["artifact_type"] != "component_formal_report":
-                continue
+        return MethodsStopReview(delegation_id=returned.delegation_id,
+                                 finding="No new Methods draft was verified for this assignment.", evidence_refs=())
+    findings = ["Methods saved a draft." if len(drafts) == 1 else f"Methods saved {len(drafts)} draft versions."]
+    refs = []
+    for index, draft in enumerate(drafts, start=1):
+        refs.append(draft)
+        label = "The formal check" if len(drafts) == 1 else f"The check for draft {index}"
+        for record in reports:
             report = record["payload"]
-            if not any(tool_reference(ref) == report.get("definition") for ref in drafts):
+            if report.get("definition") != tool_reference(draft):
                 continue
             refs.append(pins[record["reference"]["uri"]])
-            if report.get("valid") is False and report.get("blockers"):
-                finding += " The formal check rejected the definition: " + str(report["blockers"][0]).rstrip(".") + "."
-                break
-    return MethodsStopReview(delegation_id=returned.delegation_id, finding=finding[:1050], evidence_refs=tuple(refs))
+            if report.get("valid") is True:
+                findings.append(f"{label} passed.")
+            elif report.get("valid") is False:
+                reasons = report.get("blockers") or []
+                reason = f" {str(reasons[0]).rstrip('.')}." if reasons else ""
+                findings.append(f"{label} rejected the definition.{reason}")
+    return MethodsStopReview(delegation_id=returned.delegation_id, finding=" ".join(findings)[:1050],
+                             evidence_refs=tuple(refs))
 
 
 def bind_stopped_methods_review(decision: CoordinatorDecision, review: MethodsStopReview,
@@ -133,4 +140,7 @@ def bind_stopped_methods_review(decision: CoordinatorDecision, review: MethodsSt
                   for ref in item["evidence_refs"]}
     retained = [ref for ref in decision.cited_evidence_refs if ref.uri not in local_uris or ref.uri in other_uris]
     refs = list(review.evidence_refs) + [ref for ref in retained if ref not in review.evidence_refs]
-    return decision.model_copy(update={"summary": review.summary, "cited_evidence_refs": refs[:24]})
+    return decision.model_copy(update={
+        "summary": review.summary_for(decision.blockers[0]),
+        "cited_evidence_refs": refs[:24],
+    })

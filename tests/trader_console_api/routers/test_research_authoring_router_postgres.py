@@ -362,6 +362,15 @@ def test_console_reopens_independent_answers_for_a_relative_return_signal(author
                 assert page.status_code == 200, page.text
                 evidence = page.json()
                 assert evidence["artifact_ref"] == reference
+                formal_ref = checked["formal_report_ref"]
+                formal_id = formal_ref["uri"].rsplit("/", 1)[1]
+                report_url = f"/api/library/components/formal-reports/{formal_id}"
+                reopened = await client.get(report_url)
+                assert reopened.status_code == 200
+                assert reopened.json()["artifact_ref"] == formal_ref and reopened.json()["definition_ref"] == pin
+                assert reopened.json()["metadata"]["valid"] is True
+                app.state.authentication_provider.principal = "human:other"
+                assert (await client.get(report_url)).status_code == 404
                 assert "half-even" in evidence["metadata"]["provenance"]["comparison"]
                 anchor = next(case for case in evidence["cases"] if case["name"] == "review_input")
                 assert anchor["expected"] == {"raw": "0.03", "score": "0.03", "status": "available"}

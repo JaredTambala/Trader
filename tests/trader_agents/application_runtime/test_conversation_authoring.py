@@ -305,6 +305,25 @@ def test_methods_seals_the_assigned_notes_before_the_mcp_write():
     assert result.turns[-1].text.endswith("Do you accept this definition, or would you like to revise it?")
 
 
+def test_rejected_methods_delegation_does_not_publish_an_input_as_new_work():
+    """Rejecting the requested component kind cannot create a draft or promote its supplied input."""
+    canonical, service, worker, model, _, calls = setup([
+        lambda public: delegate(public, kind="allocation", mutation=True),
+    ])
+    state = start(service, selected=canonical["definition"])
+    result = anyio.run(worker.run_pending, state.conversation_id)
+    human, supervisor = result.turns
+    assert human.context.selected_ref == canonical["definition"]
+    assert "created no new draft" in supervisor.text
+    assert "changed the type" in supervisor.text
+    assert not supervisor.context.evidence_refs
+    assert not any(name == "research_define_component" for _, name, _ in calls)
+    assert len(model.requests) == 1
+    checkpoint = anyio.run(worker._checkpoint, result.attempts[0].session_id)
+    assert not checkpoint["delegations"] and not checkpoint["specialist_returns"]
+    assert checkpoint["decision"]["blockers"][0]["code"] == "authoring_selected_kind_changed"
+
+
 @pytest.mark.parametrize("invalid_final", [False, True])
 def test_methods_rejection_reaches_final_review_without_redispatch(invalid_final):
     """A genuine policy rejection survives both normal final review and an invalid attempt to delegate again."""
@@ -328,7 +347,10 @@ def test_methods_rejection_reaches_final_review_without_redispatch(invalid_final
     state = start(service)
     result = anyio.run(worker.run_pending, state.conversation_id)
     assert len(script.requests) == 3 and script.requests[-1].tool_names == ("AuthoringDecision",)
-    assert result.turns[-1].text == "Methods assigned a proposed rule to a different request."
+    assert "Methods assigned a proposed rule to a different request." in result.turns[-1].text
+    for turn in result.turns[-2:]:
+        assert "No new Methods draft was verified" in turn.text
+        assert not turn.context.evidence_refs
     assert not any(name == "research_define_component" for _, name, _ in calls)
     checkpoint = anyio.run(worker._checkpoint, result.attempts[-1].session_id)
     assert len(checkpoint["delegations"]) == 1

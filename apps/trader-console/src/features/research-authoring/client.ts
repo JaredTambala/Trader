@@ -135,6 +135,15 @@ export async function loadCheckEvidence(definitionId: string, reference: ExactRe
   return page;
 }
 
+/** Resolve an immutable report from a conversation even if its definition has since been checked again. */
+export async function loadFormalReport(reference: ExactReference, signal?: AbortSignal): Promise<Schema["ComponentEvidencePage"]> {
+  const page = result(await client.GET("/api/library/components/formal-reports/{artifact_id}", {
+    params: { path: { artifact_id: referenceId(reference) } }, signal,
+  }));
+  if (!sameReference(page.artifact_ref, reference)) throw new Error("The saved report does not match this conversation.");
+  return page;
+}
+
 export type ResearchCommand =
   | { kind: "conversation"; conversationId: string | null; body: Schema["TurnCommand"] }
   | { kind: "create"; body: Schema["ComponentCreateRequest"] }

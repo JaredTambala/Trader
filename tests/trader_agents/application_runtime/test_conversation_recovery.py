@@ -113,6 +113,66 @@ def test_lost_public_reply_reopens_terminal_graph_without_model_calls(monkeypatc
     assert result.attempts[0].status is AttemptStatus.SUCCEEDED and not script.requests and not calls
 
 
+def test_interrupted_methods_reopens_exact_draft_and_blocked_report(monkeypatch):
+    """A fresh worker publishes the saved validator finding without another model call or grant."""
+    from tests.trader_agents.application_runtime.support.conversation import formal_call, propose
+
+    def incomplete_history(public):
+        call = propose(public).tool_calls[0]
+        call["args"]["definition"]["input_contract"]["history_sessions"] = 2
+        return native_tool_call(call["name"], call["args"], call_id="short-history")
+
+    def interrupted_provider(public):
+        raise ConnectionError("interrupted model transport")
+
+    def incorrect_summary(public):
+        return native_final("AuthoringDecision", {
+            "action": "stop_fail_closed", "summary": "No new definition was saved.",
+            "criteria_applied": ["Review the specialist outcome"], "blockers": [public["specialist_rejection"]],
+            "reviewed_delegation_ids": public["verified_delegation_ids"],
+        })
+
+    canonical, service, worker, _, _, calls = setup([
+        lambda public: delegate(public, mutation=True), incomplete_history,
+        lambda public: formal_call(public, "research_validate_component"), interrupted_provider, incorrect_summary,
+    ])
+    state = start(service)
+    original = service.record_reply
+
+    def lose_public_reply(*args, **kwargs):
+        if kwargs["role"] == "research_coordinator":
+            raise ProcessInterrupted()
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(service, "record_reply", lose_public_reply)
+    with pytest.raises(BaseException) as caught:
+        anyio.run(worker.run_pending, state.conversation_id)
+    assert contains_interruption(caught.value)
+    report, = [result["structuredContent"] for _, name, result in calls if name == "research_validate_component"]
+    saved, = [result["structuredContent"] for _, name, result in calls if name == "research_define_component"]
+    formal = report["data"]["formal_report"]
+    assert not formal["valid"] and formal["definition"] == saved["artifacts"]["definition"]
+    session_id = service.read(state.conversation_id).attempts[0].session_id
+    before = anyio.run(worker._checkpoint, session_id)
+    _, _, recovered, model, _, recovery_calls = setup([], canonical=canonical,
+        conversations=service.store, checkpointer=worker.checkpointer)
+    reopened = anyio.run(recovered.run_pending, state.conversation_id)
+    assert not model.requests and not recovery_calls
+    assert reopened.attempts[0].status is AttemptStatus.FAILED
+    _, methods, supervisor = reopened.turns
+    expected = [formal["definition"], report["artifacts"]["formal_report"]]
+    for turn in (methods, supervisor):
+        assert [(ref.uri, ref.metadata["payload_sha256"]) for ref in turn.context.evidence_refs] == [
+            (pin["uri"], pin["metadata"]["payload_sha256"]) for pin in expected]
+        assert formal["blockers"][0] in turn.text
+    assert "provider" in supervisor.text.lower() and "No new definition" not in supervisor.text
+    after = anyio.run(recovered._checkpoint, session_id)
+    assert before["budget_usage"] == after["budget_usage"]
+    assert after["decision"]["blockers"][0]["code"] == "model_call_failed"
+    assert not after["decision"]["permitted_next_actions"]
+    assert [assignment["task"]["role"] for assignment in after["delegations"]] == ["quant_methods_agent"]
+
+
 def test_answer_queued_during_publication_starts_after_original_attempt(monkeypatch):
     """A genuine question can be answered while its old attempt is finishing without a second writer."""
     _, service, worker, script, _, _ = setup([delegate, question, ask_operator, delegate, question, ask_operator])

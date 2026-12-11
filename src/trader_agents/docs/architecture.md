@@ -579,10 +579,15 @@ independently verified delegation IDs, evidence references, authority and usage.
 When Engineering returns ready with the checked implementation and validation report, both references have already
 passed scoped identity and digest verification. Trader sets `checked_build.delegation_id` to that return. The
 Supervisor receives the review even when it could afford further discovery. Every decision must cite both pins.
-For a stopped Methods definition assignment, the same verification call reads each formal report's payload.
+When a write-capable Methods assignment fails or blocks, the same verification call reads each formal report's
+payload. A Methods question awaiting a human answer follows the question path instead.
 Trader matches the canonical writer to the specialist attempt, excludes the delegated inputs, and joins a
 report to the exact definition URI and digest. Only the attributable draft, its verified finding and citations
-enter the public checkpoint. The blocked review uses those facts even if the model denied that work was saved.
+enter the public checkpoint. The blocked decision combines these facts with the verified specialist's stop
+reason. A task rejected before dispatch records that fact separately, so its supplied definition cannot
+appear as newly written work. If a single attempt saves several versions, each report remains bound to its
+own definition. The conversation worker publishes the specialist and Supervisor replies from that checkpoint, including
+after a restart. Other attempts' records and supplied inputs cannot become outputs of this assignment.
 If final review fails, Trader records a blocked decision. When the verified Engineering return belongs to the
 accepted build and the decision still carries both evidence references, its summary includes Engineering’s
 finding and directs the researcher to the selected definition. The original review error stays in the decision.

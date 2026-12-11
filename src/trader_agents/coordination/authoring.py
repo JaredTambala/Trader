@@ -23,7 +23,7 @@ from langgraph.types import Command
 from trader_research.foundation import json_payload_hash
 from trader_research.governance import AgentBudget, ResearchSession
 from trader_agents.coordination.source_review import observed_books, bind_source_selection, observed_source_fields, source_selection_schema, source_review_context, corpus_search_tool
-from trader_agents.coordination.proposal_review import ProposalReview, bind_stopped_methods_review, methods_stopped_for_budget, stopped_methods_draft
+from trader_agents.coordination.proposal_review import ProposalReview, bind_stopped_methods_review, needs_methods_stop_review, stopped_methods_draft
 from trader_agents.checkpointing import AgentCheckpointState, checkpoint_safe_observation, validate_agent_checkpoint_state
 from trader_agents.checkpointing.budget import ReservedNode, add_usage, delegation_allowance, settle_delegation
 from trader_agents.contracts.authoring import AuthoringCheckpoint, AuthoringDecision, AuthoringDelegationChoice, AuthoringInvocation, MethodsAuthoringTask, UnsourcedDelegationChoice
@@ -278,6 +278,9 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             try:
                 return seal_delegation(call_id, arguments, role, ledger)
             except PolicyViolation as error:
+                task = arguments.get("task")
+                if isinstance(task, Mapping) and task.get("role") == "quant_methods_agent":
+                    error.details["undispatched_role"] = "quant_methods_agent"
                 coordinator.event_emitter.emit(
                     name=AgentEventName.ACTION_DOMAIN_REJECTED, correlation=correlation(role),
                     role=AgentRole.RESEARCH_COORDINATOR.value, call_id=call_id,
@@ -407,9 +410,9 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             # Check the actual return's owner/hash before it can support a final reply.
             try:
                 await binding.validate_evidence(returned.evidence_refs)
-                methods_budget_stop = methods_stopped_for_budget(delegation, returned)
+                review_methods_stop = needs_methods_stop_review(delegation, returned)
                 records = await coordinator._verify_evidence(session=session, state=joined, program_id=program.program_id,
-                    ledger=ledger, references=returned.evidence_refs, review_methods_stop=methods_budget_stop)
+                    ledger=ledger, references=returned.evidence_refs, review_methods_stop=review_methods_stop)
             except (PolicyViolation, ValueError, McpDispatchError) as error:
                 code = error.code if isinstance(error, (PolicyViolation, McpDispatchError)) else "authoring_evidence_unverified"
                 issue = PublicIssue(code=code, message="The specialist returned evidence that could not be independently verified.")
@@ -417,7 +420,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 return ToolOutcome({"specialist_return": returned.model_dump(mode="json"), "evidence_verified": False}, joined, ok=False)
             await binding.guard(publishing=True)
             current = lifecycle(joined)
-            stopped_review = stopped_methods_draft(delegation, returned, records) if methods_budget_stop else None
+            stopped_review = stopped_methods_draft(delegation, returned, records) if review_methods_stop else None
             joined["authoring"] = current.model_copy(update={"methods_stop_review": stopped_review, "verified_delegation_ids": (
                 *current.verified_delegation_ids, returned.delegation_id)}).model_dump(mode="json")
             return ToolOutcome({"specialist_return": returned.model_dump(mode="json"), "evidence_verified": True}, joined)
@@ -813,8 +816,11 @@ def _failed_authoring_review(state: Mapping[str, Any], current: AuthoringCheckpo
 
     returns = [SpecialistReturn.model_validate(row) for row in state["specialist_returns"]]
     verified = [row for row in returns if row.delegation_id in current.verified_delegation_ids]
-    refs = _merge_refs(initial_evidence, [ref for row in verified for ref in row.evidence_refs])[-24:]
+    undispatched = issue.details.get("undispatched_role") == "quant_methods_agent"
+    refs = _merge_refs([] if undispatched else initial_evidence, [ref for row in verified for ref in row.evidence_refs])[-24:]
     summary = issue.message
+    if undispatched:
+        summary = f"Trader rejected this Methods assignment before it started. It created no new draft. {issue.message}"
     checked = _checked_build_review(state, current)
     if checked and current.verification_issue is None:
         row = next(row for row in verified if row.delegation_id == checked["delegation_id"])
@@ -847,6 +853,8 @@ def _specialist_rejection(state: Mapping[str, Any], lifecycle: AuthoringCheckpoi
     if issue.code == "methods_evidence_notes_changed":
         return issue.model_copy(update={"message": "Methods could not save its proposal because its evidence notes "
                                        "differed from the delegated source conflicts and gaps."})
+    if issue.code == "model_call_failed":
+        return issue.model_copy(update={"message": "The model provider did not return a usable response for this assignment."})
     if issue.message == "The model could not supply an admissible research choice.":
         specialist = "Methods" if last["role"] == "quant_methods_agent" else "Engineering"
         return issue.model_copy(update={"message": f"Trader rejected the {specialist} response ({issue.code})."})

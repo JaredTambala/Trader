@@ -737,6 +737,9 @@ Turn labels map the actual public `AgentRole` identities and `human`; tool-conte
 An agent's proposed definition appears as **Review definition** on its actual public reply. This action uses that
 reply's evidence reference even when the conversation has no selected component, keeps the same conversation open,
 and resolves the exact owned definition for review. Opening it does not accept meaning or retarget active work.
+Choose **View formal report** on the reply to read the validator’s recorded outcome and blockers.
+The report keeps its original identity when the definition is checked again. **Inspect exact identity**
+shows the saved report and its content digest.
 
 The working pane resolves the selected definition through the owned Library detail and then reads its canonical
 lineage-root working state. Reading opens nothing. **Open for review** explicitly establishes a missing operational

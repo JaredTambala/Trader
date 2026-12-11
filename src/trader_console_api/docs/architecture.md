@@ -1177,7 +1177,9 @@ assertion in that file. If either check fails, the recorded origin survives but 
 No embedding search runs. A readable PDF or Word passage linked to the same field remains context.
 
 The evidence drilldown loads one immutable artifact in a read-only repeatable-read transaction and verifies its full
-payload digest, owner/scope and exact definition binding. Technical reports also resolve the exact implementation and
+payload digest, owner/scope and exact definition binding. A report opened from conversation history identifies
+its definition through the report's own immutable payload. The same verification checks that definition’s
+digest, so a newer check cannot replace the report cited by the turn. Technical reports also resolve the exact implementation and
 compare its source hash. An allowlisted projection returns complete case rows within a one-megabyte response budget;
 no case is split across pages. Reference inputs/expected results and technical actual results remain independently
 retained. Worker failure projection removes stderr and candidate exception messages, including JSON failure payloads

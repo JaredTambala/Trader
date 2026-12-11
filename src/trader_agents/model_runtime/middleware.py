@@ -1047,6 +1047,7 @@ def _failure(exc: Exception, code: str, message: str) -> dict[str, Any]:
                 "Review the context allowance; no required meaning was omitted."
             ),
             "low_information_loop": "The same tool and arguments were proposed again after the repeat allowance was used.",
+            "authoring_selected_kind_changed": "The proposed assignment changed the type of the selected component.",
             "authoring_checked_evidence_required": "Cite the checked implementation and its validation report.",
             "methods_fabricated_operator_rule": "Methods attributed a rule to the researcher without a matching saved answer.",
             "methods_proposal_origin_invalid": "Methods assigned a proposed rule to a different request.",
@@ -1077,7 +1078,10 @@ def _failure(exc: Exception, code: str, message: str) -> dict[str, Any]:
         }.get(code, message)
         if isinstance(exc, DelegationSchemaViolation):
             message = str(exc)
-    return {"failure": PublicIssue(code=code, message=message).model_dump(mode="json")}
+    details = {}
+    if isinstance(exc, PolicyViolation) and exc.details.get("undispatched_role") == "quant_methods_agent":
+        details["undispatched_role"] = "quant_methods_agent"
+    return {"failure": PublicIssue(code=code, message=message, details=details).model_dump(mode="json")}
 
 
 def _writer_lost() -> SessionWriterLostError:

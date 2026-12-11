@@ -45,6 +45,7 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
         "/api/library/components/{definition_id}/sources/{citation_id}",
         "/api/library/components/{definition_id}/sources/{citation_id}/document",
         "/api/library/components/{definition_id}/evidence/{artifact_id}",
+        "/api/library/components/formal-reports/{artifact_id}",
         "/api/research/components",
         "/api/research/components/open",
         "/api/research/components/{working_id}",

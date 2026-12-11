@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type RefObject } from "react";
+import { TurnFormalReport } from "./turn-formal-report";
 import { AgentActivity, roles } from "./agent-activity";
 import { ChildPicker } from "../component-definition/child-picker";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
@@ -94,12 +95,15 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
       {visible?.map(({ turn, dispatch, question_status }) => {
         const selected = exactReference(turn.context.selected_ref);
         const staleQuestion = question_status === "stale" || Boolean((selection || selected) && !sameReference(selection, selected));
-        const proposals = (turn.context.evidence_refs ?? []).map(exactReference).filter((ref): ref is ExactReference => Boolean(ref?.artifact_type === "component_definition"));
+        const evidence = (turn.context.evidence_refs ?? []).map(exactReference).filter((ref): ref is ExactReference => ref !== null);
+        const proposals = evidence.filter(ref => ref.artifact_type === "component_definition");
+        const reports = evidence.filter(ref => ref.artifact_type === "component_formal_report");
         return <article className={styles.turn} key={turn.turn_id}>
           <header><strong>{roles[turn.role] ?? turn.role.replaceAll("_", " ")}</strong><time dateTime={turn.created_at}>{new Date(turn.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></header>
           <p>{turn.text}</p>
           {dispatch && <span className={styles.dispatch}>{dispatchLabels[dispatch.status]}{dispatch.reason ? ` · ${dispatch.reason}` : ""}</span>}
           {proposals.map((ref, index) => <WorkbenchButton key={`${ref.uri}:${index}`} variant="subtle" onClick={() => reviewDefinition(referenceId(ref))}>Review definition{proposals.length > 1 ? ` ${index + 1}` : ""}</WorkbenchButton>)}
+          {reports.map(ref => <TurnFormalReport key={ref.uri + String(ref.metadata?.payload_sha256)} reference={ref} />)}
           {turn.question && turn.role !== "human" && <div className={styles.question}>
             <p><strong>Question from {roles[turn.question.owner_role] ?? turn.question.owner_role.replaceAll("_", " ")}</strong></p>
             {question_status === "answered" ? <span>Answered</span> : <>

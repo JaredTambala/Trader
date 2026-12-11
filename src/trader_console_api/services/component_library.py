@@ -109,7 +109,7 @@ class ComponentLibraryService:
             raise ComponentLibraryInvalid("The local document review grant is unavailable or invalid") from exc
         return review, passage
 
-    async def evidence(self, principal: TraderPrincipal, definition_id: str, artifact_type: ComponentEvidenceKind,
+    async def evidence(self, principal: TraderPrincipal, definition_id: str | None, artifact_type: ComponentEvidenceKind,
                        artifact_id: str, *, offset: int, limit: int) -> ComponentEvidencePage:
         """Inspect retained formal answers or actual checks without new worker effects."""
         try:

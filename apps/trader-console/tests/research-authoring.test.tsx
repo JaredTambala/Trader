@@ -360,6 +360,17 @@ describe("Actual public dialogue projections", () => {
     expect(reviewDefinition).toHaveBeenCalledExactlyOnceWith("component_0123456789abcdef");
     expect(run).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Review definition 2" })).not.toBeInTheDocument();
+    const read = vi.spyOn(client, "GET").mockResolvedValueOnce({
+      data: { artifact_ref: formal, definition_ref: proposed, metadata: { status: "blocked", blockers: ["Insufficient close history"] },
+        cases: [], page: { total: 0, offset: 0, limit: 1, has_more: false } }, response: new Response(),
+    } as never);
+    fireEvent.click(screen.getByText("View formal report"));
+    expect(await screen.findByText("Insufficient close history")).toBeVisible();
+    expect(read).toHaveBeenCalledWith("/api/library/components/formal-reports/{artifact_id}", {
+      params: { path: { artifact_id: "formal_one" } }, signal: expect.any(AbortSignal),
+    });
+    expect(run).not.toHaveBeenCalled();
+    read.mockRestore();
   });
 
   it("does not invent an assistant reply or claim execution for a saved intent", async () => {

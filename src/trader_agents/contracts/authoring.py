@@ -242,13 +242,11 @@ class MethodsStopReview(StrictPublicModel):
     finding: str = Field(min_length=1, max_length=1050)
     evidence_refs: tuple[CanonicalEvidenceRef, ...] = Field(max_length=24)
 
-    @property
-    def summary(self) -> str:
-        """Combine the artifact finding, stopping reason and available human action."""
-        message = self.finding + " Methods reached its research budget before completing the proposal."
-        if self.evidence_refs:
-            message += " Open the saved definition to review or revise it."
-        return message
+    def summary_for(self, blocker: PublicIssue) -> str:
+        """Combine the verified artifact finding with the specialist's actual stop reason."""
+        action = " Open the saved definition to review or revise it." if self.evidence_refs else ""
+        available = 1500 - len(self.finding) - len(action) - 1
+        return f"{self.finding} {blocker.message[:available]}{action}"
 
 
 class AuthoringCheckpoint(StrictPublicModel):

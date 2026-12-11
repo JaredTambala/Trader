@@ -448,8 +448,11 @@ The package's `declared_functions` records parsed entry-module names. The indepe
 and compares the resulting outputs with the accepted cases. A completed admission returns the checked implementation
 and report for Supervisor review without another Engineering model call. The final Console reply cites both. A stopped Methods definition
 assignment can instead return a saved draft with a failed formal check. Its reply cites the exact draft
-and matching report, gives the check’s reason and preserves the budget stop. An assignment returning only a
-supplied component reports that no new draft was verified.
+and matching report. For example, if a return signal needs 64 closes and the definition supplies only two,
+the conversation shows the validator’s history requirement. If the provider then stops responding, the
+Supervisor also explains that interruption. Reopening the turn retrieves the same citations and consumes
+no further model call. A write rejected before a definition is saved leaves the original rejection in the
+conversation and reports that no new draft was verified.
 If that review fails, its blocked reply keeps Engineering’s verified finding. Open the selected definition to inspect the report and make your adoption decision.
 Earlier attempts remain visible in the history, including failures. Once the checked build for that work arrives,
 the Supervisor can report its result without accessing a research corpus. A failed check returns the observed outcome

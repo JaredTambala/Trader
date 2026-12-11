@@ -1369,6 +1369,10 @@ Follow `offset + len(cases)` when `has_more` is true: the one-megabyte transport
 splitting a case. Wrong-definition or foreign evidence returns 404; malformed or individually oversized evidence
 returns 409. Reopening evidence never runs a check or changes authority.
 
+To reopen a historical check from a conversation, use `GET /api/library/components/formal-reports/{artifact_id}`.
+The response includes the checked definition reference, report reference, validator outcome and blockers.
+Compare the returned report URI and content digest with the citation on the public turn.
+
 Each item includes `lineage_root_id`, derived from canonical predecessors. This is the working ID when a human
 authoring record exists. It identifies the root without claiming that work was opened, meaning accepted or a
 successor selected; those operational facts come from the authoring service.
