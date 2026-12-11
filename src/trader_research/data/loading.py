@@ -15,8 +15,6 @@ from math import ceil
 from typing import Any
 from uuid import uuid4
 
-from psycopg import InterfaceError, OperationalError
-
 from trader.config import build_config, load_yaml_config
 from trader.event_store import EventStore
 from trader.market_data.ingestion.backfill import BackfillSpec, MarketDataBackfillRunner
@@ -35,13 +33,12 @@ from trader_research.foundation import (
     stable_research_id,
     success_result,
 )
-from trader_research.foundation.artifacts import ResearchArtifactConflict
+from trader_research.foundation.artifacts import ResearchArtifactConflict, is_coverage_derived_load_evidence
 
 from .catalog import _provider_context_from_request, _provider_error_result
 from .domain import (
     DATA_ENSURE_LOADED,
     _ENSURE_MODES,
-    is_coverage_derived_load_evidence,
     DataEnsureLoadedPolicy,
     DataEnsureLoadedRequest,
     DataInventoryRequest,
@@ -322,12 +319,8 @@ def _prepare_load_operation(
 def _unresolved_load(event_store: EventStore, request: DataEnsureLoadedRequest) -> ApplicationResult:
     """Report current inventory separately from the unknown operation effect."""
     data: dict[str, Any] = {"operation_id": request.operation_id}
-    try:
-        inspection = _inspect_data(event_store, request)
-    except (OperationalError, InterfaceError, ConnectionError):
-        # A lost market-data connection cannot resolve or supersede the journaled uncertainty.
-        inspection = None
-    if inspection is not None and inspection.get("error") is None:
+    inspection = _inspect_data(event_store, request)
+    if inspection.get("error") is None:
         data["dataset_manifest"] = inspection["manifest"]
         data["data_quality_report"] = inspection["quality_report"]
     return _ensure_error(

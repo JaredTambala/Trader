@@ -2,7 +2,7 @@
 
 Subject: Counts, ranges, sources, symbol discovery, ordered bar retrieval, validation, and adapter errors.
 Level: DuckDB-backed adapter integration and deterministic boundary-validation contracts.
-Collaborators: Real query services, the checked-in sample dataset, shared DuckDB support, and a no-op store.
+Collaborators: Real query services, the checked-in sample dataset, shared DuckDB support, a no-op store and an injected failing cursor.
 Guarantees: Normalized bounds select stable inventory evidence and invalid or unqueryable inputs fail explicitly.
 Non-goals: Postgres query planning, live providers, ingestion, quality classification, or backtest replay.
 """
@@ -11,7 +11,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import MagicMock
 
+from psycopg.errors import ConnectionFailure, QueryCanceled
 import pytest
 
 from tests.support.duckdb_store import DuckDBEventStore
@@ -160,3 +162,22 @@ def test_market_data_queries_require_queryable_connection() -> None:
     """Ensure stores without a query connection fail before attempting SQL execution."""
     with pytest.raises(EventStoreConnectionUnavailable, match="queryable connection"):
         count_bar_rows(NoOpEventStore(), _query())
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected"),
+    [
+        (ConnectionFailure("connection lost"), EventStoreConnectionUnavailable),
+        (QueryCanceled("query cancelled"), QueryCanceled),
+    ],
+)
+def test_driver_error_during_bar_fetch(failure: Exception, expected: type[Exception]) -> None:
+    """Translate a disconnect during fetch while preserving cancellation on a healthy connection."""
+    store = MagicMock(spec=DuckDBEventStore)
+    connection = store.connection.return_value
+    connection.closed = False
+    cursor = connection.cursor.return_value.__enter__.return_value
+    cursor.fetchall.side_effect = failure
+    with pytest.raises(expected) as raised:
+        count_bar_rows(store, _query())
+    assert raised.value is failure or raised.value.__cause__ is failure

@@ -35,6 +35,14 @@ SUPPORTED_DOMAIN_OWNERS = frozenset(
 )
 
 
+def is_coverage_derived_load_evidence(payload: Mapping[str, Any]) -> bool:
+    """Identify historical load receipts whose success was inferred from shared coverage."""
+    result = payload.get("result")
+    data = result.get("data") if isinstance(result, Mapping) else None
+    load = data.get("load_result") if isinstance(data, Mapping) else None
+    return isinstance(load, Mapping) and load.get("status") == "recovered_after_interruption"
+
+
 @dataclass(frozen=True)
 class ArtifactReference:
     """JSON-safe pointer to a canonical or bounded export artifact."""
