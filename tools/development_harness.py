@@ -16,7 +16,7 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -27,6 +27,8 @@ import yaml
 
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools import notion_scope
 
 from tests.cross_package.qualification.support.worktree_postgres import (
     WORKTREE_TEST_ENV,
@@ -43,60 +45,6 @@ DEFAULT_STATE_DIR = Path(".trader-development/state")
 
 class HarnessError(ValueError):
     """Raised when the development manifest or local state is invalid."""
-
-
-@dataclass(frozen=True)
-class IntentDecision:
-    """A human decision the product should make easier."""
-
-    decision_id: str
-    statement: str
-
-
-@dataclass(frozen=True)
-class AcceptanceScenario:
-    """A concrete situation in which a product decision can be evaluated."""
-
-    scenario_id: str
-    decision_id: str
-    trigger: str
-    desired_outcome: str
-    evidence: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class IntentReference:
-    """A journey or requirement parsed from the canonical intent document."""
-
-    identifier: str
-    title: str
-
-
-@dataclass(frozen=True)
-class CurrentStateEvidence:
-    """Repository evidence used to detect stale or contradictory product state."""
-
-    path: Path
-    max_age_days: int
-    reviewed_marker: str
-    required_markers: tuple[str, ...]
-    forbidden_markers: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class ProductIntent:
-    """Human-reviewed product direction that gives tracks their purpose."""
-
-    mission: str
-    current_problem: str
-    decisions: tuple[IntentDecision, ...]
-    acceptance_scenarios: tuple[AcceptanceScenario, ...]
-    principles: tuple[str, ...]
-    open_questions: tuple[str, ...]
-    review_question: str
-    source: Path
-    journeys: tuple[IntentReference, ...]
-    requirements: tuple[IntentReference, ...]
 
 
 @dataclass(frozen=True)
@@ -135,34 +83,19 @@ class Evidence:
 
 
 @dataclass(frozen=True)
-class Review:
-    """Human review question and decision point for a track."""
-
-    question: str
-    decision_point: str
-
-
-@dataclass(frozen=True)
 class Track:
     """A product-facing development stream with executable validation."""
 
     track_id: str
     capability_id: str
     title: str
-    user_outcome: str
-    instrumental_purpose: str
-    scope: tuple[str, ...]
     branch: str
     depends_on: tuple[str, ...]
-    serves: tuple[str, ...]
-    scenarios: tuple[str, ...]
-    journeys: tuple[str, ...]
-    requirements: tuple[str, ...]
     workspace_files: tuple[WorkspaceFile, ...]
     merge: MergePlan
     checks: tuple[Check, ...]
     evidence: Evidence
-    review: Review
+    scope_page_id: str | None = None
     ports: tuple[int, ...] = ()
 
 
@@ -174,8 +107,9 @@ class HarnessConfig:
     base_branch: str
     worktrees_dir: Path
     state_dir: Path
-    product_intent: ProductIntent
-    current_state: CurrentStateEvidence | None
+    approval_page_id: str
+    state_page_id: str
+    vision_page_id: str
     tracks: tuple[Track, ...]
 
 
@@ -234,21 +168,6 @@ def _service_environment(track: Track, mode: str) -> dict[str, str]:
     }
 
 
-def _intent_references(source: Path, pattern: str, label: str) -> tuple[IntentReference, ...]:
-    """Read uniquely identified intent headings from the canonical source."""
-    content = source.read_text(encoding="utf-8")
-    references = tuple(
-        IntentReference(identifier=identifier, title=title.strip())
-        for identifier, title in re.findall(pattern, content, re.MULTILINE)
-    )
-    identifiers = [reference.identifier for reference in references]
-    if not references:
-        raise HarnessError(f"{label} source contains no recognised entries: {source}")
-    if len(identifiers) != len(set(identifiers)):
-        raise HarnessError(f"{label} source contains duplicate identifiers")
-    return references
-
-
 def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
     """Load and validate a development track manifest.
 
@@ -269,124 +188,20 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
     except FileNotFoundError as exc:
         raise HarnessError(f"manifest not found: {manifest_path}") from exc
     document = _mapping(raw, "manifest")
-    if document.get("version") != 1:
-        raise HarnessError("manifest version must be 1")
+    if document.get("version") != 2:
+        raise HarnessError("manifest version must be 2 (Notion scope approval)")
     repository = _mapping(document.get("repository"), "repository")
     base_branch = _string(repository.get("base_branch"), "repository.base_branch")
     worktrees_dir = Path(_string(repository.get("worktrees_dir"), "repository.worktrees_dir"))
     state_dir = Path(_string(repository.get("state_dir"), "repository.state_dir"))
     if "postgres" in repository:
         raise HarnessError("Remove repository.postgres. Provision an owned shared development server.")
-    raw_intent = _mapping(document.get("product_intent"), "product_intent")
-    source_relative = _relative_file(raw_intent.get("source"), "product_intent.source")
-    intent_source = repository_root / source_relative
-    if not intent_source.is_file():
-        raise HarnessError(f"product intent source does not exist: {intent_source}")
-    journeys = _intent_references(
-        intent_source,
-        r"^###\s+(UJ-\d+)\s+—\s+(.+?)\s*$",
-        "user journey",
-    )
-    requirements = _intent_references(
-        intent_source,
-        r"^###\s+(FR-\d+)\s+—\s+(.+?)\s*$",
-        "functional requirement",
-    )
-    journey_ids = {reference.identifier for reference in journeys}
-    requirement_ids = {reference.identifier for reference in requirements}
-    raw_decisions = raw_intent.get("decisions")
-    if not isinstance(raw_decisions, list) or not raw_decisions:
-        raise HarnessError("product_intent.decisions must be a non-empty list")
-    decisions: list[IntentDecision] = []
-    decision_ids: set[str] = set()
-    for index, raw_decision in enumerate(raw_decisions):
-        decision = _mapping(raw_decision, f"product_intent.decisions[{index}]")
-        decision_id = _string(decision.get("id"), f"product_intent.decisions[{index}].id")
-        if decision_id in decision_ids:
-            raise HarnessError(f"duplicate product intent decision id: {decision_id}")
-        decision_ids.add(decision_id)
-        decisions.append(
-            IntentDecision(
-                decision_id=decision_id,
-                statement=_string(
-                    decision.get("statement"),
-                    f"product_intent.decisions[{index}].statement",
-                ),
-            )
-        )
-    raw_scenarios = raw_intent.get("acceptance_scenarios")
-    if not isinstance(raw_scenarios, list) or not raw_scenarios:
-        raise HarnessError("product_intent.acceptance_scenarios must be a non-empty list")
-    scenarios: list[AcceptanceScenario] = []
-    scenario_ids: set[str] = set()
-    for index, raw_scenario in enumerate(raw_scenarios):
-        scenario = _mapping(raw_scenario, f"product_intent.acceptance_scenarios[{index}]")
-        scenario_id = _string(
-            scenario.get("id"), f"product_intent.acceptance_scenarios[{index}].id"
-        )
-        if scenario_id in scenario_ids:
-            raise HarnessError(f"duplicate product acceptance scenario id: {scenario_id}")
-        scenario_ids.add(scenario_id)
-        scenarios.append(
-            AcceptanceScenario(
-                scenario_id=scenario_id,
-                decision_id=_string(
-                    scenario.get("decision"),
-                    f"product_intent.acceptance_scenarios[{index}].decision",
-                ),
-                trigger=_string(
-                    scenario.get("trigger"),
-                    f"product_intent.acceptance_scenarios[{index}].trigger",
-                ),
-                desired_outcome=_string(
-                    scenario.get("desired_outcome"),
-                    f"product_intent.acceptance_scenarios[{index}].desired_outcome",
-                ),
-                evidence=_strings(
-                    scenario.get("evidence"),
-                    f"product_intent.acceptance_scenarios[{index}].evidence",
-                ),
-            )
-        )
-    product_intent = ProductIntent(
-        mission=_string(raw_intent.get("mission"), "product_intent.mission"),
-        current_problem=_string(
-            raw_intent.get("current_problem"), "product_intent.current_problem"
-        ),
-        decisions=tuple(decisions),
-        acceptance_scenarios=tuple(scenarios),
-        principles=_strings(raw_intent.get("principles"), "product_intent.principles"),
-        open_questions=_strings(
-            raw_intent.get("open_questions"), "product_intent.open_questions"
-        ),
-        review_question=_string(
-            raw_intent.get("review_question"), "product_intent.review_question"
-        ),
-        source=source_relative,
-        journeys=journeys,
-        requirements=requirements,
-    )
-    raw_current_state = document.get("current_state")
-    current_state: CurrentStateEvidence | None = None
-    if raw_current_state is not None:
-        state_document = _mapping(raw_current_state, "current_state")
-        max_age_days = state_document.get("max_age_days", 14)
-        if isinstance(max_age_days, bool) or not isinstance(max_age_days, int) or max_age_days < 0:
-            raise HarnessError("current_state.max_age_days must be a non-negative integer")
-        current_state = CurrentStateEvidence(
-            path=Path(_string(state_document.get("path"), "current_state.path")),
-            max_age_days=max_age_days,
-            reviewed_marker=_string(
-                state_document.get("reviewed_marker", "Last reviewed:"),
-                "current_state.reviewed_marker",
-            ),
-            required_markers=_strings(
-                state_document.get("required_markers", []), "current_state.required_markers"
-            ),
-            forbidden_markers=_strings(
-                state_document.get("forbidden_markers", []), "current_state.forbidden_markers"
-            ),
-        )
+    try:
+        approval_page_id = notion_scope.notion_id(document.get("approval_page_id"))
+        state_page_id = notion_scope.notion_id(document.get("state_page_id"))
+        vision_page_id = notion_scope.notion_id(document.get("vision_page_id"))
+    except ValueError as exc:
+        raise HarnessError("Set approval_page_id, state_page_id and vision_page_id to their owning Notion page UUIDs") from exc
     raw_tracks = document.get("tracks")
     if not isinstance(raw_tracks, list) or not raw_tracks:
         raise HarnessError("tracks must be a non-empty list")
@@ -453,7 +268,10 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
             after=_strings(raw_merge.get("after", []), f"{track_id}.merge.after"),
         )
         raw_evidence = _mapping(item.get("evidence"), f"{track_id}.evidence")
-        raw_review = _mapping(item.get("review"), f"{track_id}.review")
+        try:
+            page_id = notion_scope.notion_id(item["scope_page_id"]) if "scope_page_id" in item else None
+        except ValueError as exc:
+            raise HarnessError(f"Invalid {track_id}.scope_page_id UUID") from exc
         tracks.append(
             Track(
                 track_id=track_id,
@@ -461,18 +279,10 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
                     item.get("capability_id", track_id), f"{track_id}.capability_id"
                 ),
                 title=_string(item.get("title"), f"{track_id}.title"),
-                user_outcome=_string(item.get("user_outcome"), f"{track_id}.user_outcome"),
-                instrumental_purpose=_string(
-                    item.get("instrumental_purpose"), f"{track_id}.instrumental_purpose"
-                ),
-                scope=_strings(item.get("scope"), f"{track_id}.scope"),
                 branch=branch,
+                scope_page_id=page_id,
                 ports=_service_ports(item.get("ports"), used_ports),
                 depends_on=_strings(item.get("depends_on", []), f"{track_id}.depends_on"),
-                serves=_strings(item.get("serves"), f"{track_id}.serves"),
-                scenarios=_strings(item.get("scenarios"), f"{track_id}.scenarios"),
-                journeys=_strings(item.get("journeys"), f"{track_id}.journeys"),
-                requirements=_strings(item.get("requirements"), f"{track_id}.requirements"),
                 workspace_files=tuple(workspace_files),
                 merge=merge,
                 checks=checks,
@@ -480,32 +290,9 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
                     required=_strings(raw_evidence.get("required"), f"{track_id}.evidence.required"),
                     artifacts=_strings(raw_evidence.get("artifacts", []), f"{track_id}.evidence.artifacts"),
                 ),
-                review=Review(
-                    question=_string(raw_review.get("question"), f"{track_id}.review.question"),
-                    decision_point=_string(
-                        raw_review.get("decision_point"), f"{track_id}.review.decision_point"
-                    ),
-                ),
             )
         )
     track_ids = {track.track_id for track in tracks}
-    decision_ids = {decision.decision_id for decision in product_intent.decisions}
-    scenario_ids = {scenario.scenario_id for scenario in product_intent.acceptance_scenarios}
-    scenario_decisions = {
-        scenario.scenario_id: scenario.decision_id
-        for scenario in product_intent.acceptance_scenarios
-    }
-    unknown_scenario_decisions = {
-        scenario.decision_id
-        for scenario in product_intent.acceptance_scenarios
-        if scenario.decision_id not in decision_ids
-    }
-    if unknown_scenario_decisions:
-        raise HarnessError(
-            "product acceptance scenarios reference unknown decisions: "
-            f"{sorted(unknown_scenario_decisions)}"
-        )
-    referenced_scenarios: set[str] = set()
     for track in tracks:
         missing = set(track.depends_on) - track_ids
         if missing:
@@ -516,51 +303,15 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
                 f"{track.track_id} merge plan references unknown tracks: "
                 f"{sorted(missing_merge_after)}"
             )
-        missing_decisions = set(track.serves) - decision_ids
-        if missing_decisions:
-            raise HarnessError(
-                f"{track.track_id} serves unknown product intent decisions: "
-                f"{sorted(missing_decisions)}"
-            )
-        missing_scenarios = set(track.scenarios) - scenario_ids
-        if missing_scenarios:
-            raise HarnessError(
-                f"{track.track_id} references unknown product acceptance scenarios: "
-                f"{sorted(missing_scenarios)}"
-            )
-        missing_journeys = set(track.journeys) - journey_ids
-        if missing_journeys:
-            raise HarnessError(
-                f"{track.track_id} references unknown product journeys: {sorted(missing_journeys)}"
-            )
-        missing_requirements = set(track.requirements) - requirement_ids
-        if missing_requirements:
-            raise HarnessError(
-                f"{track.track_id} references unknown functional requirements: "
-                f"{sorted(missing_requirements)}"
-            )
-        scenario_decision_ids = {
-            scenario_decisions[scenario_id] for scenario_id in track.scenarios
-        }
-        if not scenario_decision_ids <= set(track.serves):
-            raise HarnessError(
-                f"{track.track_id} scenarios must serve decisions declared in serves"
-            )
-        referenced_scenarios.update(track.scenarios)
-    unreferenced_scenarios = scenario_ids - referenced_scenarios
-    if unreferenced_scenarios:
-        raise HarnessError(
-            "product acceptance scenarios are not assigned to a track: "
-            f"{sorted(unreferenced_scenarios)}"
-        )
     _assert_acyclic(tracks)
     return HarnessConfig(
         root=repository_root,
         base_branch=base_branch,
         worktrees_dir=repository_root / worktrees_dir,
         state_dir=repository_root / state_dir,
-        product_intent=product_intent,
-        current_state=current_state,
+        approval_page_id=approval_page_id,
+        state_page_id=state_page_id,
+        vision_page_id=vision_page_id,
         tracks=tuple(tracks),
     )
 
@@ -649,169 +400,74 @@ def _state_path(config: HarnessConfig, track: Track) -> Path:
     return config.state_dir / f"{track.track_id}.json"
 
 
-def _intent_state_path(config: HarnessConfig) -> Path:
-    return config.state_dir / "product-intent.json"
+def _item_pages(config: HarnessConfig, track: Track) -> dict[str, str]:
+    tracks = _source_tracks(config, track) if track.merge.mode == "integration" else (track,)
+    pages = {}
+    for item in tracks:
+        if not item.scope_page_id:
+            raise HarnessError(f"Declare the owning Notion work item UUID as {item.track_id}.scope_page_id")
+        pages[item.track_id] = item.scope_page_id
+    if config.approval_page_id in {config.vision_page_id, config.state_page_id, *pages.values()}:
+        raise HarnessError("Keep the decision on a separate Notion page from its reviewed sources")
+    return pages
 
 
-def _read_intent_state(config: HarnessConfig) -> dict[str, Any]:
-    path = _intent_state_path(config)
-    if not path.exists():
-        return {}
+def scope_template(config: HarnessConfig, track_id: str) -> dict[str, Any]:
+    """Prepare source fingerprints for human inspection without recording an approval."""
+    track = _track(config, track_id)
+    items = _item_pages(config, track)
+    scope = [*track.merge.after, track_id] if track.merge.mode == "integration" else [track_id]
+    return {
+        "decision": "proposed",
+        "scope": scope,
+        "reviewed_on": datetime.now(UTC).date().isoformat(),
+        "authority": "",
+        **notion_scope.state_revision(config.state_page_id),
+        "sources": notion_scope.source_pins(config.vision_page_id, items),
+    }
+
+
+def inspect_scope(config: HarnessConfig, track_id: str, block_id: str) -> notion_scope.ScopeDecision:
+    """Read the authoritative decision on the configured page for this exact scope."""
+    track = _track(config, track_id)
+    sources = track.merge.after if track.merge.mode == "integration" else ()
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise HarnessError(f"invalid product intent state file: {path}") from exc
-    return value if isinstance(value, dict) else {}
-
-
-def _intent_digest(config: HarnessConfig) -> str:
-    """Return the content digest that a human intent review accepted."""
-    source = config.root / config.product_intent.source
-    return hashlib.sha256(source.read_bytes()).hexdigest()
-
-
-def record_intent_review(config: HarnessConfig, decision: str, notes: str) -> None:
-    """Record the human review of the proposed product intent baseline."""
-    if decision not in {"accept", "revisit"}:
-        raise HarnessError("intent decision must be accept or revisit")
-    state = {
-        "decision": decision,
-        "notes": notes,
-        "reviewed_at": datetime.now(UTC).isoformat(),
-        "source_sha256": _intent_digest(config),
-    }
-    config.state_dir.mkdir(parents=True, exist_ok=True)
-    _intent_state_path(config).write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-
-
-def product_intent_status(config: HarnessConfig) -> str:
-    """Return the local human-review status for product intent."""
-    state = _read_intent_state(config)
-    decision = state.get("decision")
-    if decision not in {"accept", "revisit"}:
-        return "needs-review"
-    if state.get("source_sha256") != _intent_digest(config):
-        return "needs-review"
-    return decision
-
-
-def current_state_status(config: HarnessConfig) -> dict[str, Any]:
-    """Check freshness and lexical consistency of the canonical product-state document."""
-    evidence = config.current_state
-    if evidence is None:
-        return {"status": "not-configured"}
-    path = evidence.path if evidence.path.is_absolute() else config.root / evidence.path
-    result: dict[str, Any] = {
-        "status": "missing",
-        "path": str(path),
-        "max_age_days": evidence.max_age_days,
-        "required_markers": list(evidence.required_markers),
-        "forbidden_markers": list(evidence.forbidden_markers),
-    }
-    if not path.is_file():
-        result["error"] = "current-state document does not exist"
-        return result
-    content = path.read_text(encoding="utf-8")
-    missing_markers = [marker for marker in evidence.required_markers if marker not in content]
-    forbidden_markers = [marker for marker in evidence.forbidden_markers if marker in content]
-    result["missing_markers"] = missing_markers
-    result["forbidden_markers_found"] = forbidden_markers
-    dates = re.findall(
-        rf"^{re.escape(evidence.reviewed_marker)}[ \t]+(\d{{4}}-\d{{2}}-\d{{2}})(?=[ .]|$)",
-        content, re.MULTILINE,
-    )
-    reviewed_date = None
-    if len(dates) == 1 and content.count(evidence.reviewed_marker) == 1:
-        try:
-            reviewed_date = datetime.strptime(dates[0], "%Y-%m-%d").date()
-        except ValueError:
-            pass
-    if reviewed_date is not None:
-        age_days = (datetime.now(UTC).date() - reviewed_date).days
-        result["reviewed_date"] = reviewed_date.isoformat()
-        result["age_days"] = age_days
-    else:
-        age_days = None
-        result["error"] = f"review date marker {evidence.reviewed_marker!r} is missing or invalid"
-    if forbidden_markers:
-        result["status"] = "contradictory"
-    elif missing_markers:
-        result["status"] = "incomplete"
-    elif age_days is None:
-        result["status"] = "unreviewed"
-    elif age_days < 0:
-        result["status"] = "future-dated"
-    elif age_days > evidence.max_age_days:
-        result["status"] = "stale"
-    else:
-        result["status"] = "fresh"
-    return result
-
-
-def render_current_state(config: HarnessConfig) -> str:
-    """Render the canonical product-state evidence check."""
-    status = current_state_status(config)
-    lines = ["# Trader current-state evidence", "", f"- Status: **{status['status']}**"]
-    if status.get("path"):
-        lines.append(f"- Source: `{status['path']}`")
-    if status.get("reviewed_date"):
-        lines.append(f"- Last reviewed: {status['reviewed_date']} ({status['age_days']} days ago)")
-    if status.get("missing_markers"):
-        lines.append(f"- Missing required evidence: {'; '.join(status['missing_markers'])}")
-    if status.get("forbidden_markers_found"):
-        lines.append(
-            "- Contradictory evidence found: "
-            f"{'; '.join(status['forbidden_markers_found'])}"
+        reviewer = notion_scope.notion_id(_git(config.root, "config", "--local", "--get", "trader.scopeReviewer"))
+    except ValueError as exc:
+        raise HarnessError("Configure trader.scopeReviewer in this clone with the trusted human Notion UUID") from exc
+    try:
+        return notion_scope.read_decision(
+            config.approval_page_id, block_id, (*sources, track_id), config.state_page_id, reviewer,
+            config.vision_page_id, _item_pages(config, track),
         )
-    if status.get("error"):
-        lines.append(f"- Detail: {status['error']}")
-    return "\n".join(lines) + "\n"
+    except notion_scope.ScopeError as exc:
+        raise HarnessError(str(exc)) from exc
 
 
-def render_intent(config: HarnessConfig) -> str:
-    """Render the product intent and the decisions served by each track."""
-    intent = config.product_intent
-    decision_text = {decision.decision_id: decision.statement for decision in intent.decisions}
-    lines = [
-        "# Trader product intent",
-        "",
-        f"- Review status: **{product_intent_status(config)}**",
-        f"- Current-state evidence: **{current_state_status(config)['status']}**",
-        f"- Intent source: `{intent.source}`",
-        f"- Mission: {intent.mission}",
-        f"- Current problem: {intent.current_problem}",
-        f"- Human review question: {intent.review_question}",
-        "",
-        "## Decisions Trader should make easier",
-    ]
-    lines.extend(f"- `{decision_id}`: {statement}" for decision_id, statement in decision_text.items())
-    lines.extend(["", "## Product acceptance scenarios"])
-    for scenario in intent.acceptance_scenarios:
-        lines.extend(
-            [
-                f"- `{scenario.scenario_id}` serves `{scenario.decision_id}`",
-                f"  - Trigger: {scenario.trigger}",
-                f"  - Desired outcome: {scenario.desired_outcome}",
-                f"  - Evidence: {'; '.join(scenario.evidence)}",
-            ]
-        )
-    lines.extend(["", "## Operating principles"])
-    lines.extend(f"- {principle}" for principle in intent.principles)
-    lines.extend(["", "## Open questions"])
-    lines.extend(f"- {question}" for question in intent.open_questions)
-    lines.extend(["", "## Candidate user journeys"])
-    lines.extend(f"- `{reference.identifier}`: {reference.title}" for reference in intent.journeys)
-    lines.extend(["", "## Candidate functional requirements"])
-    lines.extend(f"- `{reference.identifier}`: {reference.title}" for reference in intent.requirements)
-    lines.extend(["", "## Tracks serving those decisions"])
-    for track in config.tracks:
-        served = "; ".join(decision_text[decision_id] for decision_id in track.serves)
-        scenarios = "; ".join(track.scenarios)
-        lines.append(
-            f"- `{track.track_id}` — {served} (journeys: {', '.join(track.journeys)}; "
-            f"requirements: {', '.join(track.requirements)}; scenarios: {scenarios})"
-        )
-    return "\n".join(lines) + "\n"
+def record_scope(config: HarnessConfig, track_id: str, block_id: str, digest: str) -> None:
+    """Pin a human-reviewed decision and invalidate previous candidate authorization."""
+    track = _track(config, track_id)
+    with _exclusive(config, track_id):
+        _ensure_writable(config, track)
+        decision = inspect_scope(config, track_id, block_id)
+        if decision.sha256 != digest:
+            raise HarnessError("Notion scope decision differs from the reviewed SHA-256")
+        state = _read_state(config, track)
+        state["scope_review"] = decision.receipt()
+        landing = state.get("landing", {})
+        landing.pop("approval", None)
+        landing.pop("scope", None)
+        _write_state(config, track, state)
+
+
+def _verified_scope(config: HarnessConfig, track: Track, state: dict[str, Any]) -> dict[str, str]:
+    receipt = state.get("scope_review")
+    if not isinstance(receipt, dict) or not receipt.get("block_id"):
+        raise HarnessError(f"Review the Notion scope decision for {track.track_id}")
+    current = inspect_scope(config, track.track_id, receipt["block_id"]).receipt()
+    if current != receipt:
+        raise HarnessError("Notion scope approval changed since human review")
+    return current
 
 
 def _registered_tree(config: HarnessConfig, track: Track) -> Worktree:
@@ -1118,11 +774,11 @@ def _item_phase(config: HarnessConfig, track: Track, state: dict[str, Any]) -> s
         return "blocked-by-check"
     if not _item_passed(track, commit, state):
         return "needs-check"
-    if (
-        review.get("decision") == "merge" and review.get("commit") == commit
-        and product_intent_status(config) == "accept"
-        and current_state_status(config)["status"] in {"fresh", "not-configured"}
-    ):
+    if review.get("decision") == "merge" and review.get("commit") == commit:
+        try:
+            _verified_scope(config, track, state)
+        except HarnessError:
+            return "needs-review"
         return "ready-for-integration"
     return "needs-review"
 
@@ -1213,14 +869,14 @@ def _validated_landing(config: HarnessConfig, track: Track, commit: str, state: 
         raise HarnessError("Declare and pass the candidate CI profile before approval")
     if state.get("human_review", {}).get("decision") in {"pause", "redirect"}:
         raise HarnessError("Resolve the pending candidate decision")
-    combined = replace(config, root=_worktree(config, track))
-    if current_state_status(combined)["status"] != "fresh" or product_intent_status(combined) != "accept":
-        raise HarnessError("Review the candidate's product intent and current-state evidence")
+    scope = _verified_scope(config, track, state)
+    if "scope" in landing and scope != landing["scope"]:
+        raise HarnessError("Candidate scope differs from the approved landing")
     return landing
 
 
 def _receipt(landing: dict[str, Any]) -> str:
-    return _fingerprint([landing["inputs"], landing["checked_at"], landing["results"]])
+    return _fingerprint([landing["inputs"], landing["checked_at"], landing["results"], landing.get("scope")])
 
 
 def approve_landing(config: HarnessConfig, track_id: str, commit: str, notes: str) -> dict[str, Any]:
@@ -1229,6 +885,7 @@ def approve_landing(config: HarnessConfig, track_id: str, commit: str, notes: st
     with _exclusive(config, track_id, *track.merge.after):
         state = _read_state(config, track)
         landing = _validated_landing(config, track, commit, state)
+        landing["scope"] = state["scope_review"]
         approval = {
             "commit": commit, "receipt": _receipt(landing), "notes": _string(notes, "approval reference"),
             "recorded_at": datetime.now(UTC).isoformat(),
@@ -1328,22 +985,12 @@ def track_status(config: HarnessConfig, track: Track) -> dict[str, Any]:
         "phase": phase,
         "worktree": str(path),
         "branch": track.branch,
-        "user_outcome": track.user_outcome,
-        "instrumental_purpose": track.instrumental_purpose,
-        "review_question": track.review.question,
-        "review_decision_point": track.review.decision_point,
-        "serves": list(track.serves),
-        "scenarios": list(track.scenarios),
-        "journeys": list(track.journeys),
-        "requirements": list(track.requirements),
         "workspace_files": [str(item.target) for item in track.workspace_files],
         "merge": {
             "mode": track.merge.mode,
             "target": track.merge.target,
             "after": list(track.merge.after),
         },
-        "product_intent_status": product_intent_status(config),
-        "current_state_status": current_state_status(config)["status"],
         "evidence": list(track.evidence.required),
         "artifacts": list(track.evidence.artifacts),
         "test_database": _database_state(config, track),
@@ -1353,43 +1000,15 @@ def track_status(config: HarnessConfig, track: Track) -> dict[str, Any]:
 
 def render_report(config: HarnessConfig) -> str:
     """Render a concise report for human review across all tracks."""
-    lines = [
-        "# Trader development report",
-        "",
-        f"Product intent review: **{product_intent_status(config)}**",
-        f"Current-state evidence: **{current_state_status(config)['status']}**",
-        f"Intent source: `{config.product_intent.source}`",
-        f"Mission: {config.product_intent.mission}",
-        f"Review question: {config.product_intent.review_question}",
-        "",
-    ]
-    decision_text = {
-        decision.decision_id: decision.statement
-        for decision in config.product_intent.decisions
-    }
-    scenario_text = {
-        scenario.scenario_id: scenario.desired_outcome
-        for scenario in config.product_intent.acceptance_scenarios
-    }
+    lines = ["# Trader development report", ""]
     for track in config.tracks:
         status = track_status(config, track)
-        served = "; ".join(decision_text[decision_id] for decision_id in track.serves)
-        scenarios = "; ".join(
-            f"{scenario_id}: {scenario_text[scenario_id]}" for scenario_id in track.scenarios
-        )
         lines.extend(
             [
                 f"## {track.title} (`{track.track_id}`)",
                 f"- Phase: **{status['phase']}**; capability `{track.capability_id}`; branch `{track.branch}`; worktree `{status['worktree']}`",
                 f"- Merge strategy: `{track.merge.mode}` into `{track.merge.target}` after `{', '.join(track.merge.after) or 'none'}`",
-                f"- User outcome: {track.user_outcome}",
-                f"- Why this work matters: {track.instrumental_purpose}",
-                f"- Product decisions served: {served}",
-                f"- Acceptance scenarios: {scenarios}",
-                f"- Intent journeys: {', '.join(track.journeys)}",
-                f"- Functional requirements: {', '.join(track.requirements)}",
                 f"- Evidence to inspect: {'; '.join(track.evidence.required)}",
-                f"- Human review: {track.review.question} ({track.review.decision_point})",
                 "",
             ]
         )
@@ -1402,8 +1021,7 @@ def _parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("install-main-guard")
     subparsers.add_parser("validate")
-    subparsers.add_parser("current-state")
-    subparsers.add_parser("intent")
+    subparsers.add_parser("inspect-state", help="Read the current Notion capability baseline revision")
     start = subparsers.add_parser("start")
     start.add_argument("track")
     prepare = subparsers.add_parser("prepare")
@@ -1435,9 +1053,14 @@ def _parser() -> argparse.ArgumentParser:
             action.add_argument("--commit", required=True)
         if name == "landing-approve":
             action.add_argument("--notes", required=True)
-    intent_review = subparsers.add_parser("review-intent")
-    intent_review.add_argument("decision", choices=("accept", "revisit"))
-    intent_review.add_argument("--notes", default="")
+    template = subparsers.add_parser("scope-template", help="Prepare Notion source fingerprints for human review")
+    template.add_argument("track")
+    for name in ("inspect-scope", "review-scope"):
+        action = subparsers.add_parser(name, help="Read the exact human decision from Notion")
+        action.add_argument("track")
+        action.add_argument("--block-id", required=True)
+        if name == "review-scope":
+            action.add_argument("--sha256", required=True)
     status = subparsers.add_parser("status")
     status.add_argument("--json", action="store_true")
     report = subparsers.add_parser("report")
@@ -1455,12 +1078,6 @@ def main(argv: list[str] | None = None) -> int:
         config = load_config(args.manifest)
         if args.command == "validate":
             print(f"valid: {len(config.tracks)} tracks")
-        elif args.command == "current-state":
-            state = current_state_status(config)
-            print(render_current_state(config), end="")
-            return 0 if state["status"] in {"fresh", "not-configured"} else 1
-        elif args.command == "intent":
-            print(render_intent(config), end="")
         elif args.command == "start":
             print(start_track(config, args.track))
         elif args.command == "prepare":
@@ -1500,9 +1117,16 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "landing-verify":
             verify_landing(config, args.track, args.commit)
             print(f"Verified {args.commit} on local main. No push was performed.")
-        elif args.command == "review-intent":
-            record_intent_review(config, args.decision, args.notes)
-            print(f"recorded product intent decision: {args.decision}")
+        elif args.command == "scope-template":
+            print(json.dumps(scope_template(config, args.track), indent=2))
+        elif args.command == "inspect-state":
+            print(json.dumps(notion_scope.state_revision(config.state_page_id), indent=2))
+        elif args.command == "inspect-scope":
+            decision = inspect_scope(config, args.track, args.block_id)
+            print(json.dumps(asdict(decision), indent=2))
+        elif args.command == "review-scope":
+            record_scope(config, args.track, args.block_id, args.sha256)
+            print(f"Recorded reviewed Notion scope for {args.track}")
         elif args.command == "status":
             values = [track_status(config, track) for track in config.tracks]
             print(json.dumps(values, indent=2) if args.json else "\n".join(f"{v['id']}: {v['phase']}" for v in values))
@@ -1510,7 +1134,7 @@ def main(argv: list[str] | None = None) -> int:
             values = [track_status(config, track) for track in config.tracks]
             print(json.dumps(values, indent=2) if args.json else render_report(config), end="")
         return 0
-    except (HarnessError, DevelopmentPostgresError) as exc:
+    except (HarnessError, DevelopmentPostgresError, notion_scope.ScopeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

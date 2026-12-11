@@ -14,7 +14,6 @@ import json
 import os
 import subprocess
 import sys
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -103,43 +102,15 @@ def test_guard_respects_existing_hooks(guard_repository: Path) -> None:
     assert not (guard_repository / "custom").exists()
 
 
-MINIMAL_INTENT = """product_intent:
-  source: intent.md
-  mission: mission
-  current_problem: problem
-  decisions:
-    - id: decision
-      statement: decision statement
-  acceptance_scenarios:
-    - id: scenario
-      decision: decision
-      trigger: trigger
-      desired_outcome: desired outcome
-      evidence: [evidence]
-  principles: [principle]
-  open_questions: [question]
-  review_question: review question
+
+NOTION_PAGES = """approval_page_id: 00000000-0000-4000-8000-000000000001
+vision_page_id: 00000000-0000-4000-8000-000000000003
+state_page_id: 00000000-0000-4000-8000-000000000002
 """
-
-MINIMAL_INTENT_SOURCE = """# Test intent
-
-### UJ-01 — Test journey
-
-### FR-01 — Test requirement
-"""
-
-
-def _write_intent_source(root: Path) -> None:
-    (root / "intent.md").write_text(MINIMAL_INTENT_SOURCE, encoding="utf-8")
-
-
-@pytest.fixture(autouse=True)
-def _temporary_intent_source(tmp_path: Path) -> None:
-    _write_intent_source(tmp_path)
 
 
 def test_manifest_exposes_outcomes_dependencies_checks_and_review() -> None:
-    """A valid manifest exposes enough context to choose and review a track."""
+    """A manifest holds operational checks and links to the Notion sources for release review."""
     config = harness.load_config(ROOT / "plans/development_tracks.yaml", ROOT)
 
     assert len(config.tracks) == 6
@@ -152,28 +123,11 @@ def test_manifest_exposes_outcomes_dependencies_checks_and_review() -> None:
         "strategy-research",
     }
     for track in config.tracks:
-        assert track.user_outcome
-        assert track.instrumental_purpose
-        assert track.serves
-        assert track.scenarios
-        assert track.journeys
-        assert track.requirements
         assert track.checks
-        assert track.review.question
     assert config.base_branch == "develop"
     assert all(track.merge.target == "develop" for track in config.tracks)
-    assert config.product_intent.mission
-    assert config.product_intent.source == Path("docs/product_intent.md")
-    assert {journey.identifier for journey in config.product_intent.journeys} >= {
-        "UJ-01",
-        "UJ-06",
-    }
-    assert {requirement.identifier for requirement in config.product_intent.requirements} >= {
-        "FR-01",
-        "FR-14",
-    }
-    assert {decision.decision_id for decision in config.product_intent.decisions}
-    assert {scenario.scenario_id for scenario in config.product_intent.acceptance_scenarios}
+    assert config.approval_page_id == "3ede5fad-e831-815a-a559-e89534eefe62"
+    assert config.state_page_id == "3d0e5fad-e831-812a-b92c-f6bfa1675418"
     assert {track.capability_id for track in config.tracks} >= {
         "mcp",
         "agentic-qualification",
@@ -186,46 +140,30 @@ def test_multiple_work_items_can_share_a_capability_with_merge_order(tmp_path: P
     """Capability grouping does not collapse independently mergeable worktrees."""
     manifest = tmp_path / "tracks.yaml"
     manifest.write_text(
-        """version: 1
+        """version: 2
 repository:
   base_branch: main
   worktrees_dir: .worktrees
   state_dir: .state
 """
-        + MINIMAL_INTENT
+        + NOTION_PAGES
         + """tracks:
   - id: contract
     capability_id: mcp
     title: Contract
-    user_outcome: outcome
-    instrumental_purpose: purpose
-    scope: [scope]
     branch: dev/contract
     depends_on: []
-    serves: [decision]
-    scenarios: [scenario]
-    journeys: [UJ-01]
-    requirements: [FR-01]
     merge: {mode: contract-first, target: main}
     checks: [{name: check, command: 'true'}]
     evidence: {required: [evidence]}
-    review: {question: question, decision_point: point}
   - id: qualification
     capability_id: mcp
     title: Qualification
-    user_outcome: outcome
-    instrumental_purpose: purpose
-    scope: [scope]
     branch: dev/qualification
     depends_on: []
-    serves: [decision]
-    scenarios: [scenario]
-    journeys: [UJ-01]
-    requirements: [FR-01]
     merge: {mode: stacked, target: main, after: [contract]}
     checks: [{name: check, command: 'true'}]
     evidence: {required: [evidence]}
-    review: {question: question, decision_point: point}
 """,
         encoding="utf-8",
     )
@@ -234,110 +172,6 @@ repository:
 
     assert [track.capability_id for track in config.tracks] == ["mcp", "mcp"]
     assert config.tracks[1].merge.after == ("contract",)
-
-
-def test_product_intent_render_and_review_gate(tmp_path: Path) -> None:
-    """Product decisions render clearly and require explicit human acceptance."""
-    manifest = tmp_path / "tracks.yaml"
-    manifest.write_text(
-        """version: 1
-repository:
-  base_branch: main
-  worktrees_dir: .worktrees
-  state_dir: .state
-"""
-        + MINIMAL_INTENT
-        + """tracks:
-  - id: example
-    title: Example
-    user_outcome: outcome
-    instrumental_purpose: purpose
-    scope: [scope]
-    branch: dev/example
-    depends_on: []
-    serves: [decision]
-    scenarios: [scenario]
-    journeys: [UJ-01]
-    requirements: [FR-01]
-    checks: [{name: check, command: 'true'}]
-    evidence: {required: [evidence]}
-    review: {question: question, decision_point: point}
-""",
-        encoding="utf-8",
-    )
-    config = harness.load_config(manifest, tmp_path)
-
-    rendered = harness.render_intent(config)
-
-    assert "mission" in rendered
-    assert "decision statement" in rendered
-    assert "desired outcome" in rendered
-    assert harness.product_intent_status(config) == "needs-review"
-    harness.record_intent_review(config, "accept", "reviewed for the example")
-    assert harness.product_intent_status(config) == "accept"
-    (tmp_path / "intent.md").write_text(MINIMAL_INTENT_SOURCE + "\nrevision\n", encoding="utf-8")
-    assert harness.product_intent_status(config) == "needs-review"
-
-
-def test_current_state_evidence_detects_stale_and_contradictory_sources(tmp_path: Path) -> None:
-    """Current-state review blocks stale or contradictory canonical evidence."""
-    current_state = tmp_path / "current_state.md"
-    current_state.write_text(
-        f"# Current\nLast reviewed: {datetime.now(UTC).date().isoformat()}\nrequired\n",
-        encoding="utf-8",
-    )
-    manifest = tmp_path / "tracks.yaml"
-    manifest.write_text(
-        """version: 1
-repository:
-  base_branch: main
-  worktrees_dir: .worktrees
-  state_dir: .state
-current_state:
-  path: current_state.md
-  max_age_days: 14
-  required_markers: [required]
-  forbidden_markers: [contradiction]
-"""
-        + MINIMAL_INTENT
-        + """tracks:
-  - id: example
-    title: Example
-    user_outcome: outcome
-    instrumental_purpose: purpose
-    scope: [scope]
-    branch: dev/example
-    depends_on: []
-    serves: [decision]
-    scenarios: [scenario]
-    journeys: [UJ-01]
-    requirements: [FR-01]
-    checks: [{name: check, command: 'true'}]
-    evidence: {required: [evidence]}
-    review: {question: question, decision_point: point}
-""",
-        encoding="utf-8",
-    )
-    config = harness.load_config(manifest, tmp_path)
-
-    assert harness.current_state_status(config)["status"] == "fresh"
-
-    current_state.write_text(
-        f"# Current\nLast reviewed: {(datetime.now(UTC).date() - timedelta(days=15)).isoformat()}\nrequired\n",
-        encoding="utf-8",
-    )
-    assert harness.current_state_status(config)["status"] == "stale"
-
-    current_state.write_text(
-        f"# Current\nLast reviewed: {datetime.now(UTC).date().isoformat()}\nrequired\ncontradiction\n",
-        encoding="utf-8",
-    )
-    assert harness.current_state_status(config)["status"] == "contradictory"
-
-    today = datetime.now(UTC).date().isoformat()
-    for value in ("2026-02-30", today + "\nLast reviewed: " + today):
-        current_state.write_text(f"Last reviewed: {value}\nrequired\n", encoding="utf-8")
-        assert harness.current_state_status(config)["status"] == "unreviewed"
 
 
 def test_database_identity_is_unique_and_guarded() -> None:
@@ -354,43 +188,27 @@ def test_manifest_rejects_dependency_cycles(tmp_path: Path) -> None:
     """A cyclic track graph fails before any worktree can be created."""
     manifest = tmp_path / "tracks.yaml"
     manifest.write_text(
-        """version: 1
+        """version: 2
 repository:
   base_branch: main
   worktrees_dir: .worktrees
   state_dir: .state
 """
-        + MINIMAL_INTENT
+        + NOTION_PAGES
         + """
 tracks:
   - id: a
     title: A
-    user_outcome: outcome
-    instrumental_purpose: purpose
-    scope: [scope]
     branch: dev/a
     depends_on: [b]
-    serves: [decision]
-    scenarios: [scenario]
-    journeys: [UJ-01]
-    requirements: [FR-01]
     checks: [{name: check, command: 'true'}]
     evidence: {required: [evidence]}
-    review: {question: question, decision_point: point}
   - id: b
     title: B
-    user_outcome: outcome
-    instrumental_purpose: purpose
-    scope: [scope]
     branch: dev/b
     depends_on: [a]
-    serves: [decision]
-    scenarios: [scenario]
-    journeys: [UJ-01]
-    requirements: [FR-01]
     checks: [{name: check, command: 'true'}]
     evidence: {required: [evidence]}
-    review: {question: question, decision_point: point}
 """,
         encoding="utf-8",
     )
@@ -403,7 +221,6 @@ def test_start_and_review_bind_local_state_to_track(tmp_path: Path) -> None:
     """Starting a track creates an isolated branch and review persists locally."""
     repository = tmp_path / "repo"
     repository.mkdir()
-    _write_intent_source(repository)
     _git(repository, "init", "-b", "main")
     _git(repository, "config", "user.email", "test@example.com")
     _git(repository, "config", "user.name", "Test")
@@ -412,29 +229,21 @@ def test_start_and_review_bind_local_state_to_track(tmp_path: Path) -> None:
     _git(repository, "commit", "-m", "seed")
     manifest = repository / "tracks.yaml"
     manifest.write_text(
-        """version: 1
+        """version: 2
 repository:
   base_branch: main
   worktrees_dir: .worktrees
   state_dir: .state
 """
-        + MINIMAL_INTENT
+        + NOTION_PAGES
         + """
 tracks:
   - id: example
     title: Example
-    user_outcome: outcome
-    instrumental_purpose: purpose
-    scope: [scope]
     branch: dev/example
     depends_on: []
-    serves: [decision]
-    scenarios: [scenario]
-    journeys: [UJ-01]
-    requirements: [FR-01]
     checks: [{name: check, command: 'true'}]
     evidence: {required: [evidence]}
-    review: {question: question, decision_point: point}
 """,
         encoding="utf-8",
     )
@@ -451,8 +260,6 @@ tracks:
     harness.run_checks(config, "example", "focused")
     harness.record_review(config, "example", "merge", "the focused check passed")
     assert harness.track_status(config, config.tracks[0])["phase"] == "needs-review"
-    harness.record_intent_review(config, "accept", "the baseline is understood")
-    assert harness.track_status(config, config.tracks[0])["phase"] == "ready-for-integration"
     changes = worktree / "pending"
     changes.write_text("pending", encoding="utf-8")
     assert harness.track_status(config, config.tracks[0])["phase"] == "invalid-worktree"
@@ -480,7 +287,6 @@ def test_prepare_copies_tracked_template_without_overwriting_local_file(tmp_path
     """Worktree preparation makes ignored local setup reproducible and preserves edits."""
     repository = tmp_path / "repo"
     repository.mkdir()
-    _write_intent_source(repository)
     _git(repository, "init", "-b", "main")
     _git(repository, "config", "user.email", "test@example.com")
     _git(repository, "config", "user.name", "Test")
@@ -490,31 +296,23 @@ def test_prepare_copies_tracked_template_without_overwriting_local_file(tmp_path
     _git(repository, "commit", "-m", "seed")
     manifest = repository / "tracks.yaml"
     manifest.write_text(
-        """version: 1
+        """version: 2
 repository:
   base_branch: main
   worktrees_dir: .worktrees
   state_dir: .state
 """
-        + MINIMAL_INTENT
+        + NOTION_PAGES
         + """tracks:
   - id: example
     title: Example
-    user_outcome: outcome
-    instrumental_purpose: purpose
-    scope: [scope]
     branch: dev/example
     depends_on: []
-    serves: [decision]
-    scenarios: [scenario]
-    journeys: [UJ-01]
-    requirements: [FR-01]
     workspace_files:
       - source: env.template
         target: local.env
     checks: [{name: check, command: 'true'}]
     evidence: {required: [evidence]}
-    review: {question: question, decision_point: point}
 """,
         encoding="utf-8",
     )
@@ -532,7 +330,6 @@ def test_database_name_alone_does_not_admit_a_postgres_profile(tmp_path: Path, m
     """Historical name-only state cannot grant authority to run a database check."""
     repository = tmp_path / "repo"
     repository.mkdir()
-    _write_intent_source(repository)
     _git(repository, "init", "-b", "main")
     _git(repository, "config", "user.email", "test@example.com")
     _git(repository, "config", "user.name", "Test")
@@ -541,33 +338,25 @@ def test_database_name_alone_does_not_admit_a_postgres_profile(tmp_path: Path, m
     _git(repository, "commit", "-m", "seed")
     manifest = repository / "tracks.yaml"
     manifest.write_text(
-        """version: 1
+        """version: 2
 repository:
   base_branch: main
   worktrees_dir: .worktrees
   state_dir: .state
 """
-        + MINIMAL_INTENT
+        + NOTION_PAGES
         + """
 tracks:
   - id: example
     title: Example
-    user_outcome: outcome
-    instrumental_purpose: purpose
-    scope: [scope]
     branch: dev/example
     depends_on: []
-    serves: [decision]
-    scenarios: [scenario]
-    journeys: [UJ-01]
-    requirements: [FR-01]
     checks:
       - name: database identity
         profile: postgres
         requires_database: true
         command: test "$PG_TEST_DB" = "trader_example_test"
     evidence: {required: [evidence]}
-    review: {question: question, decision_point: point}
 """,
         encoding="utf-8",
     )
@@ -605,3 +394,68 @@ def test_service_ports_separate_mode_and_reject_other_track_collisions(tmp_path:
     manifest.write_text(yaml.safe_dump(tracks))
     with pytest.raises(harness.HarnessError, match="already assigned"):
         harness.load_config(manifest, ROOT)
+
+def test_scope_transport_uses_read_only_notion_api(monkeypatch):
+    """Use a bounded authenticated GET to the fixed Notion API and fail closed on remote errors."""
+    from tools import notion_scope
+
+    monkeypatch.delenv("NOTION_TOKEN", raising=False)
+    with pytest.raises(notion_scope.ScopeError, match="read access"):
+        notion_scope.state_revision("00000000-0000-4000-8000-000000000001")
+
+    requests = []
+
+    class NotionFixture:
+        status = 403
+
+        def __init__(self, host, timeout):
+            assert host == "api.notion.com" and timeout > 0
+
+        def request(self, method, path, headers):
+            assert headers["Authorization"] == "Bearer fixture"
+            requests.append((method, path))
+
+        def getresponse(self):
+            return self
+
+        def close(self):
+            pass
+
+    monkeypatch.setenv("NOTION_TOKEN", "fixture")
+    monkeypatch.setattr(notion_scope, "HTTPSConnection", NotionFixture)
+    with pytest.raises(notion_scope.ScopeError, match="HTTP 403"):
+        notion_scope.state_revision("00000000-0000-4000-8000-000000000001")
+    assert requests == [("GET", "/v1/pages/00000000-0000-4000-8000-000000000001")]
+
+def test_scope_reader_retries_a_short_notion_rate_limit(monkeypatch):
+    """A bounded Retry-After can recover a read without replacing the authoritative response."""
+    from tools import notion_scope
+
+    waits = []
+    statuses = iter((429, 200))
+
+    class RateLimited:
+        def __init__(self, host, timeout):
+            self.status = next(statuses)
+
+        def request(self, method, path, headers):
+            assert method == "GET"
+
+        def getresponse(self):
+            return self
+
+        def getheader(self, name, default):
+            assert name == "Retry-After"
+            return "1"
+
+        def read(self, limit):
+            return b'{"ok": true}'
+
+        def close(self):
+            pass
+
+    monkeypatch.setenv("NOTION_TOKEN", "fixture")
+    monkeypatch.setattr(notion_scope, "HTTPSConnection", RateLimited)
+    monkeypatch.setattr(notion_scope.time, "sleep", waits.append)
+    assert notion_scope._notion_get("blocks", "00000000-0000-4000-8000-000000000001") == {"ok": True}
+    assert waits == [1]
