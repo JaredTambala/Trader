@@ -61,8 +61,7 @@ Policies include threshold entry/exit, fixed stop loss, trailing stop, and compo
 
 ## Target producers
 
-`TargetRebalanceStrategy` can bind a supplied `PortfolioMandate` and `ExposureInputs` provider. It retains whole-book
-acceptance or rejection and suppresses all candidate legs for a rejected assessment. It is not a portfolio optimizer.
+`TargetRebalanceStrategy` can bind a supplied `PortfolioMandate` and `ExposureInputs` provider. The default rejects a breached book. An explicit per-name cap can yield revised holdings if the complete adjusted book passes every limit.
 
 Cash and passive controls: `cash_targets` requests a flat security book; `PassiveTargets` sizes a single declared long
 allocation from completed prices and then preserves actual holdings. Both compose with `TargetRebalanceStrategy` and

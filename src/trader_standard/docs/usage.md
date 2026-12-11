@@ -127,12 +127,37 @@ individual ideas. The executable full replay and persistence examples are
 
 ## Supplied mandate checks
 
-Pass `mandate=PortfolioMandate(...)` and `exposure_provider=lambda context: ExposureInputs(...)` together to
-`TargetRebalanceStrategy`. Supply current marks, sector/beta model, evidence timestamps/source and estimated cost
-reserve. Core [executable usage](../../trader/docs/usage.md#assess-a-supplied-portfolio-mandate) defines the arithmetic.
-`tests/trader/portfolio/test_portfolio_mandate.py` executes accepted and rejected books through the real adapter and
-runner; `test_target_netting_postgres.py` in that directory reopens retained rejection/model evidence. Rejection
-emits no legs and does not resize targets. Subsequent risk changes and incomplete fills remain separate concerns.
+Supply a mandate and an exposure provider together. By default a breached portfolio produces zero orders. To
+apply a per-name cap, select it explicitly on the maintained strategy. With $9,400 cash, 60 shares worth $10
+each and a 10% limit, the target of 200 becomes 100. The order covers the remaining 40 shares.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timedelta, timezone
+>>> from trader.portfolio import PortfolioState, Position
+>>> from trader.portfolio.targets import ExposureInputs, ExposureRange, PortfolioMandate, TargetContribution, TargetRiskPolicy
+>>> from trader.strategies import StrategyContext
+>>> from trader_standard.strategies import TargetRebalanceStrategy
+>>> now = datetime(2026, 1, 2, 15, tzinfo=timezone.utc)
+>>> bounds = ExposureRange(-1, 1)
+>>> limits = PortfolioMandate("example:v1", 1, bounds, .10, {"market": bounds}, bounds, timedelta(minutes=5))
+>>> model = ExposureInputs(now, now, "marks:v1", {"SPY": 10}, {"SPY": "market"}, {"SPY": 1})
+>>> strategy = TargetRebalanceStrategy(provider_id="allocation:v1", securities={"stock": "SPY"},
+...     producer=lambda context: (TargetContribution("allocator", "stock", 200),),
+...     mandate=limits, exposure_provider=lambda context: model, target_risk_policy=TargetRiskPolicy.CAP_PER_NAME)
+>>> account = PortfolioState({"SPY": Position("SPY", 60, 10)}, 9400)
+>>> context = StrategyContext(now, ("SPY",), "stocks", "1Min", account, {}, 0)
+>>> [(order["side"], order["qty"]) for order in strategy.evaluate(context).orders]
+[('buy', 40.0)]
+>>> plan = strategy.consume_rebalance_plan()
+>>> plan.targets[0].desired_qty, plan.target_risk.disposition, plan.permitted_targets[0].desired_qty
+(200.0, 'adjusted', 100.0)
+```
+
+If an 8% gross limit also applies, the second whole-book assessment vetoes the revised 100 shares. A missing
+allocation is signalled by returning `None`; an explicit empty contribution sequence requests an all-cash book
+within scope. For the host's plan persistence and execution checks, see the
+[core mandate reference](../../trader/docs/strategy_and_risk.md#validate-the-aggregate-mandate).
 
 ## Cash and passive target producers
 

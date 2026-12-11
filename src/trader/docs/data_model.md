@@ -115,7 +115,7 @@ links back through its existing decision-evidence field. Target attribution must
 
 The `rebalance_plans.plan` JSON includes nullable `mandate_assessment`. A supplied mandate retains complete limits,
 point-in-time price/sector/beta inputs, cost reserve, source identity, calculated measures and explicit rejection
-codes. Rejected plans remain inspectable even when they produce no order. The assessment is part of plan identity.
+codes. Rejected plans remain inspectable even when they produce no order. The requested book, applied target-risk policy, sparse share replacements and final assessment enter plan identity. Reopening the decision reconstructs the permitted holdings and the order delta from actual holdings.
 
 Target intent (`rebalance_plans`) and actual complete-basket outcome (`rebalance_executions`) are distinct records.
 The latter binds the real execution clock/prices/costs and assessed final account; rejected outcomes contain no

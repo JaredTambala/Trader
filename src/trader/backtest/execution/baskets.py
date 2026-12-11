@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING
 
 from trader.diagnostics import fact, order_ids, public_code
 from trader.portfolio import Portfolio, PortfolioState
-from trader.portfolio.targets import (ContributionAllocation, ExposureInputs, ExposureRange, PortfolioMandate,
-                                      RebalancePlan, SecurityTarget, assess_rebalance_mandate)
+from trader.portfolio.targets import ExposureInputs, ExposureRange, PortfolioMandate, RebalancePlan, assess_rebalance_mandate
 from trader.portfolio.transitions import apply_portfolio_order_mappings
 
 if TYPE_CHECKING:
@@ -28,9 +27,7 @@ def _retained_plan(broker, group):
     if value is None:
         return None
     value = json.loads(value) if isinstance(value, str) else value
-    return RebalancePlan(value['plan_id'],datetime.fromisoformat(value['decision_at']),value['netting_policy'],
-        tuple(SecurityTarget(**target) for target in value['targets']),
-        tuple(ContributionAllocation(**item) for item in value['contributions']),value.get('mandate_assessment'))
+    return RebalancePlan.from_dict(value)
 
 
 def _execution_assessment(plan, state, prices, cost, timestamp):
@@ -41,7 +38,7 @@ def _execution_assessment(plan, state, prices, cost, timestamp):
         ExposureRange(**limits['beta']),timedelta(seconds=limits['max_input_age_seconds']),limits['cash_min'])
     inputs = ExposureInputs(datetime.fromisoformat(model['observed_at']),datetime.fromisoformat(model['available_at']),
         model['source_ref'],prices,model['sectors'],model['betas'],cost)
-    return assess_rebalance_mandate(replace(plan,decision_at=timestamp),account=state,mandate=mandate,inputs=inputs)
+    return assess_rebalance_mandate(replace(plan, targets=plan.execution_targets, decision_at=timestamp, target_risk=None),account=state,mandate=mandate,inputs=inputs)
 
 
 def _preflight(broker, group, portfolio):
@@ -61,7 +58,7 @@ def _preflight(broker, group, portfolio):
     if any(p.target_at != at or p.decision_at != plan.decision_at for p in group):
         return plan,'inconsistent_basket_clock',{},(),None
     symbols = {s for s,p in portfolio.positions.items() if p.qty != 0}
-    symbols.update(t.symbol for t in plan.targets if t.current_qty != 0 or t.desired_qty != 0)
+    symbols.update(t.symbol for t in plan.execution_targets if t.current_qty != 0 or t.desired_qty != 0)
     references = {s:broker.prices.at(symbol=s,timestamp=at) for s in sorted(symbols)}
     missing = {s:r.reason for s,r in references.items() if r.price is None}
     if missing:

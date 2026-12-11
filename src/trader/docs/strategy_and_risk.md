@@ -249,7 +249,30 @@ inputs, changed holdings and pending target legs explicitly reject the whole boo
 Supply both `mandate` and `exposure_provider` to `TargetRebalanceStrategy`. The provider receives the same completed-
 information `TargetContext` as the target producer. Each retained `rebalance_plans.plan` includes `mandate_assessment`
 with the complete limits, source/model/marks, measures and violation codes. Assessment content enters the plan ID;
-limits enter strategy metadata. Rejected assessments emit no orders; proposals are retained unchanged for inspection.
+limits and the selected target-risk rule enter strategy metadata. The default rule rejects a breached book.
+
+The maintained caller can select `TargetRiskPolicy.CAP_PER_NAME`. The rule reduces each breached in-scope position to
+the signed quantity at the mandate's per-name weight limit, using the same NAV and observed prices. Core repeats the
+entire mandate check on the revised book, including unchanged holdings outside the strategy's scope. A missing or stale
+model, a changed holding, or a blocked target prevents adjustment. If the revised book still breaches any limit, the
+whole decision is a veto. Neither checking nor adjusting a target releases a working order.
+
+Take 60 shares at $10 and $9,400 cash. The $10,000 NAV and a 10% per-name limit admit at most 100 shares.
+A request for 200 yields zero orders under the default rule. The explicit cap records the original name breach,
+rechecks 100 shares and permits a purchase of 40. Add an 8% gross limit and the same attempted adjustment now
+fails the recheck. The order count is zero and the attempted 100-share target remains visible.
+
+Reopen the saved JSON with `RebalancePlan.from_dict`. Its `targets` and `contributions` retain the requested book
+and its sources. `target_risk` records the rule, revision, original violations, changed quantities and disposition.
+`permitted_targets` reconstructs the holdings that passed from that evidence. A veto or unavailable allocation
+has no permitted book. A producer returning `None` records unavailable before netting. An explicit empty
+contribution sequence requests zero holdings for every security in scope and follows the normal checks.
+Earlier plan records preserve their original assessment and immediate-order arithmetic. Their rule revision is unknown.
+
+Recorded-open complete baskets check leg membership and execution-price feasibility using these same permitted
+holdings. A price gap or fee that breaks a hard limit rejects the basket at execution. The host continues to own
+per-order admission, reservations and fills. The [maintained caller example](../../trader_standard/docs/usage.md#supplied-mandate-checks)
+and `tests/trader/portfolio/test_target_risk_decisions.py` exercise this path.
 
 This checks intended portfolio feasibility for E4–E8. It is a decision-price assessment, not proof of feasibility at
 future execution prices. Cost reserves are supplied estimates, not actual fee calculations. Downstream per-order risk
@@ -277,7 +300,7 @@ A researcher comparing two execution methods should be able to keep the desired 
 
 ### Where the existing caller changes
 
-Today the maintained strategy calls its producer, nets the contributions and optionally checks the aggregate mandate. Its final two lines hand the host both an inspectable book and ready-made order intents.
+Today the maintained strategy calls its producer, nets the contributions and optionally applies the aggregate mandate and selected target-risk rule. Its final two lines hand the host both an inspectable book and ready-made order intents.
 
 <!-- verified: source-excerpt ../../trader_standard/strategies/target_rebalance.py -->
 ```python
@@ -285,7 +308,7 @@ Today the maintained strategy calls its producer, nets the contributions and opt
         return StrategyOutput(orders=plan.orders())
 ```
 
-[`RebalancePlan.orders`](../portfolio/targets/models.py) emits the full nonzero delta for each unblocked security when the assessment permits it. [`StrategyHost`](../strategies/host.py) supplies pending **symbols** before evaluation, validates the output, consumes the retained plan and forwards orders to the normal admission path. An outstanding symbol suffices to defer the current calculation. It cannot tell a selected method how many shares are still working.
+[`RebalancePlan.orders`](../portfolio/targets/models.py) emits the full nonzero delta from actual holdings to each permitted target. [`StrategyHost`](../strategies/host.py) supplies pending **symbols** before evaluation, validates the output, consumes the retained plan and forwards orders to the normal admission path. An outstanding symbol suffices to defer the current calculation. It cannot tell a selected method how many shares are still working.
 
 For a composed target strategy, replace that order-producing return with the netted desired book and its provenance. One target-risk policy decides the permitted book. The core execution host invokes one selected planner, which alone proposes child instructions for this path. The host passes those instructions into [gathered admission](#gathered-strategy-admission-in-actual-replay). Bind the existing full-delta calculation as the immediate method, retaining its conservative pending-symbol deferral. Reject a composition that also emits direct orders for the same decision. A separately selected whole-strategy implementation can continue to use its declared order-producing contract.
 

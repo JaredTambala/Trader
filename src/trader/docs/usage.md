@@ -445,8 +445,9 @@ with positive or borrowed cash but rejects short positions.
 400.0
 ```
 
-The unchanged six-share target exceeds the declared 50% single-name limit. The maintained target strategy retains
-this rejection before emitting orders. This example is verified by
+The six-share target exceeds the declared 50% single-name limit. The default target-risk rule vetoes it. The
+[maintained strategy example](../../trader_standard/docs/usage.md#supplied-mandate-checks) shows how to select a
+per-name cap and inspect a rechecked portfolio. This example is verified by
 `tests/cross_package/documentation/test_package_documentation.py`.
 
 ## Declare funded terminal handling

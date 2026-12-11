@@ -31,8 +31,7 @@ For overlapping ideas, `trader_standard.strategies.TargetRebalanceStrategy` conv
 security trades against actual holdings. See the [target tutorial](docs/tutorial.md#combine-overlapping-ideas-in-one-account).
 
 
-The supplied-target adapter accepts an optional paired `mandate` and `exposure_provider`. It rejects an infeasible
-whole target book before orders and retains the full assessment. See [usage](docs/usage.md#supplied-mandate-checks).
+The supplied-target adapter accepts an optional paired `mandate` and `exposure_provider`. It retains the requested book, the policy decision and the full assessment. An explicitly selected per-name cap may yield a permitted book after a whole-account recheck. See [usage](docs/usage.md#supplied-mandate-checks).
 
 
 Maintained cash/passive target producers support [charged baseline comparisons](docs/usage.md#cash-and-passive-target-producers)
