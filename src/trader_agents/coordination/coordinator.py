@@ -1430,6 +1430,9 @@ def _verified_canonical_read(
         "payload_hash": record.get("payload_hash"),
         "source_hash": record.get("source_hash"),
     }
+    if reference.artifact_type == "data_load_evidence" and "operation_status" in record:
+        verified["stored_status"] = record["status"]
+        verified["status"] = record["operation_status"]
     if include_formal or reference.artifact_type in _DATA_REVIEW_TYPES:
         payload = record.get("payload")
         if not isinstance(payload, Mapping):

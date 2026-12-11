@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
+from trader_research.data.domain import is_coverage_derived_load_evidence
 from trader_research.foundation import (
     ApplicationResult,
     ORCHESTRATION_DOMAIN_OWNER,
@@ -19,6 +20,7 @@ from trader_research.foundation import (
 )
 from trader_research.governance.artifacts import (
     AGENT_DECISION_RECEIPT,
+    DATA_LOAD_EVIDENCE,
     DOMAIN_OWNER_BY_ARTIFACT_TYPE,
     RESEARCH_SESSION,
     SUPPORTED_ARTIFACT_TYPES,
@@ -268,6 +270,8 @@ def read_canonical_artifact(
         "payload_bytes": len(encoded),
         "metadata": dict(record.metadata),
     }
+    if record.artifact_type == DATA_LOAD_EVIDENCE and is_coverage_derived_load_evidence(record.payload):
+        public_record["operation_status"] = "data_load_reconciliation_required"
     if include_payload:
         public_record["payload"] = dict(record.payload)
     return success_result(

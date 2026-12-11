@@ -33,6 +33,14 @@ BackfillRunner = Callable[["DataEnsureLoadedRequest", EventStore], Mapping[str, 
 """Callable used by explicit non-dry-run backfill requests."""
 
 
+def is_coverage_derived_load_evidence(payload: Mapping[str, Any]) -> bool:
+    """Identify historical load receipts whose success was inferred from shared coverage."""
+    result = payload.get("result")
+    data = result.get("data") if isinstance(result, Mapping) else None
+    load = data.get("load_result") if isinstance(data, Mapping) else None
+    return isinstance(load, Mapping) and load.get("status") == "recovered_after_interruption"
+
+
 @dataclass(frozen=True)
 class DataProviderCapability:
     """Static capabilities used to validate Data Agent provider requests.

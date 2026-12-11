@@ -391,9 +391,11 @@ by its idempotency identity before another publication.
 ### Current implementation limits and verification ownership
 
 [`loading.py`](../../src/trader_research/data/loading.py) binds plan/operation/request/actor and replays terminal
-receipts. Its prepared-operation recovery checks incomplete-before/complete-now; this proves current coverage but
-does not independently attribute another concurrent load or provider spend. It also returns `ran` with the actual
-post-load quality even when coverage remains incomplete. Preserve the latter distinction and strengthen the former.
+results that identify the operation. A prepared load whose terminal write was lost, or whose historical receipt
+inferred completion from coverage, returns `data_load_reconciliation_required`. The caller can inspect current
+availability while the original provider effect and spend remain unresolved. Automatic recovery of those facts
+requires a durable operation-specific effect receipt. An acknowledged provider run can still return `ran` with
+incomplete post-load quality.
 
 [`backfill.py`](../../src/trader/market_data/ingestion/backfill.py) materializes the provider response before one write
 transaction; its count is accepted rows, including existing keys. The request-bar limit in the research plan is an

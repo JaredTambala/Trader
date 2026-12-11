@@ -135,9 +135,18 @@ must remain visible in retained data identity and later interpretation.
 Malformed scope, unsupported provider capabilities, over-limit or over-cost requests, stale data, and incomplete
 coverage are explicit outcomes. A read-only inventory or quality request may be retried against the same scope. A
 load first claims its operation identity through an atomic insert of the prepared record. Only the caller that
-claims the record may dispatch the provider. Another caller with the same operation identity reads the terminal
-receipt or reconciles the prepared record against current coverage. If those checks cannot establish completion,
-it receives `data_load_reconciliation_required` without dispatching the provider again.
+claims the record may dispatch the provider. A retry checks the operation ID, request hash, requester and actor before replaying a
+matching terminal result. If only the preparation survived, the retry returns
+`data_load_reconciliation_required`. Its `dataset_manifest` and `data_quality_report` describe the current
+interval. The operation's own effect and cost remain unknown. The service leaves the journal intact and skips
+provider dispatch. If inventory is unavailable on retry, the response still identifies the unresolved operation,
+with no coverage fields. The same rule applies to historical `recovered_after_interruption` records, which inferred
+completion from shared coverage.
+
+For example, A reports zero DEMO bars and loses its terminal write. B writes all twelve bars for the same
+plan under a different operation ID. Retrying A shows twelve available bars and an unresolved operation.
+Retrying B reopens its original twelve-row result. The runner executes once per ID. The executable example is
+`test_overlapping_backfills_do_not_share_completion` in `tests/trader_research/data/test_ensure_loaded.py`.
 
 Public operations are exported from `trader_research.data`: discovery, inventory, quality, loading, and research
 snapshot creation. MCP ownership and agent selection are outside this package.
