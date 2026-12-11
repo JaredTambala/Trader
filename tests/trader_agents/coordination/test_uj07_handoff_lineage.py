@@ -238,6 +238,27 @@ def test_canonical_reread_rejects_owner_identity_and_digest_drift() -> None:
         _verified_canonical_read(reference, observation(metadata=record, refs=[]))
 
 
+def test_verified_load_uses_operation_status_for_a_historical_coverage_receipt() -> None:
+    """A verified reference pins the old bytes while the Coordinator sees unresolved attribution."""
+    reference = CanonicalEvidenceRef(
+        artifact_type="data_load_evidence", artifact_id="A", domain_owner="Data Agent",
+        uri="research://postgres/data_load_evidence/A", payload_sha256="a" * 64,
+    )
+    observation = ToolObservation(
+        call_id="verify-A", tool_name="research_read_artifact", command="research_read_artifact",
+        agent_owner="Research Coordinator", side_effect="read_only", ok=True, evidence_refs=[reference],
+        summary={"record": {
+            "artifact_type": reference.artifact_type, "artifact_id": reference.artifact_id,
+            "domain_owner": reference.domain_owner, "payload_hash": reference.payload_sha256,
+            "status": "accepted", "operation_status": "data_load_reconciliation_required",
+        }},
+    )
+    verified = _verified_canonical_read(reference, observation)
+    assert verified["reference"] == reference.model_dump(mode="json")
+    assert verified["status"] == "data_load_reconciliation_required"
+    assert verified["stored_status"] == "accepted"
+
+
 def test_fresh_process_reconstructs_and_checks_retained_lineage(tmp_path: Path) -> None:
     """A replacement process verifies branch ownership and return digests from public state."""
     fixture = build_uj07_fixture()

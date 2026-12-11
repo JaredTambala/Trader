@@ -475,7 +475,10 @@ The byte bound limits returned payload, not the size of an artifact whose payloa
 `include_payload=False`, a Coordinator can verify a large retained case manifest using its complete payload hash and
 bounded record metadata without retrieving its cases. The same owner/type checks still apply; a full-payload read
 over its selected bound still fails. `test_metadata_only_read_verifies_large_payload_without_returning_it` in the
-Research governance suite verifies that distinction.
+Research governance suite verifies that distinction. For historical coverage-derived Data load receipts, both read
+modes retain the stored `record.status`, revision hash and reference and add
+`record.operation_status=data_load_reconciliation_required`. The Coordinator uses the latter when reviewing the
+operation. A full read also returns the original payload.
 
 Session and receipt projections live in `research_agent_sessions` and `research_agent_decision_receipts` alongside the
 canonical `research_artifacts` rows. Receipts retain public summaries, blockers, next actions, evidence refs, branch and

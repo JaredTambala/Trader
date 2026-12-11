@@ -26,7 +26,7 @@ from psycopg.conninfo import make_conninfo
 import pytest
 
 from tests.support.duckdb_store import DuckDBEventStore
-from trader.event_store import EventStore
+from trader.event_store import EventStore, NoOpEventStore
 from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from trader_research.data import (
     DataEnsureLoadedPolicy,
@@ -118,6 +118,21 @@ def test_interrupted_load_remains_unresolved_after_reconnect(tmp_path: Path, ove
                     assert replay.ok and replay.artifacts == accepted.artifacts
                     assert replay.data["load_result"] == {**accepted.data["load_result"], "idempotent_replay": True}
             assert calls == expected_calls
+
+        market_connection = psycopg.connect(dsn)
+        market_connection.close()
+
+        class DisconnectedMarketData(NoOpEventStore):
+            """Expose the closed driver connection used by inventory queries."""
+
+            def connection(self):
+                return market_connection
+
+        with closing(PostgresResearchArtifactStore(dsn=dsn, ensure_schema=False)) as journal:
+            lost_connection = data_ensure_loaded(DisconnectedMarketData(), request_a, policy=policy, artifact_store=journal)
+        assert lost_connection.errors[0]["code"] == "data_load_reconciliation_required"
+        assert lost_connection.data == {"operation_id": operation_a}
+        assert calls == expected_calls
 
 
 @pytest.mark.postgres

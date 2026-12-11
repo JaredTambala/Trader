@@ -139,7 +139,8 @@ claims the record may dispatch the provider. A retry checks the operation ID, re
 matching terminal result. If only the preparation survived, the retry returns
 `data_load_reconciliation_required`. Its `dataset_manifest` and `data_quality_report` describe the current
 interval. The operation's own effect and cost remain unknown. The service leaves the journal intact and skips
-provider dispatch. The same rule applies to historical `recovered_after_interruption` records, which inferred
+provider dispatch. If inventory is unavailable on retry, the response still identifies the unresolved operation,
+with no coverage fields. The same rule applies to historical `recovered_after_interruption` records, which inferred
 completion from shared coverage.
 
 For example, A reports zero DEMO bars and loses its terminal write. B writes all twelve bars for the same

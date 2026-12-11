@@ -31,7 +31,9 @@ Only the latest ready return for a task satisfies a dependent agenda task; a ter
 reviewable and cannot silently unlock downstream work. A conclusion requires every current agenda task, rather than
 merely every specialist role, to be ready. A later partial revision revokes eligibility from an earlier ready attempt.
 The coordinator records a fail-closed decision when its canonical reread cannot verify exact evidence; the specialist
-outcomes remain visible for review.
+outcomes remain visible for review. A verified historical Data load receipt inferred from coverage has
+`status=data_load_reconciliation_required` in the Coordinator review. Its `stored_status` and pinned digest
+identify the original journal record.
 
 For example, suppose the first Data attempt returns ready and the operator's next in-scope revision requires a
 new quality check. If that attempt returns partial, the first return remains part of the record. A dependent task

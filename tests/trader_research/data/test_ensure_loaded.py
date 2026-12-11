@@ -33,7 +33,7 @@ from trader_research.foundation.artifacts import (
     ResearchArtifactRecord,
     ResearchArtifactStoreError,
 )
-from trader_research.governance import DATA_LOAD_EVIDENCE
+from trader_research.governance import DATA_LOAD_EVIDENCE, read_canonical_artifact
 
 
 SAMPLE_CSV = Path("examples/data/demo_stock_1min.csv")
@@ -293,6 +293,9 @@ def test_overlapping_backfills_do_not_share_completion(tmp_path: Path) -> None:
         with pytest.raises(ResearchArtifactNotFound):
             journal.load_artifact_record(DATA_LOAD_EVIDENCE, "A")
 
+    ordinary = read_canonical_artifact("B", DATA_LOAD_EVIDENCE, artifact_store=journal, include_payload=False)
+    assert ordinary.ok and ordinary.data["record"]["status"] == "accepted"
+    assert "operation_status" not in ordinary.data["record"]
     replay = submit(request_b)
     assert replay.ok and replay.artifacts == accepted.artifacts
     assert replay.data["load_result"] == {**accepted.data["load_result"], "idempotent_replay": True}
@@ -356,6 +359,43 @@ def test_single_writer_coverage_does_not_resolve_prepared_operation(
     assert len(calls) == 1
 
 
+def test_unavailable_inventory_preserves_prepared_operation_ambiguity(tmp_path: Path) -> None:
+    """An unavailable store blocks new work and leaves an existing unknown effect unresolved."""
+    events = DuckDBEventStore(str(tmp_path / "events.duckdb"))
+    unavailable = NoOpEventStore()
+    journal = _FailTerminalEvidenceOnceStore()
+    calls = []
+
+    def runner(request: DataEnsureLoadedRequest, store: EventStore) -> Mapping[str, Any]:
+        calls.append(request.operation_id)
+        return {"rows_loaded": 0}
+
+    policy = DataEnsureLoadedPolicy(allow_data_loading=True, backfill_runner=runner)
+    plan = data_ensure_loaded(events, _request(mode="backfill"), policy=policy)
+    request = _request(
+        mode="backfill", dry_run=False, operation_id="A",
+        acquisition_plan_id=plan.data["load_result"]["backfill_plan"]["plan_id"],
+    )
+
+    def submit(store: EventStore, load_request: DataEnsureLoadedRequest):
+        return data_ensure_loaded(store, load_request, policy=policy, artifact_store=journal)
+
+    first = submit(unavailable, request)
+    assert first.errors[0]["code"] == "event_store_connection_unavailable"
+    with pytest.raises(ResearchArtifactNotFound):
+        journal.load_artifact_record("data_load_operation", "A")
+    assert calls == []
+    assert submit(events, request).errors[0]["code"] == "data_load_evidence_persistence_failed"
+    retry = submit(unavailable, request)
+    assert retry.errors[0]["code"] == "data_load_reconciliation_required"
+    assert retry.data == {"operation_id": "A"} and not retry.artifacts
+    conflict = submit(unavailable, replace(request, actor="another actor"))
+    assert conflict.errors[0]["code"] == "data_load_journal_conflict"
+    with pytest.raises(ResearchArtifactNotFound):
+        journal.load_artifact_record(DATA_LOAD_EVIDENCE, "A")
+    assert calls == ["A"]
+
+
 def test_historical_coverage_receipt_is_retained_without_claiming_an_effect(tmp_path: Path) -> None:
     """An old accepted inference stays inspectable while retry reports current coverage and ambiguity."""
     events = DuckDBEventStore(str(tmp_path / "events.duckdb"))
@@ -380,6 +420,19 @@ def test_historical_coverage_receipt_is_retained_without_claiming_an_effect(tmp_
     )
     before = deepcopy(original)
     assert historical["data"]["load_result"]["post_load_manifest"]["total_rows"] == 12
+    for include_payload in (False, True):
+        read = read_canonical_artifact(
+            original.uri, DATA_LOAD_EVIDENCE, artifact_store=journal, include_payload=include_payload,
+        )
+        assert read.ok and read.artifacts["artifact"] == original.reference().to_dict()
+        record = read.data["record"]
+        assert record["status"] == "accepted"
+        assert record["operation_status"] == "data_load_reconciliation_required"
+        assert record["payload_hash"] == original.reference().metadata["payload_sha256"]
+        if include_payload:
+            assert record["payload"] == before.payload
+        else:
+            assert "payload" not in record
     empty = DuckDBEventStore(str(tmp_path / "now-empty.duckdb"))
     retry = data_ensure_loaded(empty, request, policy=policy, artifact_store=journal)
     assert retry.errors[0]["code"] == "data_load_reconciliation_required"
