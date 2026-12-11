@@ -25,6 +25,14 @@ These tables use insert-or-update behavior through helper methods in `EventStore
 `upsert_experiment(...)`, `record_experiment_run_start(...)`, and `record_experiment_run_finish(...)` maintain the
 group metadata and per-member status and summaries. The [event-store guide](event_store.md#when-a-run-belongs-to-an-experiment) traces the named Console writer.
 
+### Stock backfill receipts
+
+`stock_backfill_receipts` stores one row per prepared stock download. Its primary key is `operation_id`.
+The writer inserts the immutable batch binding, accepted count and inserted count on the same connection
+and transaction as the stock bars. The database checks that both counts are nonnegative and that inserted
+rows fit within accepted rows. Schema initialization creates an empty receipt table on an existing database.
+Historical bars retain their values and predate operation-specific attribution.
+
 ### Append-oriented event tables
 
 These tables are append-oriented at the application level:

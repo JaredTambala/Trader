@@ -49,6 +49,14 @@ BAR_EVENT_TABLES: Final[frozenset[str]] = frozenset({"stock_bar_events"})
 
 # Idempotent schema creation and migration statements for the event store.
 POSTGRES_SCHEMA_STATEMENTS: Final[tuple[str, ...]] = (
+    """
+    CREATE TABLE IF NOT EXISTS stock_backfill_receipts (
+        operation_id TEXT PRIMARY KEY,
+        batch JSONB NOT NULL,
+        rows_accepted BIGINT NOT NULL CHECK (rows_accepted >= 0),
+        rows_inserted BIGINT NOT NULL CHECK (rows_inserted BETWEEN 0 AND rows_accepted)
+    )
+    """,
     """CREATE TABLE IF NOT EXISTS evidence_streams (
         stream_id TEXT PRIMARY KEY,
         owner_id TEXT NOT NULL,

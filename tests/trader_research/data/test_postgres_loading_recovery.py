@@ -2,8 +2,8 @@
 
 Subject: Durable prepared and terminal loading evidence across independent Postgres store connections.
 Level: Adapter integration.
-Collaborators: Real guarded Postgres artifact store, shared DuckDB, sample CSV, and injected loader.
-Guarantees: Shared coverage does not establish operation completion after a lost terminal write.
+Collaborators: Guarded PostgreSQL journal and stock writer, DuckDB, sample CSV, injected runners and an offline provider.
+Guarantees: Matching local batch receipts establish counts. Coverage alone leaves a lost terminal result unresolved.
 Non-goals: Agent reasoning, MCP transport, real provider access, or database qualification.
 """
 
@@ -14,7 +14,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from threading import Barrier, Event
 from contextlib import closing
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 from typing import Any
@@ -26,7 +26,8 @@ from psycopg.conninfo import make_conninfo
 import pytest
 
 from tests.support.duckdb_store import DuckDBEventStore
-from trader.event_store import EventStore, NoOpEventStore
+from trader.event_store import EventStore, NoOpEventStore, PostgresEventStore
+from trader.market_data.ingestion import backfill
 from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from trader_research.data import (
     DataEnsureLoadedPolicy,
@@ -226,3 +227,129 @@ def _request(
         requested_by="agent-data-postgres-recovery",
         actor="Data Research Agent",
     )
+
+
+@pytest.fixture
+def stock_writer_dsn(development_postgres_settings):
+    """Provide a private PostgreSQL schema for the real bar writer and load journals."""
+    schema = "backfill_receipt_" + uuid4().hex
+    with psycopg.connect(**development_postgres_settings, autocommit=True) as admin:
+        assert_selected_development_connection(admin)
+        admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            yield make_conninfo(**development_postgres_settings, options=f"-c search_path={schema}")
+        finally:
+            assert_selected_development_connection(admin)
+            admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize(("first_size", "second_size", "lose_first_receipt"), [
+    (0, 12, True), (12, 0, True), (12, 12, True), (12, 12, False),
+])
+def test_configured_backfill_recovers_its_own_committed_counts(
+    stock_writer_dsn, tmp_path, monkeypatch, first_size, second_size, lose_first_receipt,
+):
+    """Overlapping loads reopen immutable local counts through fresh real writer/journal connections."""
+    config = tmp_path / "stock.yaml"
+    config.write_text("market_data:\n  stock_feed: iex\n")
+    policy = DataEnsureLoadedPolicy(allow_data_loading=True, backfill_config_path=config)
+    calls = []
+    sizes = iter((first_size, second_size))
+    request = _request()
+
+    class FixtureProvider:
+        def get_stock_bars(self, provider_request):
+            size = next(sizes)
+            calls.append((provider_request.feed.value, size))
+            return {"DEMO": [
+                {"t": request.start + timedelta(minutes=i), "o": 1, "h": 1, "l": 1, "c": 1, "v": 1}
+                for i in range(size)
+            ]}
+
+    monkeypatch.setattr(backfill, "_build_client", lambda *_: FixtureProvider())
+    with closing(PostgresEventStore(dsn=stock_writer_dsn)) as events:
+        planned = data_ensure_loaded(events, request, policy=policy)
+        plan_id = planned.data["load_result"]["backfill_plan"]["plan_id"]
+        a = replace(request, dry_run=False, acquisition_plan_id=plan_id, operation_id="A")
+        b = replace(a, operation_id="B")
+        with closing(PostgresResearchArtifactStore(dsn=stock_writer_dsn, ensure_schema=True)) as journal:
+            lost = _FailTerminalEvidenceOnceStore(journal)
+            first = data_ensure_loaded(events, a, policy=policy, artifact_store=lost if lose_first_receipt else journal)
+            second = data_ensure_loaded(events, b, policy=policy, artifact_store=journal if lose_first_receipt else lost)
+            interrupted, normal = (first, second) if lose_first_receipt else (second, first)
+            assert interrupted.errors[0]["code"] == "data_load_evidence_persistence_failed"
+            assert normal.ok
+            assert calls == [("iex", first_size), ("iex", second_size)]
+
+    with closing(PostgresEventStore(dsn=stock_writer_dsn)) as events:
+        with closing(PostgresResearchArtifactStore(dsn=stock_writer_dsn, ensure_schema=False)) as journal:
+            for _ in range(2):
+                for op, accepted, inserted in ((a, first_size, first_size), (b, second_size, 12 - first_size)):
+                    replay = data_ensure_loaded(events, op, policy=policy, artifact_store=journal)
+                    assert replay.ok
+                    result = replay.data["load_result"]
+                    assert result["local_commit_receipt"]["rows_accepted"] == result["rows_loaded"] == accepted
+                    assert result["local_commit_receipt"]["rows_inserted"] == result["rows_inserted"] == inserted
+                    assert result["local_commit_receipt"]["batch"]["feed"] == "iex"
+                    assert result["local_commit_receipt"]["batch"]["operation_id"] == op.operation_id
+                    assert result["provider_cost"] is None
+                    assert result["post_load_manifest"]["total_rows"] == 12
+                    if op == (b if lose_first_receipt else a):
+                        assert result["idempotent_replay"] and replay.artifacts == normal.artifacts
+                        assert result["runner_result"]["rows_written"] == accepted
+                    else:
+                        assert result["status"] == "recovered_local_commit"
+            conflict = data_ensure_loaded(events, replace(a, actor="different"), policy=policy, artifact_store=journal)
+            assert conflict.errors[0]["code"] == "data_load_journal_conflict"
+            config.unlink()
+            without_writer = DataEnsureLoadedPolicy(allow_data_loading=True)
+            lost_op = a if lose_first_receipt else b
+            expected = first_size if lose_first_receipt else 12 - first_size
+            for restart_policy in (policy, without_writer):
+                reopened = data_ensure_loaded(events, lost_op, policy=restart_policy, artifact_store=journal)
+                assert reopened.ok and reopened.data["load_result"]["rows_inserted"] == expected
+            config.write_text("market_data:\n  stock_feed: sip\n")
+            for op in (a, b):
+                conflict = data_ensure_loaded(events, op, policy=policy, artifact_store=journal)
+                assert conflict.errors[0]["code"] == "data_load_journal_conflict"
+            assert events.connection().execute("SELECT count(*) FROM stock_backfill_receipts").fetchone() == (2,)
+            assert calls == [("iex", first_size), ("iex", second_size)]
+
+
+@pytest.mark.postgres
+def test_stock_batch_receipt_failure_rolls_back_bars_and_keeps_the_operation_unresolved(
+    stock_writer_dsn, tmp_path, monkeypatch,
+):
+    """A database exception on the final receipt statement rolls back the preceding real bar insert."""
+    config = tmp_path / "stock.yaml"
+    config.write_text("market_data:\n  stock_feed: sip\n")
+    policy = DataEnsureLoadedPolicy(allow_data_loading=True, backfill_config_path=config)
+    request = _request()
+    calls = []
+
+    class Provider:
+        def get_stock_bars(self, provider_request):
+            calls.append(provider_request.feed.value)
+            return {"DEMO": [{"t": request.start, "o": 1, "h": 1, "l": 1, "c": 1, "v": 1}]}
+
+    monkeypatch.setattr(backfill, "_build_client", lambda *_: Provider())
+    with closing(PostgresEventStore(dsn=stock_writer_dsn)) as events:
+        events.connection().execute(
+            "ALTER TABLE stock_backfill_receipts ADD CONSTRAINT reject_fixture_operation "
+            "CHECK (operation_id <> 'aborted')"
+        )
+        plan = data_ensure_loaded(events, request, policy=policy)
+        op = replace(request, dry_run=False, operation_id="aborted",
+                     acquisition_plan_id=plan.data["load_result"]["backfill_plan"]["plan_id"])
+        with closing(PostgresResearchArtifactStore(dsn=stock_writer_dsn, ensure_schema=True)) as journal:
+            for _ in range(2):
+                result = data_ensure_loaded(events, op, policy=policy, artifact_store=journal)
+                assert result.errors[0]["code"] == "data_load_reconciliation_required"
+                assert "rows_inserted" not in result.data
+            with pytest.raises(ResearchArtifactNotFound):
+                journal.load_artifact_record("data_load_evidence", op.operation_id)
+    with psycopg.connect(stock_writer_dsn) as db:
+        assert db.execute("SELECT count(*) FROM stock_bar_events").fetchone() == (0,)
+        assert db.execute("SELECT count(*) FROM stock_backfill_receipts").fetchone() == (0,)
+    assert calls == ["sip"]

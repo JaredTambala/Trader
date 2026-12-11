@@ -391,10 +391,10 @@ by its idempotency identity before another publication.
 ### Current implementation limits and verification ownership
 
 [`loading.py`](../../src/trader_research/data/loading.py) binds plan/operation/request/actor and replays terminal
-results that identify the operation. A prepared load whose terminal write was lost, or whose historical receipt
-inferred completion from coverage, returns `data_load_reconciliation_required`. The caller can inspect current
-availability while the original provider effect and spend remain unresolved. Automatic recovery of those facts
-requires a durable operation-specific effect receipt. An acknowledged provider run can still return `ran` with
+results that identify the operation. A prepared configured PostgreSQL stock backfill whose terminal write was lost can reopen local accepted and
+inserted counts from its identity-bound stock writer receipt. Provider charges require separate evidence. Other
+prepared loads without a matching receipt, and historical coverage-derived receipts, return
+`data_load_reconciliation_required`. The caller can independently inspect current availability. An acknowledged provider run can still return `ran` with
 incomplete post-load quality.
 
 [`backfill.py`](../../src/trader/market_data/ingestion/backfill.py) materializes the provider response before one write

@@ -310,8 +310,9 @@ research artifact store.
 When a mutation response is lost, the caller reads by stable operation or artifact identity and reconciles the canonical
 record. A read-only operation may be retried within its deadline. An ambiguous provider or persistence mutation is not
 blindly repeated; it returns a reconciliation-required error when the terminal state cannot be established.
-Data loading replays the result recorded for the matching request and operation. If the journal contains only a
-preparation or an older receipt inferred from coverage, the service reports the ambiguity and reads current
+Data loading replays the result recorded for the matching request and operation. A prepared configured PostgreSQL stock backfill can resolve its local counts through the
+operation-specific receipt committed with its stock bars, even when its final research acknowledgement
+was lost. If the journal contains only a preparation with no matching local receipt, or an older receipt inferred from coverage, the service reports the ambiguity and reads current
 availability separately. The retained records remain available for audit.
 
 ## Deterministic core and effectful shell

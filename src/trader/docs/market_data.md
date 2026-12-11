@@ -159,6 +159,21 @@ Stock ingestion selects a configured feed such as IEX or SIP, but the current in
 `alpaca` source. That source value alone cannot distinguish the feed, adjustment convention or stable security
 identity. Those distinctions must not be inferred from the row key or its content hash.
 
+A configured research stock download on PostgreSQL binds its operation ID to the provider, effective feed,
+symbols, timeframe, window, row limit and a digest of its prepared request lineage. Inside the bar transaction,
+the stock writer counts each normalized input and sums the number actually inserted by PostgreSQL. It records
+both in `stock_backfill_receipts` before commit. A failure to insert that receipt rolls back the bars.
+Delivery of the same batch reopens its first counts. A conflicting binding under the same ID fails.
+The research service claims the operation before fetching. Independent concurrent calls to the core runner can
+both fetch before either write commits, but the writer serializes duplicate local delivery by operation ID.
+
+`MarketDataBackfillRunner.run()` returns the accepted count. Twelve already-present keys can yield twelve
+accepted and zero inserted. A completed empty batch records zero for both counts. Per-operation feed identity
+describes the download request. An existing row under the generic `alpaca` key retains its original payload.
+The receipt supplies no evidence of provider charges. The marked upgrade and repeat-delivery example is
+`test_stock_batch_upgrade_and_repeated_delivery_keep_first_local_effect` in
+`tests/trader/market_data/test_backfill.py`.
+
 Historical backfill:
 
 <!-- verified: integration:postgres/provider tests/trader/market_data/test_ingestion.py tests/trader/market_data/test_backfill.py -->

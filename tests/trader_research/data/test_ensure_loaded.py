@@ -444,6 +444,28 @@ def test_historical_coverage_receipt_is_retained_without_claiming_an_effect(tmp_
     assert data_ensure_loaded(empty, _request()).errors[0]["code"] == "data_missing"
 
 
+@pytest.mark.parametrize("config_text", [
+    "alpaca: [fixture-secret-value",
+    "runtime: {poll_interval_seconds: fixture-secret-value}\nstrategy: {sma_window: fixture-secret-value}",
+])
+def test_invalid_configured_backfill_is_redacted_before_dispatch(tmp_path, monkeypatch, config_text):
+    """YAML parser and scalar conversion failures are structured and never expose file contents."""
+    config = tmp_path / "bad-config.yaml"
+    config.write_text(config_text)
+    store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
+    journal = InMemoryResearchArtifactStore()
+    policy = DataEnsureLoadedPolicy(allow_data_loading=True, backfill_config_path=config)
+    planned = data_ensure_loaded(store, _request(mode="backfill"), policy=policy)
+    op = _request(mode="backfill", dry_run=False, operation_id="invalid",
+                  acquisition_plan_id=planned.data["load_result"]["backfill_plan"]["plan_id"])
+    monkeypatch.setattr("trader.market_data.ingestion.backfill._build_client", lambda *_: pytest.fail("provider started"))
+    result = data_ensure_loaded(store, op, policy=policy, artifact_store=journal)
+    assert result.errors[0]["code"] == "backfill_failed"
+    assert "fixture-secret-value" not in str(result.to_dict())
+    with pytest.raises(ResearchArtifactNotFound):
+        journal.load_artifact_record("data_load_operation", "invalid")
+
+
 def test_data_ensure_backfill_non_dry_run_requires_runner_or_config_path(
     tmp_path: Path,
 ) -> None:

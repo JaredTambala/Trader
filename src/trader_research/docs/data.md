@@ -136,14 +136,30 @@ Malformed scope, unsupported provider capabilities, over-limit or over-cost requ
 coverage are explicit outcomes. A read-only inventory or quality request may be retried against the same scope. A
 load first claims its operation identity through an atomic insert of the prepared record. Only the caller that
 claims the record may dispatch the provider. A retry checks the operation ID, request hash, requester and actor before replaying a
-matching terminal result. If only the preparation survived, the retry returns
+matching terminal result. For a configured PostgreSQL stock backfill, the prepared record also pins the
+actual batch scope and feed. If the terminal acknowledgement is lost, the service can reopen the matching
+local receipt even after the provider configuration is removed. A different configured feed conflicts.
+`load_result.local_commit_receipt` reports `rows_accepted` and `rows_inserted`.
+`load_result.rows_loaded` and the original runner summary’s `rows_written` retain their accepted-row
+meaning. Read `load_result.rows_inserted` for the count of newly inserted keys. The provider charge
+remains unknown.
+
+For example, the stock writer commits an empty A batch before B inserts twelve bars for the same period.
+Reopening A returns `recovered_local_commit` with zero accepted and zero inserted. Its post-load manifest
+can show all twelve available rows. This recovery returns the local commit receipt inline and leaves the
+research terminal journal untouched. Ordinary terminal replay still returns its saved `data_load_evidence`
+reference and the coverage observed at the original run. Read inventory again to see intervening writes. A later batch that receives all twelve existing keys can report twelve
+accepted and zero inserted. The real PostgreSQL writer and offline provider exercise these cases in
+`test_configured_backfill_recovers_its_own_committed_counts`.
+
+If only the preparation survived, the retry returns
 `data_load_reconciliation_required`. Its `dataset_manifest` and `data_quality_report` describe the current
 interval. The operation's own effect and cost remain unknown. The service leaves the journal intact and skips
 provider dispatch. If inventory is unavailable on retry, the response still identifies the unresolved operation,
 with no coverage fields. The same rule applies to historical `recovered_after_interruption` records, which inferred
 completion from shared coverage.
 
-For example, A reports zero DEMO bars and loses its terminal write. B writes all twelve bars for the same
+For an injected runner without a local commit receipt, A reports zero DEMO bars and loses its terminal write. B writes all twelve bars for the same
 plan under a different operation ID. Retrying A shows twelve available bars and an unresolved operation.
 Retrying B reopens its original twelve-row result. The runner executes once per ID. The executable example is
 `test_overlapping_backfills_do_not_share_completion` in `tests/trader_research/data/test_ensure_loaded.py`.

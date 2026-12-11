@@ -11,10 +11,15 @@ from typing import Mapping, Sequence
 from alpaca.data.historical import StockHistoricalDataClient
 from alpaca.data.requests import StockBarsRequest
 from alpaca.data.timeframe import TimeFrame
+from psycopg.pq import TransactionStatus
+from psycopg.types.json import Jsonb
 from trader.config import Config
 from trader.event_store import EventStore, PostgresEventStore, build_event_store
 from trader.runtime.notifications import notify_market_data
 from trader.market_data.domain import StockBarEvent
+from trader.market_data.ingestion.backfill_receipts import (
+    StockBackfillBatch, StockBackfillIdentityConflict, read_stock_backfill_receipt,
+)
 from trader.market_data.ingestion.backfill_payloads import (
     _build_bar_event as _build_bar_event,
     _normalize_bars as _normalize_bars,
@@ -84,19 +89,28 @@ class MarketDataBackfillRunner:
         self._notify_channel = notify_channel
 
     @observed("data.backfill")
-    def run(self) -> int:
+    def run(self, *, batch: StockBackfillBatch | None = None) -> int:
         """Execute the backfill and persist bars.
 
+        Args:
+            batch: Optional operation identity for a PostgreSQL stock backfill.
+
         Returns:
-            Count of bars persisted.
+            Number of normalized bars accepted, including existing keys.
 
         Raises:
             ValueError: If configuration is incomplete.
         """
-        if not self._symbols:
-            emit("data.backfill.skipped", "No symbols to backfill", level="WARNING", reason="empty_symbols")
+        try:
+            return self._run(batch)
+        finally:
             if self._owns_event_store:
                 self._event_store.close()
+
+    def _run(self, batch: StockBackfillBatch | None) -> int:
+        """Fetch and commit the batch, or reopen the first write of an identical operation."""
+        if not self._symbols:
+            emit("data.backfill.skipped", "No symbols to backfill", level="WARNING", reason="empty_symbols")
             return 0
         emit("data.backfill.request", "Requesting historical provider window", source="alpaca",
              asset_class=self._asset_class, symbol_count=len(self._symbols),
@@ -109,6 +123,21 @@ class MarketDataBackfillRunner:
             self._spec,
             self._config.market_data_stock_feed,
         )
+        if batch is not None:
+            if not isinstance(self._event_store, PostgresEventStore):
+                raise ValueError("A stock batch receipt requires a PostgreSQL event store.")
+            if self._event_store.connection().info.transaction_status != TransactionStatus.IDLE:
+                raise ValueError("A receipted stock backfill must own its commit transaction.")
+            effective = StockBackfillBatch.from_request(
+                batch.operation_id, batch.lineage_hash, feed=self._config.market_data_stock_feed,
+                symbols=self._symbols, timeframe=str(self._spec.timeframe), start=self._spec.start,
+                end=self._spec.end, limit=self._spec.limit,
+            )
+            if batch != effective:
+                raise StockBackfillIdentityConflict("Configured provider scope differs from the prepared stock batch.")
+            prior = read_stock_backfill_receipt(self._event_store, batch)
+            if prior is not None:
+                return prior.accepted
         response = _fetch_bars(self._client, self._asset_class, request)
         data = _extract_bar_data(response)
         ingested_at = datetime.now(timezone.utc)
@@ -129,6 +158,8 @@ class MarketDataBackfillRunner:
                 if event is None:
                     excluded += 1
                     continue
+                if batch is not None and (event.symbol not in batch.symbols or not batch.start <= event.ts <= batch.end):
+                    raise ValueError("Provider returned a bar outside the prepared stock batch.")
                 events_by_table.setdefault(event.table_name, []).append(event)
                 count += 1
                 symbol_count += 1
@@ -138,9 +169,22 @@ class MarketDataBackfillRunner:
         with self._event_store.transaction():
             if isinstance(self._event_store, PostgresEventStore):
                 connection = self._event_store.connection()
+                if batch is not None:
+                    # Serialize duplicate delivery before either contender writes bars.
+                    connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (batch.operation_id,))
+                    prior = read_stock_backfill_receipt(self._event_store, batch)
+                    if prior is not None:
+                        return prior.accepted
+                inserted = 0
                 for table_name, events in events_by_table.items():
                     emit("data.backfill.writing", "Writing normalized batch", level="DEBUG", rows_attempted=len(events))
-                    _upsert_events_postgres(connection, table_name, events)
+                    inserted += _upsert_events_postgres(connection, table_name, events)
+                if batch is not None:
+                    connection.execute(
+                        "INSERT INTO stock_backfill_receipts (operation_id, batch, rows_accepted, rows_inserted) "
+                        "VALUES (%s, %s, %s, %s)",
+                        (batch.operation_id, Jsonb(batch.to_dict()), count, inserted),
+                    )
             else:
                 for events in events_by_table.values():
                     for event in events:
@@ -151,10 +195,6 @@ class MarketDataBackfillRunner:
              missing_symbols=sum(not data.get(symbol) for symbol in self._symbols))
 
         self._notify_backfill(events_by_table)
-
-        if self._owns_event_store:
-            self._event_store.close()
-
         return count
 
     def _notify_backfill(
@@ -242,10 +282,10 @@ def _upsert_events_postgres(
     connection: object,
     table_name: str,
     events: Sequence[StockBarEvent],
-) -> None:
-    """Insert events into Postgres with ON CONFLICT DO NOTHING."""
+) -> int:
+    """Return the number of newly inserted keys for this batch."""
     if not events:
-        return
+        return 0
     payloads = [event.to_payload() for event in events]
     columns = list(payloads[0].keys())
     from psycopg import sql
@@ -260,6 +300,7 @@ def _upsert_events_postgres(
     )
     with connection.cursor() as cursor:
         cursor.executemany(query, [list(payload.values()) for payload in payloads])
+        return cursor.rowcount
 
 
 if __name__ == "__main__":

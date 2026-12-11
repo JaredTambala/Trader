@@ -1,16 +1,22 @@
 """Contracts for market-data backfill normalization and idempotent storage.
 
 Subject: Timeframe parsing, bounded-date resolution, provider-bar conversion, and duplicate handling.
-Level: Deterministic unit contracts with a temporary DuckDB persistence check.
-Collaborators: Real backfill helpers, provider-shaped bar fakes, core bar values, and shared DuckDB support.
-Guarantees: Accepted windows and bars normalize predictably while duplicate natural keys persist once.
-Non-goals: Provider requests, Postgres behavior, command-line parsing, rate limits, or full backfill execution.
+Level: Unit contracts, a DuckDB persistence check and a marked PostgreSQL adapter test.
+Collaborators: Real backfill helpers, provider-shaped bar fakes, core bar values, DuckDB and a guarded PostgreSQL database.
+Guarantees: Accepted windows and bars normalize predictably and duplicate delivery preserves the first committed batch counts.
+Non-goals: Network provider access, command-line parsing and rate limits.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+from contextlib import closing
+from uuid import uuid4
+
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
 import pytest
 from alpaca.data.timeframe import TimeFrameUnit
 
@@ -20,6 +26,12 @@ from trader.market_data.ingestion.backfill_payloads import (
     _resolve_since,
     _subtract_months,
 )
+from trader.config import build_config
+from trader.event_store import PostgresEventStore
+from trader.event_store.schema import POSTGRES_SCHEMA_STATEMENTS
+from trader.market_data.ingestion import backfill
+from trader.market_data.ingestion.backfill_receipts import StockBackfillBatch, read_stock_backfill_receipt
+from tests.cross_package.qualification.support.development_postgres import assert_selected_development_connection
 from trader.market_data import StockBarEvent
 from tests.support.duckdb_store import DuckDBEventStore, merge_events
 
@@ -168,3 +180,53 @@ def test_backfill_only_builds_stock_requests() -> None:
     assert isinstance(_build_request("stocks", ["SPY"], spec, "iex"), StockBarsRequest)
     with pytest.raises(ValueError, match="equities only"):
         _build_request("crypto", ["BTC/USD"], spec, "iex")
+
+
+@pytest.mark.postgres
+def test_stock_batch_upgrade_and_repeated_delivery_keep_first_local_effect(development_postgres_settings, monkeypatch):
+    """Adding the receipt table preserves prior bars; repeated delivery keeps the original count and fetch log."""
+    schema = "backfill_upgrade_" + uuid4().hex
+    with psycopg.connect(**development_postgres_settings, autocommit=True) as db:
+        assert_selected_development_connection(db)
+        db.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            dsn = make_conninfo(**development_postgres_settings, options=f"-c search_path={schema}")
+            # Establish the pre-receipt schema with a populated stock-bar key.
+            with psycopg.connect(dsn) as old:
+                for statement in POSTGRES_SCHEMA_STATEMENTS:
+                    if "CREATE TABLE IF NOT EXISTS stock_backfill_receipts" not in statement:
+                        old.execute(statement)
+                start = datetime(2026, 1, 20, tzinfo=timezone.utc)
+                old.execute(
+                    "INSERT INTO stock_bar_events (symbol, ts, ingested_at, timeframe, source, open, high, low, close, volume) "
+                    "VALUES ('DEMO', %s, %s, '1Min', 'alpaca', 1, 1, 1, 1, 1)", (start, start),
+                )
+
+            config = build_config({"market_data": {"stock_feed": "iex"}})
+            spec = backfill.BackfillSpec(start, start, _parse_timeframe("1Min"), None)
+            batch = StockBackfillBatch.from_request(
+                "same-key", "a" * 64, feed="iex", symbols=["DEMO"], timeframe="1Min", start=start, end=start, limit=None,
+            )
+            calls = []
+
+            class Provider:
+                def get_stock_bars(self, request):
+                    calls.append(request.feed.value)
+                    return {"DEMO": [FakeBar(start)]}
+
+            monkeypatch.setattr(backfill, "_build_client", lambda *_: Provider())
+            for _ in range(2):
+                with closing(PostgresEventStore(dsn=dsn)) as events:
+                    runner = backfill.MarketDataBackfillRunner(config, spec, ["DEMO"], "stocks", events)
+                    with events.transaction(), pytest.raises(ValueError, match="own its commit transaction"):
+                        runner.run(batch=batch)
+                    assert runner.run(batch=batch) == 1
+                    assert runner.run(batch=batch) == 1
+                    receipt = read_stock_backfill_receipt(events, batch)
+                    assert (receipt.accepted, receipt.inserted) == (1, 0)
+                    assert events.connection().execute("SELECT close FROM stock_bar_events").fetchall() == [(1,)]
+                    assert events.connection().execute("SELECT count(*) FROM stock_backfill_receipts").fetchone() == (1,)
+            assert calls == ["iex"]
+        finally:
+            assert_selected_development_connection(db)
+            db.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))

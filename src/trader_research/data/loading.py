@@ -11,13 +11,20 @@ from .diagnostics import observed
 from trader.market_data.diagnostics import emit
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from math import ceil
 from typing import Any
 from uuid import uuid4
 
-from trader.config import build_config, load_yaml_config
-from trader.event_store import EventStore
+from yaml import YAMLError
+
+from trader.config import Config, build_config, load_yaml_config
+from trader.event_store import EventStore, PostgresEventStore
 from trader.market_data.ingestion.backfill import BackfillSpec, MarketDataBackfillRunner
+from trader.market_data.ingestion.backfill_receipts import (
+    StockBackfillBatch, StockBackfillIdentityConflict, StockBackfillReceipt, StockBackfillReceiptUnavailable,
+    read_stock_backfill_receipt,
+)
 from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from trader.timeframes import parse_timeframe
 
@@ -137,6 +144,7 @@ def data_ensure_loaded(
             event_store,
             normalized_request,
             artifact_store,
+            runtime_policy,
         )
         if replay is not None:
             if "data_load_evidence" in replay.artifacts:
@@ -147,6 +155,16 @@ def data_ensure_loaded(
     if inspection.get("error") is not None:
         return inspection["error"]
 
+    configured = None
+    batch = None
+    if mode == "backfill" and not request.dry_run and runtime_policy.backfill_runner is None and runtime_policy.backfill_config_path:
+        try:
+            configured = _ConfiguredBackfill.load(normalized_request, runtime_policy)
+        except (OSError, ValueError) as exc:
+            return _ensure_error("backfill_failed", str(exc))
+        if isinstance(event_store, PostgresEventStore):
+            batch = _stock_batch(normalized_request, configured.config.market_data_stock_feed)
+
     if mutating:
         assert artifact_store is not None
         prepared = _prepare_load_operation(
@@ -155,6 +173,7 @@ def data_ensure_loaded(
             inspection=inspection,
             artifact_store=artifact_store,
             policy=runtime_policy,
+            batch=batch,
         )
         if isinstance(prepared, ApplicationResult):
             return prepared
@@ -175,16 +194,21 @@ def data_ensure_loaded(
                 normalized_request,
                 runtime_policy,
                 inspection,
+                configured=configured,
+                batch=batch,
             )
     except ValueError as exc:
         return _ensure_error("data_loading_failed", str(exc))
-    if not mutating:
+    if not mutating or (batch is not None and result.errors and result.errors[0]["code"] in {
+        "data_load_reconciliation_required", "data_load_journal_conflict",
+    }):
         return result
     assert artifact_store is not None
     return _persist_terminal_operation(
         normalized_request,
         result=result,
         artifact_store=artifact_store,
+        batch=batch,
     )
 
 
@@ -235,6 +259,7 @@ def _read_prior_load(
     event_store: EventStore,
     request: DataEnsureLoadedRequest,
     artifact_store: ResearchArtifactStore,
+    policy: DataEnsureLoadedPolicy,
 ) -> ApplicationResult | None:
     """Resolve an existing journal entry before inspecting data or dispatching a provider."""
     operation_id = str(request.operation_id)
@@ -253,17 +278,18 @@ def _read_prior_load(
             return _ensure_error("data_load_journal_failed", str(exc))
         except ValueError as exc:
             return _ensure_error("data_load_journal_conflict", str(exc))
-        return _unresolved_load(event_store, request)
+        return _recover_prepared(event_store, request, policy, prepared.payload)
     except ResearchArtifactStoreError as exc:
         return _ensure_error("data_load_journal_failed", str(exc))
     payload = dict(record.payload)
     try:
         _validate_load_receipt_identity(payload, request)
+        _match_stock_batch(payload, request, policy)
         result_payload = payload.get("result")
         if not isinstance(result_payload, Mapping):
             raise ValueError("terminal Data load evidence has no result")
         result = _application_result_from_payload(result_payload)
-    except ValueError as exc:
+    except (ValueError, OSError) as exc:
         return _ensure_error("data_load_journal_conflict", str(exc))
     if is_coverage_derived_load_evidence(payload):
         return _unresolved_load(event_store, request)
@@ -281,6 +307,7 @@ def _prepare_load_operation(
     inspection: Mapping[str, Any],
     artifact_store: ResearchArtifactStore,
     policy: DataEnsureLoadedPolicy,
+    batch: StockBackfillBatch | None,
 ) -> ApplicationResult | None:
     """Claim a new mutation, resolving an existing claim if another caller wins."""
     plan = _backfill_plan(request, policy) if request.mode == "backfill" else None
@@ -291,6 +318,8 @@ def _prepare_load_operation(
         "pre_load_manifest": inspection["manifest"],
         "pre_load_quality_report": inspection["quality_report"],
     }
+    if batch is not None:
+        payload["stock_backfill_batch"] = batch.to_dict()
     # Different contenders must conflict even when they observed the same bars.
     claim = build_artifact_record(
         artifact_type=_DATA_LOAD_OPERATION_ARTIFACT_TYPE,
@@ -307,7 +336,7 @@ def _prepare_load_operation(
     try:
         artifact_store.save_immutable_artifact(claim)
     except ResearchArtifactConflict:
-        prior = _read_prior_load(event_store, request, artifact_store)
+        prior = _read_prior_load(event_store, request, artifact_store, policy)
         if prior is None:
             return _ensure_error("data_load_journal_failed", "The conflicting Data load claim could not be read.")
         return prior
@@ -336,6 +365,7 @@ def _persist_terminal_operation(
     *,
     result: ApplicationResult,
     artifact_store: ResearchArtifactStore,
+    batch: StockBackfillBatch | None,
 ) -> ApplicationResult:
     """Persist one immutable terminal mutation result and attach its ref."""
     operation_id = str(request.operation_id)
@@ -344,6 +374,8 @@ def _persist_terminal_operation(
         "status": "accepted" if result.ok else "failed",
         "result": result.to_dict(),
     }
+    if batch is not None:
+        payload["stock_backfill_batch"] = batch.to_dict()
     try:
         record = artifact_store.save_artifact(
             artifact_type=_DATA_LOAD_EVIDENCE_ARTIFACT_TYPE,
@@ -604,6 +636,9 @@ def _ensure_backfill(
     request: DataEnsureLoadedRequest,
     policy: DataEnsureLoadedPolicy,
     inspection: Mapping[str, Any],
+    *,
+    configured: _ConfiguredBackfill | None,
+    batch: StockBackfillBatch | None,
 ) -> ApplicationResult:
     """Plan or run bounded backfill behavior.
 
@@ -661,12 +696,16 @@ def _ensure_backfill(
         )
     emit("research.data.load.provider_started", "Executing bounded provider load")
     try:
-        runner_result = (
-            dict(policy.backfill_runner(request, event_store))
-            if policy.backfill_runner is not None
-            else _run_configured_backfill(event_store, request, policy)
-        )
+        if policy.backfill_runner is not None:
+            runner_result = dict(policy.backfill_runner(request, event_store))
+        else:
+            assert configured is not None
+            runner_result = configured.run(event_store, request, policy, batch)
+    except StockBackfillIdentityConflict as exc:
+        return _ensure_error("data_load_journal_conflict", str(exc))
     except Exception as exc:
+        if batch is not None:
+            return _recover_local_commit(event_store, request, batch, plan)
         return _ensure_error(
             "backfill_failed",
             str(exc),
@@ -680,6 +719,10 @@ def _ensure_backfill(
             },
         )
     emit("research.data.load.provider_returned", "Provider load returned; checking stored coverage")
+    if batch is not None:
+        return _recover_local_commit(
+            event_store, request, batch, plan, pre_load_manifest=inspection["manifest"], runner_result=runner_result,
+        )
     post_load = _inspect_data(event_store, request)
     if post_load.get("error") is not None:
         return post_load["error"]
@@ -772,56 +815,127 @@ def _backfill_plan(
     }
 
 
-def _run_configured_backfill(
-    event_store: EventStore,
-    request: DataEnsureLoadedRequest,
-    policy: DataEnsureLoadedPolicy,
-) -> dict[str, Any]:
-    """Run platform backfill through the Data Agent tool boundary.
+@dataclass(frozen=True)
+class _ConfiguredBackfill:
+    """Resolved provider configuration shared by the journal and its actual writer."""
 
-    Args:
-        event_store: Event store used for allowed local writes.
-        request: Normalized ensure-loaded request.
-        policy: Runtime policy with a bounded trader config path.
+    config: Config
+    spec: BackfillSpec
+    notify_channel: str | None
 
-    Returns:
-        Backfill runner evidence.
+    @classmethod
+    def load(cls, request: DataEnsureLoadedRequest, policy: DataEnsureLoadedPolicy) -> _ConfiguredBackfill:
+        """Resolve the provider config, time window and notification channel without starting a client."""
+        assert policy.backfill_config_path is not None
+        try:
+            settings = load_yaml_config(policy.backfill_config_path)
+            config = build_config(settings)
+        except FileNotFoundError:
+            raise FileNotFoundError("Configured stock backfill file is unavailable.") from None
+        except (OSError, TypeError, ValueError, YAMLError):
+            # Parser and scalar conversion errors can include a source line containing credentials.
+            raise ValueError("Unable to read or validate the configured stock backfill file.") from None
+        service = settings.get("trader_service") or {}
+        if not isinstance(service, Mapping):
+            raise ValueError("trader_service section must be a mapping")
+        channel = service.get("notify_channel")
+        spec = BackfillSpec(request.start, request.end, parse_timeframe(request.timeframe), limit=None)
+        return cls(config, spec, str(channel) if channel else None)
 
-    Raises:
-        ValueError: If no bounded config path is supplied or the config is invalid.
-    """
-    if policy.backfill_config_path is None:
-        raise ValueError("Non-dry-run backfill requires a bounded config path.")
-    config_data = load_yaml_config(policy.backfill_config_path)
-    config = build_config(config_data)
-    service_cfg = config_data.get("trader_service", {})
-    if service_cfg is None:
-        service_cfg = {}
-    if not isinstance(service_cfg, Mapping):
-        raise ValueError("trader_service section must be a mapping")
-    notify_channel = service_cfg.get("notify_channel")
-    spec = BackfillSpec(
-        start=request.start,
-        end=request.end,
-        timeframe=parse_timeframe(request.timeframe),
-        limit=None,
+    def run(
+        self, store: EventStore, request: DataEnsureLoadedRequest, policy: DataEnsureLoadedPolicy,
+        batch: StockBackfillBatch | None,
+    ) -> dict[str, Any]:
+        """Dispatch the configured writer and preserve its accepted-row count."""
+        runner = MarketDataBackfillRunner(
+            self.config, self.spec, symbols=request.symbols, asset_class=request.asset_class,
+            event_store=store, notify_channel=self.notify_channel,
+        )
+        accepted = runner.run(batch=batch)
+        return {
+            "runner": "MarketDataBackfillRunner", "config_path": str(policy.backfill_config_path),
+            "rows_written": accepted, "rows_loaded": accepted, "source": "alpaca",
+        }
+
+
+def _stock_batch(request: DataEnsureLoadedRequest, feed: str) -> StockBackfillBatch:
+    """Bind the writer's effective stock feed and scope to the complete journal lineage."""
+    return StockBackfillBatch.from_request(
+        str(request.operation_id), json_payload_hash(_load_receipt_identity(request)), feed=feed,
+        symbols=request.symbols, timeframe=str(parse_timeframe(request.timeframe)),
+        start=request.start, end=request.end, limit=None,
     )
-    runner = MarketDataBackfillRunner(
-        config,
-        spec,
-        symbols=request.symbols,
-        asset_class=request.asset_class,
-        event_store=event_store,
-        notify_channel=str(notify_channel) if notify_channel else None,
+
+
+def _match_stock_batch(
+    payload: Mapping[str, Any], request: DataEnsureLoadedRequest, policy: DataEnsureLoadedPolicy,
+) -> StockBackfillBatch | None:
+    """Read durable writer identity and check a currently supplied writer configuration."""
+    stored = payload.get("stock_backfill_batch")
+    if stored is None:
+        return None
+    if not isinstance(stored, Mapping) or not isinstance(stored.get("feed"), str):
+        raise StockBackfillIdentityConflict("Stock backfill journal has no valid writer binding.")
+    batch = _stock_batch(request, stored["feed"])
+    if stored != batch.to_dict():
+        raise StockBackfillIdentityConflict("Stock backfill journal binding does not match the request.")
+    if policy.backfill_runner is None and policy.backfill_config_path is not None:
+        try:
+            configured = _ConfiguredBackfill.load(request, policy)
+        except FileNotFoundError:
+            return batch
+        if _stock_batch(request, configured.config.market_data_stock_feed) != batch:
+            raise StockBackfillIdentityConflict("Configured stock backfill feed or scope differs from the journal.")
+    return batch
+
+
+def _recover_prepared(
+    event_store: EventStore, request: DataEnsureLoadedRequest, policy: DataEnsureLoadedPolicy,
+    prepared: Mapping[str, Any],
+) -> ApplicationResult:
+    """Resolve local counts only from this prepared operation's PostgreSQL writer."""
+    try:
+        batch = _match_stock_batch(prepared, request, policy)
+    except (ValueError, OSError) as exc:
+        return _ensure_error("data_load_journal_conflict", str(exc))
+    if batch is None:
+        return _unresolved_load(event_store, request)
+    return _recover_local_commit(
+        event_store, request, batch, prepared["backfill_plan"], pre_load_manifest=prepared["pre_load_manifest"],
     )
-    rows_written = runner.run()
-    return {
-        "runner": "MarketDataBackfillRunner",
-        "config_path": str(policy.backfill_config_path),
-        "rows_written": rows_written,
-        "rows_loaded": rows_written,
-        "source": "alpaca",
+
+
+def _recover_local_commit(
+    event_store: EventStore, request: DataEnsureLoadedRequest, batch: StockBackfillBatch,
+    plan: Mapping[str, Any], *, pre_load_manifest: Mapping[str, Any] | None = None,
+    runner_result: Mapping[str, Any] | None = None,
+) -> ApplicationResult:
+    """Report an attributable local write, independently of inventory and provider spend."""
+    receipt: StockBackfillReceipt | None = None
+    if isinstance(event_store, PostgresEventStore):
+        try:
+            receipt = read_stock_backfill_receipt(event_store, batch)
+        except StockBackfillIdentityConflict as exc:
+            return _ensure_error("data_load_journal_conflict", str(exc))
+        except StockBackfillReceiptUnavailable:
+            pass
+    if receipt is None:
+        return _unresolved_load(event_store, request)
+    load = {
+        "mode": "backfill", "dry_run": False, "operation_id": request.operation_id,
+        "status": "ran" if runner_result is not None else "recovered_local_commit",
+        "rows_loaded": receipt.accepted, "rows_inserted": receipt.inserted, "local_commit_receipt": receipt.to_dict(), "provider_cost": None,
+        "provider_context": _provider_context_from_request(request).to_dict(), "backfill_plan": plan,
     }
+    if pre_load_manifest is not None:
+        load["pre_load_manifest"] = dict(pre_load_manifest)
+    if runner_result is not None:
+        load["runner_result"] = dict(runner_result)
+    inspection = _inspect_data(event_store, request)
+    if inspection.get("error") is None:
+        load["post_load_manifest"] = inspection["manifest"]
+        load["post_load_quality_report"] = inspection["quality_report"]
+    return success_result(command=DATA_ENSURE_LOADED, data={"load_result": load}, warnings=tuple(inspection.get("warnings", ())))
 
 
 def _retarget_error(result: ApplicationResult) -> ApplicationResult:

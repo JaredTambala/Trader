@@ -21,6 +21,11 @@ The [tutorial](tutorial.md) explains their settings and limitations. Source note
 executed copies and exports belong under each notebook's configured artifact directory. PNG figures are embedded
 explicitly, so saved notebooks retain charts under a noninteractive plotting backend.
 
+For an interrupted configured PostgreSQL download, retry `data_ensure_loaded` with the original operation ID and
+request. Read `load_result.local_commit_receipt.rows_inserted` for its new keys and `rows_accepted` for normalized
+input rows in that receipt. See the [Data recovery reference](data.md#failure-and-recovery) for missing evidence
+and the scope of the counts.
+
 ## Supply exact stored records to Data qualification
 
 The public `get_data_inventory(event_store, request, records=...)` and

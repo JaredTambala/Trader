@@ -18,6 +18,12 @@ For bar readiness, inspect inventory, coverage and integrity before retaining th
 rows at the same timestamp, the quality report preserves that conflict even when coverage is full. Resolve the
 selection explicitly and qualify it again. After retention, review the saved findings and exact digest.
 
+If a configured PostgreSQL price download loses its acknowledgement, reopen the same approved request and operation
+ID. Suppose the response reports twelve accepted bars and zero inserted bars. Those keys already existed.
+Inspect the current interval to decide whether you have the prices you need. Keep any unconfirmed provider charge
+unknown. The [Data recovery reference](data.md#failure-and-recovery) shows the empty-download case and the result
+when the operation has no matching receipt.
+
 The exploratory studies live under `notebooks/research/` in a repository checkout. Their links below open the repository files; they are not included in the installed package. Package API tutorials remain under `src/*/docs/`.
 
 ## Explore session returns in Jupyter
