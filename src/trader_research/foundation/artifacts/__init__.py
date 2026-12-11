@@ -15,6 +15,7 @@ from .domain import (
     SUPPORTED_DOMAIN_OWNERS,
     ArtifactReference,
     SCHEMA_VERSION,
+    is_coverage_derived_load_evidence,
 )
 from .store import (
     ContextualResearchArtifactStore,
@@ -52,6 +53,7 @@ __all__ = [
     "SCHEMA_VERSION",
     "SUPPORTED_DOMAIN_OWNERS",
     "build_artifact_record",
+    "is_coverage_derived_load_evidence",
     "load_artifact_ref",
     "parse_research_artifact_uri",
     "research_artifact_uri",

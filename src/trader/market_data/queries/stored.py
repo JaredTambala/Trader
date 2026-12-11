@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
+
+from psycopg import InterfaceError, OperationalError
 
 from trader.event_store import EventStore
 from trader.market_data.queries.domain import (
@@ -78,12 +82,12 @@ def count_bar_rows(event_store: EventStore, query: BarQuery) -> tuple[BarCount, 
         Per-symbol row counts, including zero counts for missing requested symbols.
 
     Raises:
-        EventStoreConnectionUnavailable: If the event store has no query connection.
+        EventStoreConnectionUnavailable: If the event store cannot provide or maintain a query connection.
         MarketDataQueryValidationError: If the query is invalid.
     """
     normalized = normalize_bar_query(query)
     rows = _fetchall(
-        _queryable_connection(event_store),
+        event_store,
         f"""
         SELECT symbol, COUNT(*) AS row_count
         FROM {_bar_table_name(normalized.asset_class)}
@@ -107,12 +111,12 @@ def count_bar_symbols(event_store: EventStore, query: BarQuery) -> int:
         Number of distinct matching symbols from the requested universe.
 
     Raises:
-        EventStoreConnectionUnavailable: If the event store has no query connection.
+        EventStoreConnectionUnavailable: If the event store cannot provide or maintain a query connection.
         MarketDataQueryValidationError: If the query is invalid.
     """
     normalized = normalize_bar_query(query)
     row = _fetchone(
-        _queryable_connection(event_store),
+        event_store,
         f"""
         SELECT COUNT(DISTINCT symbol) AS symbol_count
         FROM {_bar_table_name(normalized.asset_class)}
@@ -134,12 +138,12 @@ def fetch_bar_ranges(event_store: EventStore, query: BarQuery) -> tuple[BarRange
         Per-symbol first and last timestamps, including empty ranges for missing requested symbols.
 
     Raises:
-        EventStoreConnectionUnavailable: If the event store has no query connection.
+        EventStoreConnectionUnavailable: If the event store cannot provide or maintain a query connection.
         MarketDataQueryValidationError: If the query is invalid.
     """
     normalized = normalize_bar_query(query)
     rows = _fetchall(
-        _queryable_connection(event_store),
+        event_store,
         f"""
         SELECT symbol, MIN(ts) AS first_ts, MAX(ts) AS last_ts
         FROM {_bar_table_name(normalized.asset_class)}
@@ -173,12 +177,12 @@ def fetch_bar_timestamps(event_store: EventStore, query: BarQuery) -> tuple[BarT
         Matching symbol/timestamp pairs ordered by timestamp and symbol.
 
     Raises:
-        EventStoreConnectionUnavailable: If the event store has no query connection.
+        EventStoreConnectionUnavailable: If the event store cannot provide or maintain a query connection.
         MarketDataQueryValidationError: If the query is invalid.
     """
     normalized = normalize_bar_query(query)
     rows = _fetchall(
-        _queryable_connection(event_store),
+        event_store,
         f"""
         SELECT symbol, ts
         FROM {_bar_table_name(normalized.asset_class)}
@@ -201,12 +205,12 @@ def count_bar_sources(event_store: EventStore, query: BarQuery) -> tuple[BarSour
         Source-level row counts for matching rows.
 
     Raises:
-        EventStoreConnectionUnavailable: If the event store has no query connection.
+        EventStoreConnectionUnavailable: If the event store cannot provide or maintain a query connection.
         MarketDataQueryValidationError: If the query is invalid.
     """
     normalized = normalize_bar_query(query)
     rows = _fetchall(
-        _queryable_connection(event_store),
+        event_store,
         f"""
         SELECT symbol, COALESCE(source, 'unknown') AS source, COUNT(*) AS row_count
         FROM {_bar_table_name(normalized.asset_class)}
@@ -237,12 +241,12 @@ def fetch_bars(event_store: EventStore, query: BarQuery) -> tuple[BarRecord, ...
         Matching bar records ordered by timestamp, symbol, and source.
 
     Raises:
-        EventStoreConnectionUnavailable: If the event store has no query connection.
+        EventStoreConnectionUnavailable: If the event store cannot provide or maintain a query connection.
         MarketDataQueryValidationError: If the query is invalid.
     """
     normalized = normalize_bar_query(query, default_limit=DEFAULT_BAR_FETCH_LIMIT)
     rows = _fetchall(
-        _queryable_connection(event_store),
+        event_store,
         f"""
         SELECT symbol, COALESCE(timeframe, '1Min') AS timeframe, ts,
                open, high, low, close, volume, trade_count, vwap, source
@@ -265,7 +269,7 @@ def fetch_all_bars(event_store: EventStore, query: BarQuery) -> tuple[BarRecord,
     """
     normalized = normalize_bar_query(query)
     rows = _fetchall(
-        _queryable_connection(event_store),
+        event_store,
         f"""
         SELECT symbol, COALESCE(timeframe, '1Min') AS timeframe, ts,
                open, high, low, close, volume, trade_count, vwap, source
@@ -292,12 +296,12 @@ def discover_bar_symbols(
         Matching local symbols and optional coverage, ordered by symbol.
 
     Raises:
-        EventStoreConnectionUnavailable: If the event store has no query connection.
+        EventStoreConnectionUnavailable: If the event store cannot provide or maintain a query connection.
         MarketDataQueryValidationError: If the query is invalid.
     """
     normalized = normalize_bar_symbol_discovery_query(query)
     rows = _fetchall(
-        _queryable_connection(event_store),
+        event_store,
         f"""
         SELECT symbol,
                COUNT(*) AS row_count,
@@ -316,52 +320,56 @@ def discover_bar_symbols(
     return tuple(_discovered_bar_symbol_from_row(row, include_coverage=normalized.include_coverage) for row in rows)
 
 
-def _queryable_connection(event_store: EventStore) -> Any:
-    """Return a queryable connection from an event store.
+@contextmanager
+def _query_cursor(event_store: EventStore) -> Iterator[Any]:
+    """Translate a lost connection into the public stored-query error."""
+    connection = None
+    try:
+        connector = getattr(event_store, "connection", None)
+        connection = connector() if connector is not None else None
+        if connection is None or not hasattr(connection, "cursor"):
+            raise EventStoreConnectionUnavailable("Event store does not expose a queryable connection.")
+        with connection.cursor() as cursor:
+            yield cursor
+    except (ConnectionError, InterfaceError, OperationalError) as exc:
+        # A query on a healthy connection can also raise OperationalError (e.g. cancellation).
+        if (
+            isinstance(exc, (InterfaceError, OperationalError))
+            and connection is not None
+            and not getattr(connection, "closed", False)
+            and not (exc.sqlstate or "").startswith("08")
+        ):
+            raise
+        raise EventStoreConnectionUnavailable("Event store query connection is unavailable.") from exc
 
-    Args:
-        event_store: Event store to inspect.
 
-    Returns:
-        Connection object that exposes cursor semantics.
-
-    Raises:
-        EventStoreConnectionUnavailable: If no queryable connection is available.
-    """
-    connector = getattr(event_store, "connection", None)
-    connection = connector() if connector is not None else None
-    if connection is None or not hasattr(connection, "cursor"):
-        raise EventStoreConnectionUnavailable("Event store does not expose a queryable connection.")
-    return connection
-
-
-def _fetchone(connection: Any, query: str, params: list[object]) -> tuple[object, ...] | None:
+def _fetchone(event_store: EventStore, query: str, params: list[object]) -> tuple[object, ...] | None:
     """Execute a parameterized read query and fetch one row.
 
     Args:
-        connection: Queryable event-store connection.
+        event_store: Store that supplies the query connection.
         query: SQL query text owned by this core module.
         params: Bound query parameters.
 
     Returns:
         First row, or `None` when no row is returned.
     """
-    with connection.cursor() as cursor:
+    with _query_cursor(event_store) as cursor:
         cursor.execute(query, params)
         return cursor.fetchone()
 
 
-def _fetchall(connection: Any, query: str, params: list[object]) -> list[tuple[object, ...]]:
+def _fetchall(event_store: EventStore, query: str, params: list[object]) -> list[tuple[object, ...]]:
     """Execute a parameterized read query and fetch all rows.
 
     Args:
-        connection: Queryable event-store connection.
+        event_store: Store that supplies the query connection.
         query: SQL query text owned by this core module.
         params: Bound query parameters.
 
     Returns:
         List of result rows.
     """
-    with connection.cursor() as cursor:
+    with _query_cursor(event_store) as cursor:
         cursor.execute(query, params)
         return cursor.fetchall()

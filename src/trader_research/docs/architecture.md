@@ -93,7 +93,10 @@ the adapter boundary before application logic sees them.
 
 Existing canonical evidence is not edited in place. A revision creates a successor or a new branch, and a content
 conflict is an integrity error. This lets a recovered caller distinguish an unstarted operation, a prepared operation,
-and an accepted terminal result without blindly repeating a mutation.
+and an accepted terminal result without blindly repeating a mutation. Data recovery and Governance both use the shared
+`foundation.artifacts` contract to recognise older load receipts inferred from coverage. Each reports the unresolved
+operation while preserving the stored receipt. The core market-data query adapter translates connection loss into
+an unavailable inventory result for research callers.
 
 ### Continuing public conversations
 

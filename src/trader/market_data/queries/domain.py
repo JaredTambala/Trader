@@ -36,7 +36,7 @@ class MarketDataQueryValidationError(MarketDataQueryError):
 
 
 class EventStoreConnectionUnavailable(MarketDataQueryError):
-    """Raised when a read helper needs SQL access but the store has no connection."""
+    """Raised when the store cannot provide or maintain a connection for a read."""
 
 
 @dataclass(frozen=True)

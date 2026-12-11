@@ -347,6 +347,10 @@ through the in-memory reader with their explicit timing. Missing stores or symbo
 zero-volume bars remain valid observations. Source-aware inventory and retained capture continue to use
 `queries.stored`, preserving source identity rather than collapsing source records into strategy bars.
 
+Stored inventory and quality reads report `EventStoreConnectionUnavailable` when the connection is missing or drops
+during a query. A database error on an available connection, such as a cancelled query, retains its original cause
+and propagates to the caller.
+
 `queries.runtime` owns stored strategy-bar decoding, bounded recent reads, bulk replay windows with strictly
 pre-window warmup, and valuation price lookups. Backtest orchestration loads the window once; it does not query
 per decision. Standard strategies and prediction features request history through this core boundary.

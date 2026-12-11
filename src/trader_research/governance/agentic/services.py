@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
-from trader_research.data.domain import is_coverage_derived_load_evidence
 from trader_research.foundation import (
     ApplicationResult,
     ORCHESTRATION_DOMAIN_OWNER,
@@ -18,6 +17,7 @@ from trader_research.foundation import (
     parse_research_artifact_uri,
     success_result,
 )
+from trader_research.foundation.artifacts import is_coverage_derived_load_evidence
 from trader_research.governance.artifacts import (
     AGENT_DECISION_RECEIPT,
     DATA_LOAD_EVIDENCE,
