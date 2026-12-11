@@ -1307,7 +1307,7 @@ human acceptance. A real caller supplies the actual pinned runtime identities an
 ...     success_definition="Return explicit meaning and unanswered material questions.",
 ...     operator_id="human:tutorial", approval_policy={"component_definition_work": "approved"},
 ...     scope_envelope={}, implementation_specification=None, implementation_ref=None,
-...     python_quality_guide="docs/python_code_quality.md", model_profile_id="illustrative-profile",
+...     python_quality_guide="src/trader_research/coding/component_authoring.md", model_profile_id="illustrative-profile",
 ...     agent_program_ids=("illustrative-coordinator", "illustrative-methods"),
 ...     tool_catalog_id="illustrative-catalogue", budget=AgentBudget(4, 8, 4000, 120, 2, 1, 1),
 ... )

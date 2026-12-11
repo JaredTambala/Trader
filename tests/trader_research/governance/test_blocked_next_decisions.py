@@ -117,7 +117,7 @@ def test_explicit_session_link_is_required_exact_and_digest_validated():
         purpose="strategy_research",
         session_id="session-1", objective="Review bounded evidence", success_definition="Preserve blockers",
         operator_id="human:jared", approval_policy={}, scope_envelope={}, implementation_specification={"kind": "bounded-fixture"},
-        implementation_ref=None, python_quality_guide="docs/python_code_quality.md", model_profile_id="model-1",
+        implementation_ref=None, python_quality_guide="src/trader_research/coding/component_authoring.md", model_profile_id="model-1",
         agent_program_ids=("coordinator",), tool_catalog_id="tools-1", budget=AgentBudget(1, 1, 100, 60, 1, 1, 1),
     )
     session_ref = save("research_session", "session-1", session.to_dict())

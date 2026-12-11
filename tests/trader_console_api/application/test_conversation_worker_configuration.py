@@ -26,7 +26,7 @@ from trader_research.methodology.component_reference import component_validator_
 
 def _policy(tmp_path, **changes):
     payload = {"model_profile_id": first_slice_programs().public_manifest()["programs"][0]["model_profile_id"],
-        "validator_sha256": component_validator_digest(), "python_quality_guide": "docs/python_code_quality.md",
+        "validator_sha256": component_validator_digest(), "python_quality_guide": "src/trader_research/coding/component_authoring.md",
         "budget": {"max_model_calls": 8, "max_tool_calls": 16, "max_tokens": 16000,
             "max_duration_seconds": 300, "max_mutations": 4, "max_revisions": 1, "concurrency_limit": 1}}
     payload.update(changes)

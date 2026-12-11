@@ -84,11 +84,11 @@
       "required_fixtures": ["two-asset complete hourly price bars"],
       "trader_interface_version": "1",
       "python_version": "3.12",
-      "code_quality_ref": "docs/python_code_quality.md",
+      "code_quality_ref": "src/trader_research/coding/component_authoring.md",
       "repository_revision": "0000000",
       "max_repairs": 1
     },
-    "python_quality_guide": "docs/python_code_quality.md",
+    "python_quality_guide": "src/trader_research/coding/component_authoring.md",
     "budget": {
       "max_model_calls": 40,
       "max_tool_calls": 40,

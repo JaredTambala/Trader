@@ -6,6 +6,11 @@ The Coding context provides an ephemeral, policy-bounded workspace for comparing
 candidates. It exposes a pinned repository read-only and a separate candidate write area. Search, reads, writes,
 dependency resolution, allowed checks, packaging, and destruction are explicit operations.
 
+For a first repository search, omit the roots to inspect the core platform, maintained implementations and
+[Python component authoring guidance](../coding/component_authoring.md) in the pinned snapshot. An explicit
+list searches exactly those paths. The response identifies the revision, matching files, line numbers and
+excerpts. The authoring guidance is also available to a researcher writing the same candidate directly.
+
 When the host binds an investigation editor, the service writes each revision’s candidate files under the
 conversation’s dedicated source directory. The bytes inspected in the editor are the bytes read by the check
 runner and packaged by the service. Manifests, write receipts, packages and cleanup records stay in the

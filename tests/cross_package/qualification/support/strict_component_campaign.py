@@ -91,7 +91,7 @@ async def prepare(directory: Path, runtime: Path, evidence: Path) -> None:
     # Reference tools may inspect the public component interfaces. Keep qualification
     # fixtures, past candidates, oracle files and all credentials outside that root.
     reference_root = directory / "reference"
-    reference_files = [root / "docs/python_code_quality.md",
+    reference_files = [root / "src/trader_research/coding/component_authoring.md",
         root / "src/trader_research/experiments/implementations/runtime.py",
         *(root / "src/trader").rglob("*.py"), *(root / "src/trader_standard").rglob("*.py")]
     for source in reference_files:
@@ -177,7 +177,7 @@ async def run_once(directory: Path, credential_file: Path, authorization: str, *
     start_attempt(journal, ARM)
     transport = qualification_transport(PROFILE, "full_authoring", journal, remove_call_quota=remove_aggregate_quotas)
     policy = AuthoringHostPolicy(model_profile_id=PROFILE.profile_id, validator_sha256=component_validator_digest(),
-        budget=host_budget, python_quality_guide=(root / "docs/python_code_quality.md").read_text())
+        budget=host_budget, python_quality_guide=(root / "src/trader_research/coding/component_authoring.md").read_text())
     env = replace(load_local_environment(root / "env.template"), allow_coding_workspace=True,
         coding_workspace_root=directory / "workspaces", coding_repository_root=directory / "reference",
         coding_repository_revision=identity["source_sha256"], coding_container_image=image)

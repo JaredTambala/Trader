@@ -102,7 +102,7 @@ async def run_stage(options) -> None:
                 coding_workspace_root=directory / "coding-workspaces", coding_repository_root=root,
                 coding_repository_revision=identity["source_sha256"], coding_container_image=image)
             policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, validator_sha256=component_validator_digest(),
-                budget=BUDGET, python_quality_guide=(root / "docs/python_code_quality.md").read_text())
+                budget=BUDGET, python_quality_guide=(root / "src/trader_research/coding/component_authoring.md").read_text())
             async with open_campaign_model(profile, journal=options.budget_journal, inference=inference,
                     full_authoring=True) as (model, sink), open_conversation_runtime(
                     settings=settings, requested_by=OWNER, environment=environment,

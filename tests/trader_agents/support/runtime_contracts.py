@@ -105,12 +105,12 @@ def _session(*, session_id: str = "session-foundation", max_tokens: int = 12_000
             "required_fixtures": ["two-asset hourly bars"],
             "trader_interface_version": "1",
             "python_version": "3.12",
-            "code_quality_ref": "docs/python_code_quality.md",
+            "code_quality_ref": "src/trader_research/coding/component_authoring.md",
             "repository_revision": "2711493",
             "max_repairs": 1,
         },
         implementation_ref=None,
-        python_quality_guide="docs/python_code_quality.md",
+        python_quality_guide="src/trader_research/coding/component_authoring.md",
         model_profile_id="ollama-lfm25-8b-native-v1",
         agent_program_ids=tuple(
             programs.for_role(role).program_id for role in AgentRole

@@ -258,7 +258,7 @@ Approved execution admission is a separate supervisor-owned operation:
 | `coding_create_workspace` | `local_mutating` | Exact workspace identity and policy. | Creates or reopens the content-addressed workspace for one attempt and build contract. A component repair uses a separate candidate revision under the same delegation and human grant. |
 | `coding_get_workspace` | `read_only` | Bounded workspace status. | Returns policy, files, checks, and lifecycle state without exposing host paths. |
 | `coding_get_candidate_write_status` | `read_only` | Exact candidate-write status and digest. | Resolves acknowledged or materialized bytes using the scoped workspace, stable operation, path and digest. Returns no source and does not change the journal. |
-| `coding_search_repository` | `read_only` | Bounded text matches. | Searches only approved roots in the pinned repository snapshot. |
+| `coding_search_repository` | `read_only` | Bounded text matches. | Searches the pinned snapshot. Omitted roots select core and standard sources and the [Python component authoring guidance](../../trader_research/coding/component_authoring.md). Explicit roots select those paths. |
 | `coding_read_repository_file` | `read_only` | Bounded repository text. | Rejects path escape, unsupported file types, and oversized reads. |
 | `coding_write_candidate_file` | `local_mutating` | Candidate file hash, size, and replay status. | Replaces one complete bounded file inside the candidate directory; a trusted or content-derived operation identity makes exact lost-response replay idempotent and rejects conflicting reuse. |
 | `coding_read_candidate_file` | `read_only` | Bounded candidate text. | Reads only supported files inside the exact workspace. |

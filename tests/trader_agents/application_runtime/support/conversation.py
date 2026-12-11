@@ -69,7 +69,7 @@ def setup(responses, *, canonical=None, conversations=None, checkpointer=None, a
         tool_catalogue=first_slice_tool_catalogue(), programs=programs, model_profiles=profiles,
         policy=AuthoringHostPolicy(model_profile_id=programs.public_manifest()["programs"][0]["model_profile_id"],
             validator_sha256=formal.data["formal_report"]["validator_sha256"],
-            python_quality_guide="docs/python_code_quality.md",
+            python_quality_guide="src/trader_research/coding/component_authoring.md",
             budget=AgentBudget(max_model_calls=24, max_tool_calls=48, max_tokens=180_000,
                 max_duration_seconds=duration_seconds, max_mutations=24, max_revisions=2, concurrency_limit=1)), open_mcp=open_mcp)
     return canonical, service, worker, script, contexts, calls

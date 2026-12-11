@@ -140,7 +140,7 @@ def test_offline_supervised_candidate_handoff(authoring_host, tmp_path, monkeypa
     programs = first_slice_programs(model_profile_id=profile.profile_id)
     budget = replace(campaign.BUDGET, max_model_calls=STRICT_CALLS, max_tokens=STRICT_TOKENS)
     source_sha256 = json_payload_hash(source_inventory(campaign.ROOT))
-    guide = campaign.ROOT / "docs/python_code_quality.md"
+    guide = campaign.ROOT / "src/trader_research/coding/component_authoring.md"
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, budget=budget,
                                  validator_sha256=component_validator_digest(),
                                  python_quality_guide=guide.read_text())

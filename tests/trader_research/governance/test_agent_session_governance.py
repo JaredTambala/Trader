@@ -269,7 +269,7 @@ def _session() -> ResearchSession:
             "lookback": 20,
         },
         implementation_ref=None,
-        python_quality_guide="docs/python_code_quality.md",
+        python_quality_guide="src/trader_research/coding/component_authoring.md",
         model_profile_id="ollama-lfm25-8b-json-v1",
         agent_program_ids=(
             "coordinator-v1",
