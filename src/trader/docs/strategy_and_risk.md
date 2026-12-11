@@ -271,6 +271,90 @@ The event writer rejects tuple observations before any write. Custom observation
 retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
 indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.
 
+## Proposed contract for working an approved target
+
+A researcher comparing two execution methods should be able to keep the desired holdings and the risk decision fixed and explain the first order on which the methods disagree. This section specifies that handoff and a hand-replayable reference method for a future implementation. The [functional requirements](https://app.notion.com/p/432e5fade83181398943eb4c1569e742) cover strategy identity (2.3a), stage attribution (3.1), execution (3.2) and composition (3.3).
+
+### Where the existing caller changes
+
+Today the maintained strategy calls its producer, nets the contributions and optionally checks the aggregate mandate. Its final two lines hand the host both an inspectable book and ready-made order intents.
+
+<!-- verified: source-excerpt ../../trader_standard/strategies/target_rebalance.py -->
+```python
+        self._last_plan = plan
+        return StrategyOutput(orders=plan.orders())
+```
+
+[`RebalancePlan.orders`](../portfolio/targets/models.py) emits the full nonzero delta for each unblocked security when the assessment permits it. [`StrategyHost`](../strategies/host.py) supplies pending **symbols** before evaluation, validates the output, consumes the retained plan and forwards orders to the normal admission path. An outstanding symbol suffices to defer the current calculation. It cannot tell a selected method how many shares are still working.
+
+For a composed target strategy, replace that order-producing return with the netted desired book and its provenance. One target-risk policy decides the permitted book. The core execution host invokes one selected planner, which alone proposes child instructions for this path. The host passes those instructions into [gathered admission](#gathered-strategy-admission-in-actual-replay). Bind the existing full-delta calculation as the immediate method, retaining its conservative pending-symbol deferral. Reject a composition that also emits direct orders for the same decision. A separately selected whole-strategy implementation can continue to use its declared order-producing contract.
+
+### Evidence at each handoff
+
+Every input has a stable source identity and revision. The host captures a consistent account version and known-event sequence at the decision cutoff in UTC. Only facts available by that cutoff and sequence may influence the result. A fill with an earlier exchange time first affects a decision after the host learns of it.
+
+| Value | Producer and consumer | Contents and meaning |
+| --- | --- | --- |
+| Desired and permitted books | Allocator supplies a desired book to target risk. Target risk supplies a disposition to the host. | Deployment, originating decision ID, superseded target revision, declared security IDs, absolute signed shares, cutoff, signal and allocator pins, original book and risk-policy revision. Approval names the exact permitted book and new target revision. An explicit resizing policy records original and adjusted quantities, reason and a successful whole-book recheck. Default hard-limit breach vetoes the whole book. |
+| Account and eligible market event | Host supplies a detached view to the planner. | Account ID/version, actual signed holdings, cash and currency, available funds after reservations, security mapping, event ID, type, effective and available times and processing sequence. Expose required completed prices, currency/FX, lot and venue capabilities with units and as-of evidence. A future fill price cannot size a child. |
+| Working commitments and confirmed executions | Host account owner projects its lifecycle ledger for the planner. | Per active instruction, include account/security, target and method revisions, client and broker IDs when known, side, admitted shares, cumulative confirmed shares, still-exposed shares, status and last reconciled sequence. Each confirmed fill carries its identity, quantity in shares, price/currency, fees, effective time, known sequence and cumulative quantity. Holdings already include confirmed fills. |
+| Method progress | Host retains and recovers progress for the immutable planner revision. The planner reads it. | Deployment/account, security, target revision, method pin and parameters, last processed event, consumed release tick, child ordinal, instruction ID, active or terminal disposition and terminal sequence. Progress refers to the account owner's working instruction. Only that owner can reserve, book fills, cancel or release it. |
+| Planner result | Planner returns a value to the host. | Return a proposal, deliberate wait, at-target result or unavailable result, with reason, event/decision ID, method and target revisions, snapshot version, signed residual and input references. A proposal also carries instruction ID, security, side, positive quantity in shares, order type and applicable venue/time restrictions. The host records final risk, admitted quantity, reservation, broker identity and outcome against this ID. |
+
+An unavailable allocation has no complete desired book. Stop the attempt before netting. An explicit all-cash book sets every in-scope share target to zero and can pass target risk. With 200 held and nothing working, its signed residual is −200 and the reference method can propose a sale of 25 on its first tick. A risk veto retains the proposed book and the violation, with no permitted target. For an unavailable or vetoed replacement, suspend new children and have the host reconcile any existing commitment under the applicable risk controls. Neither disposition authorises liquidation. A separately confirmed fill still changes the account.
+
+The host validates the input contract, revision pins, history coverage and venue capabilities before dispatch. Missing required observations, stale snapshots or unresolved account authority yield an explicit blocker. It validates a proposal again against the current target/account version, final per-order risk, control, instrument rules and capital before reserving and submitting. A resize reserves only admitted shares. A rejection records zero admitted shares. Changes to hard limits can also require the host to cancel outstanding instructions. The planner and research components receive no broker or storage handles.
+
+### Reference method and release rule
+
+Use one security, one deployment, market orders in whole shares, a maximum of 25 shares per child, and at most one live child for this security. This fixture requires a known tradable market tick and reconciled account, with no volume lookback. Let **T** be permitted shares, **H** confirmed holdings and **W** signed remaining working shares across the account (buy positive, sell negative). The **uncovered residual R = T − H − W** is recomputed from the snapshot. For example, with 200 held, a target of 100 and 40 already working to sell, R is −60. The one-child method waits. An instruction still at risk of execution counts once even if cancellation has been requested. Zero residual with a working child means wait. At target requires H = T and no outstanding commitment.
+
+For the first child, the first eligible market tick after approval may propose the smaller of 25 and the absolute residual, on its indicated side. After a child, only the first **new** eligible market tick after reconciled terminal acknowledgement can release the next child. Require both a later host sequence and a market observation later than the terminal event, excluding stale or replayed ticks. Fill, cancel, restart and approval events can update the view but cannot release a child. Record one decision per trigger and admit each instruction ID at most once, including concurrent delivery. Record intent and progress durably before an external effect. Recover uncertain submissions by the same client identity and reconcile with broker authority before admitting another child.
+
+For the tables, `A1` and `A2` denote the exact instruction keys (deployment, account, security, target revision A, planner revision 1, ordinal 1 or 2). `B1` changes the target revision to B and starts ordinal 1. The initiating tick ID is retained with each key. Every row shows the snapshot **after the named event and before any new proposal is admitted**. A dash means no new instruction identity. Admission and fills are supplied host events in this example.
+
+| Trigger or host fact | T | H | W | R | New instruction / identity |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Target A approved | 100 | 200 | 0 | −100 | None / — |
+| Tick 1 | 100 | 200 | 0 | −100 | Sell 25 market / A1 |
+| Host admits A1 for 25 | 100 | 200 | −25 | −75 | None / — |
+| Fill F1 confirms 10 sold on A1 | 100 | 190 | −15 | −75 | None / — |
+| Tick 2 while A1 works | 100 | 190 | −15 | −75 | Wait / — |
+| Duplicate F1, cumulative still 10 | 100 | 190 | −15 | −75 | None / — |
+| Restart, host reconciles A1 at cumulative 10 | 100 | 190 | −15 | −75 | Wait / — |
+| F2 confirms final 15 on A1, terminal cumulative 25 | 100 | 175 | 0 | −75 | None / — |
+| Replayed tick 2 | 100 | 175 | 0 | −75 | None / — |
+| Tick 3, first eligible tick after F2 | 100 | 175 | 0 | −75 | Sell 25 market / A2 |
+| Host admits A2 for 25, then receives duplicate tick 3 | 100 | 175 | −25 | −50 | None / — |
+
+The partial fill moves ten shares from working to confirmed, so the uncovered sale remains 75. A planner that starts A2 on F1 first disagrees on the F1 row. One that checks only ticks but ignores the live child first disagrees on tick 2. One that waits for terminal status but submits immediately first disagrees on F2. A restart at the proposal/submission boundary recovers A1's existing disposition by key. It cannot allocate A2 while A1's outcome is unknown.
+
+### Replacement during a working sale
+
+Branch from the F1 row. An independently approved replacement B targets 200 shares. For this fixture target risk permits the replacement with the old sale outstanding. The host retires A for new proposals and requests cancellation of A1 once. It keeps A1's reservation and fill lineage until authoritative terminal evidence includes the final cumulative fill. This rule also applies when the new target reverses direction.
+
+| Trigger or host fact | T | H | W | R | New instruction / identity |
+| --- | ---: | ---: | ---: | ---: | --- |
+| B approved, host requests cancellation of A1 | 200 | 190 | −15 | +25 | Wait / — |
+| Tick while cancellation is unconfirmed | 200 | 190 | −15 | +25 | Wait / — |
+| Delayed fill F3 confirms five more sold on A1 | 200 | 185 | −10 | +25 | None / — |
+| Cancel confirmed at cumulative 15 on A1 | 200 | 185 | 0 | +15 | None / — |
+| Duplicate F3 at cumulative 15 | 200 | 185 | 0 | +15 | None / — |
+| First eligible tick after confirmed cancellation | 200 | 185 | 0 | +15 | Buy 15 market / B1 |
+| Host admits B1 for 15 | 200 | 185 | +15 | 0 | Wait / — |
+| B1 terminal, 15 bought | 200 | 200 | 0 | 0 | None / — |
+| Next eligible tick | 200 | 200 | 0 | 0 | At target / — |
+
+If cancellation reports a cumulative fill ahead of the local ledger, reconcile the missing execution and holdings before releasing the remainder. Duplicate reports have zero effect. Conflicting final totals or unknown broker status keep new instructions blocked. Without a terminal disposition a timeout, shutdown or process restart preserves the outstanding commitment.
+
+### Binding the method to a research recipe
+
+Today [`create_strategy_specification`](../../trader_research/experiments/specifications/strategy.py) binds one passed strategy implementation, source hash, parameters, sizing and an `execution_assumptions` mapping. Its validator and loader check that implementation's evidence. [`create_backtest_specification`](../../trader_research/experiments/specifications/backtest.py) binds the passed specification to data, account, optional risk-stack validation and simulation assumptions. A method name inside an assumptions mapping supplies no independently validated planner revision.
+
+At cutover, strategy creation, validation and loading must agree on an immutable recipe with the eligibility rule, signal/composite, allocator, target-risk and execution method revisions, their settings and the defining schedule. Resolve each adopted component to its source and independent validation before admitting the combination. Pin the full recipe on each run. A change from clip revision 1 to revision 2 creates a strategy variant even when the first instructions coincide. Applying revision 1 to a second eligible period keeps the recipe identity and creates a new run specification with the actual assets, dates, data revision, warmup, account, applied risk, fill model, fees and limits. Existing whole-strategy runs retain their recorded implementation and source attribution.
+
+[Target reconciliation](https://app.notion.com/p/409e5fade83181408b0bdc1622f1758e) can use the two traces as acceptance cases. The [implementation sequence, steps 18–22](https://app.notion.com/p/433e5fade83181ab9c0dd05941066467) calls for a target-risk producer, immediate and stateful planners, independent method admission and a matched replay. For that comparison freeze the same target sequence, initial account, risk, market events, costs and fill model. The first tick permits an immediate sale of 100 versus a clipped sale of 25. Record proposed and admitted instructions, actual fills, costs, completion time and residual on each path. A missing required input makes that method's comparison unavailable. The [research composition work](https://app.notion.com/p/418e5fade831817d965ff03cdcd2795a) consumes the same pins. Durable storage format and broker-specific reconciliation evidence are implementation decisions still needed before this design can support recovery in a running host.
+
 ## Closed custom strategy evaluations
 
 Admitted custom strategies implement `trader.strategies.Strategy.evaluate(context)` and return a `StrategyOutput`
