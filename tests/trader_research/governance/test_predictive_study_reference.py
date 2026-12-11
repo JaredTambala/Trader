@@ -45,6 +45,8 @@ def test_worked_case_replays_mature_gross_return_and_paired_losses(reference: di
     """The recorded open return and both errors match the independent price fractions."""
     definition = reference["definition"]
     _require_profile_identity(definition, reference["profile_sha256"])
+    score = definition["signal"]["fixed_score"]
+    assert score == 0.2
     outcome = definition["outcome"]
     replay = reference["replay"]
     expected = reference["expected"]
@@ -121,7 +123,7 @@ def test_worked_case_replays_mature_gross_return_and_paired_losses(reference: di
 
     print(json.dumps({
         "profile_sha256": reference["profile_sha256"],
-        "score": replay["score"],
+        "score": score,
         "score_available_at": replay["score_available_at"],
         "entry_at": label["entry_at"],
         "entry_price": label["entry_price"],
@@ -146,12 +148,14 @@ def test_profile_identity_survives_json_round_trip(reference: dict[str, Any]) ->
 
 
 @pytest.mark.parametrize(
-    ("field", "new_value"), [("revision", 2), ("units", "simple_return_fraction")]
+    ("field", "new_value"),
+    [("revision", 2), ("units", "simple_return_fraction"), ("fixed_score", 0.3), ("fixed_score", "0.2")],
+    ids=["new-revision", "return-units", "changed-value", "string-value"],
 )
 def test_changed_signal_semantics_cannot_reuse_profile(
     reference: dict[str, Any], field: str, new_value: int | str
 ) -> None:
-    """Changing the signal revision or promoting score units to return breaks identity."""
+    """A changed revision, unit or fixed value requires a different profile digest."""
     definition = reference["definition"]
     changed = {**definition, "signal": {**definition["signal"], field: new_value}}
     with pytest.raises(ValueError, match="differs from the frozen profile"):

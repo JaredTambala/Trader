@@ -8,7 +8,8 @@
       "signal_id": "synthetic-spy-score",
       "revision": 1,
       "units": "dimensionless_score",
-      "availability_rule": "The score must be known by the decision."
+      "availability_rule": "The score must be known by the decision.",
+      "fixed_score": 0.2
     },
     "outcome": {
       "label_kind": "executable_gross_holding_return",
@@ -56,11 +57,10 @@
       "evaluation_looks": 1
     }
   },
-  "profile_sha256": "b6cb51d7ac10d1bc251ed7b4af715df56c0972f5d65751f71e170296dde542c0",
+  "profile_sha256": "468f7fcdf0394298d1797096e16e49186439989606cd1cc63600202dbe0915e7",
   "replay": {
     "source_snapshot_id": "equity-snapshot-v1:8672ea8ba27391acbb813a9fdb50984e92f4f0219bfcb7c56567cff517097fd2",
     "label_key": "TRD-956",
-    "score": 0.2,
     "score_available_at": "2023-03-13T19:30:00+00:00",
     "decision_at": "2023-03-13T19:30:00+00:00",
     "scheduled_exit_at": "2023-03-13T19:59:00+00:00",
