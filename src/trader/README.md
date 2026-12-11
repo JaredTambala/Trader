@@ -56,7 +56,7 @@ qualification remains a separate requirement. The current boundaries are
 documented in [market data](docs/market_data.md), [backtesting](docs/backtesting.md),
 [broker and portfolio](docs/broker_and_portfolio.md), and [results and metrics](docs/results_and_metrics.md).
 Research models should consume these public interfaces; programme qualification is recorded in the repository's
-[product state](../../docs/product_state.md#equity-programme-qualification-boundary).
+[product state](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418).
 
 ## Focused reference map
 The repository-wide environment, product state, and cross-package flows are indexed in the

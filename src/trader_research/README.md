@@ -128,7 +128,7 @@ For a cross-package workflow, read the repository [research workflow](../../docs
 tutorial. It shows how the same deterministic services are reached through MCP and how evidence moves between Data,
 Strategy Engineering, Experiments, Evaluation, and Adversarial review.
 
-Current availability and qualification are recorded centrally in [Product State](../../docs/product_state.md). The MCP
+Current availability and qualification are recorded centrally in [Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418). The MCP
 surface is documented by [`trader_mcp`](../trader_mcp/README.md); the model-backed coordinator is documented by
 [`trader_agents`](../trader_agents/README.md).
 

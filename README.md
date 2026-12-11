@@ -6,7 +6,7 @@ Trader is a local quantitative research and algorithmic trading platform. Resear
 - **Build a strategy and challenge it.** Combine signals with an allocation rule for the eligible assets. Replay the strategy on historical data to inspect the orders, fills and account exposure under stated costs and risk rules. Python services and role-scoped research tools support bounded parameter searches and sealed holdouts.
 - **Operate a paper portfolio.** Market-data ingestion supplies observations to a separate executor. The maintained rebalance strategy compares target holdings with current positions. The engine checks risk before submission and uses broker reports to reconcile positions and fills.
 
-Read the [Trader ecosystem](docs/manual/index.md) for an overview or follow a research decision in [Getting Started](docs/manual/getting-started.md). [Product State](docs/product_state.md) gives the evidence for each capability. [System Architecture](docs/system_architecture.md) traces a trading decision across processes. The product vision is in [Notion](https://app.notion.com/p/432e5fade83181db8348f4d6b556bbb5).
+Read the [Trader ecosystem](docs/manual/index.md) for an overview or follow a research decision in [Getting Started](docs/manual/getting-started.md). [Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418) gives the evidence for each capability. [System Architecture](docs/system_architecture.md) traces a trading decision across processes. The product vision is in [Notion](https://app.notion.com/p/432e5fade83181db8348f4d6b556bbb5).
 
 It is distributed as one project but organized into packages with explicit dependency and documentation ownership:
 
@@ -46,8 +46,7 @@ mutation capabilities.
 - Console API setup: [`trader_console_api` tutorial](src/trader_console_api/docs/tutorial.md)
 - Console first screen: [local demo](examples/console_demo/README.md) and [frontend](apps/trader-console/README.md)
 
-The [documentation index](docs/README.md) owns cross-package architecture, current product state, environment, complete
-workflows, contributor standards, and history.
+The [documentation index](docs/README.md) links each research and operating task to its manual or API reference.
 
 ## Safety
 
@@ -56,20 +55,4 @@ orders, mutate brokers, clear halts, or perform direct SQL writes. Backtests, op
 recommendations are inspectable research evidence—not authorization to trade and not proof of future performance.
 
 The model-backed agent slice is under development qualification. Its implementation is testable, but the pinned local
-model has not passed the complete behavioral gate; see [Product State](docs/product_state.md).
-
-## Quality gates
-
-<!-- verified: integration:repository tests/cross_package/documentation/test_package_documentation.py -->
-```bash
-uv run ruff check src tests examples run_*.py external_strategy_demo.py
-uv run mypy
-uv run pytest -m 'not postgres'
-```
-
-Postgres, local-model, notebook, and controlled qualification requirements are declared by their owning docs and tests;
-they run through explicit guarded commands rather than the offline default.
-
-Backend contributors share the [runtime logging convention and executable usage example](docs/system_architecture.md#backend-runtime-logging-contract).
-The standalone `trader_logging` module provides safe human/JSON diagnostics without importing the trading engine;
-producer migration is tracked separately from this foundation.
+model has not passed the complete behavioral gate; see [Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418).

@@ -57,11 +57,11 @@ retains the parallel module reviews, the five reader journeys, the original cove
    action in the package file. Put the evidence path and delivery status on the item. At a phase boundary also
    update the initiative's current deliverable and link the gate decision.
 
-The permanent [quality standard](../../docs/README.md#exposition-standard) and
-[diagnostic method](../../docs/documentation_quality_gate.md#diagnostic-review) apply throughout. The supplied
+The permanent [quality standard](https://app.notion.com/p/433e5fade831816585f7ede1b6f0b01a) and
+[diagnostic method](https://github.com/JaredTambala/Trader/blob/0019f0c400edabf2c10a3e9425a8a468f4f666d1/docs/documentation_quality_gate.md#diagnostic-review) apply throughout. The supplied
 *Documentation Estate Review and Expository Reconstruction* is the initiating brief. Existing navigation, the
-[information architecture](../../docs/documentation_information_architecture.md) and the
-[earlier migration map](../../docs/documentation_migration_map.md) are inputs. Test their historic coverage and
+[information architecture](https://github.com/JaredTambala/Trader/blob/0019f0c400edabf2c10a3e9425a8a468f4f666d1/docs/documentation_information_architecture.md) and the
+[earlier migration map](https://github.com/JaredTambala/Trader/blob/0019f0c400edabf2c10a3e9425a8a468f4f666d1/docs/documentation_migration_map.md) are inputs. Test their historic coverage and
 design decisions against the present estate.
 
 ## Phases and authority

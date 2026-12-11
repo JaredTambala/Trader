@@ -365,7 +365,7 @@ Higher-level orchestration composes the registered tools in this catalog through
 new generic MCP tool that bypasses their contracts. The Experiment Design operation persists proposal evidence; the
 workflow MCP tools persist approved governance records and the supervisor-owned submission tool admits a durable job,
 but none of these MCP operations execute the producer graph. Current implemented
-orchestration state is recorded in [Product State](../../../docs/product_state.md#implemented-orchestration-at-a-glance);
+orchestration state is recorded in [Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418);
 remaining delivery dependencies are recorded in Notion's
 [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84).
 

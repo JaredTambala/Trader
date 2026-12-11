@@ -327,8 +327,6 @@ budgets. Core does not turn partial fills into a completed research result or au
 
 ## Account snapshot and risk admission contract
 
-**Decision status: accepted by the Product Owner.** This section is the technical decision record for
-[TRD-530](https://app.notion.com/p/3fde5fade8318178b28bc8c978ca6983). The pure reservation state machine, bounded history and gathered replay admission are implemented below. Paper reconciliation and release-scale qualification remain separate work.
 The implemented replay contract uses an immutable strategy snapshot, a complete gathered proposal, ordered per-order risk evaluation,
 and one host-owned account reservation ledger. It preserves custom Python strategy/risk authoring and makes available
 capital and outstanding commitments explicit. History and admission remain separate capabilities. Notion owns delivery status.

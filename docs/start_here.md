@@ -33,16 +33,4 @@ Research tools use another interface. `trader_mcp` exposes bounded operations su
 
 Choose a first task in [Getting Started](workflows/getting_started.md). You can open the Console to check its API and database connection, or run the Python replay and explain its empty trades export.
 
-For a closer look, follow [a bar into a strategy decision](concepts.md#where-market-data-comes-from), trace [the API and its worker](system_architecture.md#console-application-boundary), or check [product state and qualification](product_state.md). The [research guide](research.md) explains how E1–E8 illustrate research capabilities and how E9 exercises validation.
-
-??? info "Documentation index and contributor reference"
-
-    - [Published documentation site](documentation_index.md#published-documentation-site){ #published-documentation-site }
-    - [Planning and delivery](documentation_index.md#planning-and-delivery){ #planning-and-delivery }
-    - [Documentation quality gate](documentation_index.md#documentation-quality-gate){ #documentation-quality-gate }
-    - [Package documentation](documentation_index.md#package-documentation){ #package-documentation }
-    - [Exposition standard](documentation_index.md#exposition-standard){ #exposition-standard }
-    - [Explaining an implementation](documentation_index.md#explaining-an-implementation){ #explaining-an-implementation }
-    - [Maintaining an explanation](documentation_index.md#maintaining-an-explanation){ #maintaining-an-explanation }
-    - [Cross-package documentation](documentation_index.md#cross-package-documentation){ #cross-package-documentation }
-    - [Ownership rule](documentation_index.md#ownership-rule){ #ownership-rule }
+For a closer look, follow [a bar into a strategy decision](concepts.md#where-market-data-comes-from), trace [the API and its worker](system_architecture.md#console-application-boundary), or check [product state and qualification](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418). The [research guide](research.md) explains how E1–E8 illustrate research capabilities and how E9 exercises validation.

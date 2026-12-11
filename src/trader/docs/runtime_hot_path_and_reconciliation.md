@@ -933,7 +933,7 @@ apply to their named workloads, not every possible research idea.
 
 For E1 this provides an inspectable path from custom Python decision to a durably reviewable backtest result. It does
 not establish that the hypothesis is profitable or robust; experiment design and acceptance remain research work.
-The [contract verification map](testing.md#hot-path-documentation-contract-map) links each mechanism to its existing
+The [contract verification map](testing.md#runtime-contract-checks) links each mechanism to its existing
 behavioral tests. The [paper admission campaign](testing.md) adds deterministic broker-fixture evidence, not a claim
 of external broker qualification or funded-live safety. Source-excerpt checks keep quotations faithful; a reviewer
 must still check whether the surrounding explanation accurately teaches the implementation.

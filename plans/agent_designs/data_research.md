@@ -1,14 +1,6 @@
 # Data Research Agent Design
 
-Design status: architecture record accepted; acquisition/qualification/correction extension proposed.
-
-Last reviewed: 2026-11-14.
-
-This document is the canonical build-lifecycle architecture record for the Data Research Agent. Review status and
-shared principles are maintained in the parent [Agent Designs](../agent_designs.md) workbook. System-level direction
-remains in [Agentic Research Orchestration Redesign](../agentic_orchestration_redesign.md). Work assignment and delivery
-progress are maintained in Notion's
-[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52).
+The [role map](../agent_designs.md#research-agent-responsibilities) defines the handoff to other agents. [Charter reviews and delivery decisions](https://app.notion.com/p/3d0e5fade83181468d4dd754c117bab2) are in Notion.
 
 ## Established requirements
 
@@ -241,7 +233,7 @@ but it cannot grant that authority to itself.
 
 This extension defines the data foundation for the dialogic research workbench. It is a **proposed target**, not an
 implemented API or a new grant of agent authority. The accepted first-slice architecture above remains the baseline.
-The [cross-package recovery matrix and failure scenarios](../../docs/product_intent.md#data-and-recovery-readiness-review)
+The [cross-package recovery matrix and failure scenarios](https://app.notion.com/p/3ede5fade831815aa559e89534eefe62)
 define the human journey and qualification gate. The [Methods contract](quantitative_methods.md#momentum-reversal-and-capped-allocation-semantic-contract)
 owns the signal mathematics; Data owns evidence that those exact inputs can be supplied.
 

@@ -10,7 +10,7 @@ its decision. The handoff sections explain how to verify an individual claim.
 General tool stewardship is recorded in `trader_research/governance/ownership.py`; `trader_research/governance/artifacts.py` registers the owner of each artifact. Conversational authoring adds the role-specific server policy in `trader_mcp/protocol/authoring.py` and checks the live delegation. To determine what one model can actually call, start with the conversation below.
 
 Ownership definitions do not imply that every named agent has an operational graph. See
-[Product State](../../../docs/product_state.md#agent-state) for current graph maturity and the
+[Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418) for current graph maturity and the
 [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) for remaining agent work.
 
 Use this page for current identity, permitted decisions and artifact authority. The Coordinator, Data Research, Strategy Engineering and Quantitative Methods have implemented model-backed paths with different evidence and limits. Use [qualification](qualification.md) for what has actually been exercised and the [design workbook](../../../plans/agent_designs.md) for accepted charters.

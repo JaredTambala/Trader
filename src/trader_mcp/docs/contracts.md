@@ -449,7 +449,7 @@ deterministic tool calls:
 | `CapabilityDefinition` | Versioned declarative action metadata. | Restricts side effects to research-safe classes and declares exact artifact slots, policy gates and configuration keys. |
 | `Prerequisite` | Required artifact, capability, policy or approval condition. | Resolution evidence and blockers must agree with status. |
 | `ArtifactSlot` | Typed input/output requirement or bounded resolved ref set. | Artifact type, domain owner, cardinality, refs and status must agree. |
-| `WorkflowPlan` | Capability DAG selected from a bounded template. | Rejects unknown steps, bindings, configuration, prerequisites, approvals, cycles and false readiness. |
+| `WorkflowPlan` | Capability DAG selected from a bounded template. | Rejects unknown steps, bindings, configuration, prerequisites, approvals, dependency cycles and false readiness. |
 | `WorkflowStepResult` | Public result from one executor attempt. | Carries only canonical refs, bounded public data, issues, identity, idempotency and retry classification. |
 | `Approval` | Operator decision over one material assumption. | Requested records cannot contain decisions; approved/rejected records require decision actor and rationale. |
 

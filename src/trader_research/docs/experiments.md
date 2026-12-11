@@ -73,6 +73,10 @@ simulation completed; it does not prove live profitability or authorize paper tr
 
 ## Approved experiment-to-job handoff
 
+The registered MCP tool `research_create_experiment_protocol_proposal` accepts an `ExperimentDesignRequest`. Research records an immutable proposal (`ExperimentProtocolProposal`) with the proposed protocol, design digest, requester, proposer and requested approvals. The PostgreSQL projection `research_experiment_protocol_proposals` exposes those identities for lookup. An agent can submit a design and request a decision. It cannot approve the proposal on the researcher's behalf.
+
+`apply_experiment_protocol_approvals` requires exactly one terminal decision for every requested approval. The approver must match the requested person, and the decision must preserve the subject, assumption and requester. A rejection produces a blocked protocol. A missing, mismatched or duplicate decision fails validation. Even an approved protocol requires a separate job handoff before any experiment runs. See the [proposal and approval service](../governance/orchestration/proposals.py) and [PostgreSQL projection](../infrastructure/postgres/projections/experiments.py).
+
 `submit_approved_experiment_job` is the deterministic boundary between an
 operator-approved `ExperimentProtocol` and durable execution. Its inputs are
 typed, digest-pinned `ArtifactReportRef` values for the canonical

@@ -45,20 +45,3 @@ below are the canonical package pages; the root site provides the entry point.
 | `trader_agents` | [Contracts](_packages/trader_agents/contracts.md), [Usage](_packages/trader_agents/usage.md) | Agent state, tool permissions, and invocation contracts |
 | `trader_mlflow` | [Usage](_packages/trader_mlflow/usage.md) | Optional model loading and prediction normalization |
 | `trader_console_api` | [Usage](_packages/trader_console_api/usage.md) | HTTP request, response, and API operation contracts |
-
-## Source and verification rules
-
-- Public signatures come from source or generated API output, never a manually
-  maintained duplicate table.
-- Behavioral claims link to a concept, journey, or architecture page that
-  explains inputs, control flow, state changes, output, and failure behavior.
-- Runnable examples remain with their owning package or under `examples/`; the
-  reference page links to them and does not duplicate their implementation.
-- API, link, source-excerpt, executable-example, notebook, packaging, and wheel
-  checks remain part of the documentation quality gate.
-- A package page is rehomed only after its canonical source path, links, and
-  examples pass the same checks from the new navigation.
-
-This page is the root reference index. It contains navigation and ownership
-rules; package-specific technical content remains in the linked package source.
-

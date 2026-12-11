@@ -201,4 +201,4 @@ Choose the reference that matches the next question:
 - [Operations](operations.md) explains diagnostics, evidence durability, and
   failure handling.
 
-For paper-operation prerequisites, follow the core guide's [status and safety boundary](../README.md#status-and-safety-boundary). The [Product State source](https://github.com/JaredTambala/Trader/blob/main/docs/product_state.md) records current qualification. Getting Started also links the published Product State page.
+For paper-operation prerequisites, follow the core guide's [status and safety boundary](../README.md#status-and-safety-boundary). The [Product State source](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418) records current qualification. Getting Started also links the published Product State page.

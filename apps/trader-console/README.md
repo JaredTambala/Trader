@@ -15,7 +15,7 @@ To see Trader's configured environment, start the Python API and the Next.js fro
 | See the first screen and learn what a successful connection proves | The [dedicated demo runbook](../../examples/console_demo/README.md) creates an isolated synthetic fixture and owns its cleanup and recovery. |
 | Explore bars and run an experiment against existing local data | Follow the [existing-database setup](../../docs/environment.md#existing-local-trader-data), including producer-owned schema admission and local human authentication. |
 
-The first tutorial ends when you can explain a ready, empty environment. You can then [choose data](#choose-data-and-prepare-an-experiment), [follow an execution](#follow-execution-and-interpret-the-result), or [maintain the frontend contract](#maintain-a-screen-and-its-contract).
+The first tutorial ends when you can explain a ready, empty environment. You can then [choose data](#choose-data-and-prepare-an-experiment), [follow an execution](#follow-execution-and-interpret-the-result), or [inspect the chart and run contracts](#chart-run-and-comparison-contracts).
 
 ## Inspect the basis for a definition
 
@@ -461,14 +461,6 @@ unfiltered replay; no model generation, holdout or significance claim is implied
 
 At review, check what the chart covers and whether the exact fills or optional review evidence are present. An ordinary observation records a person's interpretation of this run. A formal scientific decision needs separate evidence and authority. For a comparison, inspect eligibility for each run and retain any exclusion when saving the view. Reopening the experiment, execution and saved comparison should return to the same identities.
 
-## Maintain a screen and its contract
-
-Suppose a database outage reaches the Connection screen. Start at [Connection's client](src/features/connection/client.ts). Its `loadReadiness` uses the generated `paths` type to call `GET /health/ready`. It returns either the ready payload from HTTP 200 or the unavailable payload from HTTP 503. An unexpected response or transport failure reaches the error path. The [Connection panel](src/features/connection/connection-panel.tsx) stores readiness independently of context and renders the returned issue codes. A reachable API can therefore explain a database failure while leaving the scope visible.
-
-Trace a wire change in the opposite direction. Change the API-owned model and export [OpenAPI](../../contracts/trader-console/openapi.json); generate [the TypeScript contract](src/generated/api.d.ts); update the feature client, then its presentation. The [API reference](../../src/trader_console_api/docs/usage.md#integrate-a-client) identifies both readiness responses in the schema. Follow the [application contributor instructions](AGENTS.md) when changing the Next.js implementation.
-
-A component or route-mocked browser check can force a 503 and verify that the person sees its issues and can retry. An integrated check must start the API against the guarded database to establish which issue it really returns. For a completed experiment, the analogous proof needs the worker to publish evidence that a real browser can reopen. Keep those two assertions separate when recording results.
-
 ## Configuration and architecture
 
 The frontend is an independent npm package with its own lockfile/build/process; the API is a Python package under
@@ -873,11 +865,7 @@ unavailable-versus-all-cash behavior, paged instruments and structured revision 
 equal weights, and reopens the unchanged predecessor. Its allocation walkthrough creates a proportional successor and
 checks normal, one-positive, none-positive, missing and infeasible cases through the actual HTTP/domain/Postgres path.
 
-## Contracts and checks
-
-The API owns `contracts/trader-console/openapi.json`. `npm run generate` derives `src/generated/api.d.ts`; never
-hand-edit it. `npm run check:contracts` generates in memory and compares without rewriting files. No duplicate API
-schema or handwritten response catalogue exists. Changing API contracts requires exporting OpenAPI first.
+## Chart, run and comparison contracts
 
 The chart adapter maps each API bar to `[timestamp, open, close, low, high]` for the ECharts candlestick series and
 `[timestamp, volume]` for its linked volume pane. Crosshair, UTC axis labels, horizontal inside zoom and the visible
@@ -938,16 +926,6 @@ run and series retains its own timestamp/segment array, so no timestamp union dr
 independently reduced runs. Full `/backtests` review retains its other bounded evidence sections. The comparison
 endpoint's `section_limit` bounds review evidence; chart responses retain a separate 1,000-point budget.
 
-<!-- verified: integration:console tests/cross_package/workflows/test_console_browser.py -->
-```bash
-npm run generate
-npm run check:contracts
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npx playwright install chromium
-```
 
 Vitest/Testing Library cover the component and HTTP adapter, including loading, missing labels, failure bodies,
 manual retry, keyboard use, cancellation and timeout. Browser assertions live in `tests/e2e`: the market-data journey
@@ -996,5 +974,3 @@ selection and timestamp-only latency control have been removed; request validati
 zero `latency_ms`. Historical result reads preserve their recorded assumptions. Saved definitions with unsupported
 assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
 policies are available through the core Python runner, not yet through this authoring form.
-
-After a screen change, follow the same action twice. First exercise the empty, unavailable and successful response shapes in a controlled browser or component test. Then follow the supported integrated flow for the dependency whose behaviour you claim. Keep the exact environment, command and result identifiers with that run's evidence. Use the [API query chapter](../../src/trader_console_api/docs/architecture.md#follow-a-query-through-the-application) if the screen and producer appear to disagree.

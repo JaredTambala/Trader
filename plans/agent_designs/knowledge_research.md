@@ -1,15 +1,6 @@
 # Knowledge Research Agent Design
 
-Design status: optional deep-investigation boundary accepted on 2026-11-18; detailed runtime design deferred.
-This document does not authorize implementation or make this worker a milestone-one prerequisite.
-
-Last reviewed: 2026-11-18.
-
-This document is the canonical build-lifecycle architecture record for the Knowledge Research Agent. Review status and
-shared principles are maintained in the parent [Agent Designs](../agent_designs.md) workbook. System-level direction
-remains in [Agentic Research Orchestration Redesign](../agentic_orchestration_redesign.md). Work assignment and delivery
-progress are maintained in Notion's
-[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52).
+The [role map](../agent_designs.md#research-agent-responsibilities) defines the handoff to other agents. [Charter reviews and delivery decisions](https://app.notion.com/p/3d0e5fade83181468d4dd754c117bab2) are in Notion.
 
 ## Established design constraints
 

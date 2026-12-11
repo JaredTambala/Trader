@@ -1,17 +1,6 @@
-# Research And Agent Operations
+# Historical research operations and qualification
 
-This document covers local operation for the research MCP server and related verification commands.
-
-## Maintenance Posture
-
-Knowledge-base creation, retrieval, bounded methodology extraction, and Data Agent tools remain supported operational
-surfaces. Current work is not expanding semantic extraction beyond the 33AB baseline. Operational changes in these
-areas should be limited to data integrity, citation correctness, security, dependency maintenance, and regression fixes
-unless the tracker explicitly reactivates composite methodology work.
-
-The implementation-to-evidence, provider-neutral parameter-optimisation, and ML deployment/runtime tools are now
-registered. ML feature/training/evaluation/registry/monitoring and broader robustness work remain planned. Use
-`mcp_get_config` for exact runtime gates and provider health.
+This record preserves the environments, stop conditions and acceptance evidence used by the earlier research campaigns. Use the [current research operations guide](../../workflows/research_operations.md) for a new run.
 
 ## Start The Server
 
@@ -1086,26 +1075,7 @@ FROM verification_control.orchestration_acceptance_records;
 If any phase blocks, end it with `--outcome blocked --blocker '...'`, stop the campaign and preserve the evidence. A
 product or fixture defect is fixed before creating a new freeze tag; it is never waived in the acceptance record.
 
-## Typical Local Checks
-
-Use focused checks after changing docs, MCP registrations, agent identities, or artifact contracts:
-
-<!-- verified: integration:postgres/local-model/provider tests/test_postgres_verification_runtime.py tests/test_postgres_agentic_acceptance.py tests/test_postgres_optimization_acceptance.py -->
-```bash
-uv run pytest tests/test_agent_runtime_foundation.py tests/test_mcp_server.py tests/test_research_domain.py -q
-uv run pytest tests/test_parameter_optimization.py tests/test_mcp_optimization_tools.py -q
-uv run pytest tests/test_research_agent_docs.py -q
-uv run pytest tests/test_package_boundaries.py -q
-uv run ruff check tests
-python -m compileall -q src/trader_research src/trader_mcp src/trader_agents
-```
-
-For a broader MCP registration check:
-
-<!-- verified: integration:postgres/local-model/provider tests/test_postgres_verification_runtime.py tests/test_postgres_agentic_acceptance.py tests/test_postgres_optimization_acceptance.py -->
-```bash
-uv run pytest tests/test_mcp_tools.py tests/test_mcp_data_workflow.py tests/test_mcp_quant_methods_tools.py tests/test_mcp_optimization_tools.py -q
-```
+## Disposable verification database
 
 Postgres integration tests destructively reset their fixture tables and therefore require the provisioned runtime
 marker plus all five `PG_TEST_*` values. The test harness ignores legacy `PG_HOST`, `PG_PORT`, `PG_USER`, and

@@ -169,8 +169,7 @@ The current demo holds a synthetic fixture and typed `backtest_*` projections, t
 dashboard through the pinned Superset 6.1.0 built-in MCP service. That demonstrates direct database consumption only; it
 does not make Superset a source of truth, a Trader service, or a required dependency. Shared run and observation-time
 filters are applied through Superset's dashboard REST contract because the pinned MCP dashboard schema does not expose
-native filter metadata. The user-reviewed decision is limited adoption: Superset remains useful for broad database
-exploration and summary dashboards, but it is not the primary OHLCV/candlestick or backtest-review surface. The stack
+native filter metadata. Superset supports broad database exploration and summary dashboards. The Console provides the OHLCV/candlestick and backtest-review surfaces. The stack
 remains local and disposable; dedicated workflow work belongs to the separate Console API and frontend.
 
 ## Trader Console workflow boundary
@@ -260,8 +259,8 @@ meaning/configuration and formal validation; Experiments owns isolated code/admi
 conversation and human decisions. HTTP and MCP adapt those services, and genuine role-scoped agents consume MCP.
 An implementation brief is a projection of the canonical definition plus exact validation/acceptance references,
 not another editable meaning store. The concrete authoring and turn contracts are in the
-[Engineering](_plans/agent_designs/strategy_engineering.md#canonical-reusable-component-boundary) and
-[Coordinator](_plans/agent_designs/research_coordinator.md#public-conversation-and-turn-contract) records.
+[Engineering](../plans/agent_designs/strategy_engineering.md#canonical-reusable-component-boundary) and
+[Coordinator](../plans/agent_designs/research_coordinator.md#public-conversation-and-turn-contract) records.
 This is the authorized implementation boundary; product-state evidence determines which parts are delivered.
 
 When Trader replaces an internal process, contract, schema, import surface, or persisted state, the replacement is a
@@ -275,7 +274,7 @@ removal condition, and fail-closed tests. Preserving old code merely because it 
 to add a compatibility surface.
 
 For internal topology, use the owning package's architecture page. For what is currently implemented and qualified, use
-[Product State](product_state.md).
+[Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418).
 
 ## Repository And Test Ownership
 
@@ -285,7 +284,7 @@ models are markers rather than directory axes. Genuine dependency seams, system 
 and release qualification live under the cross-package test boundary.
 
 The complete placement rules, narrative contract, dependency exceptions, and staged migration protocol are defined in
-[Repository and Test Architecture](test_architecture.md).
+[Repository and Test Architecture](https://app.notion.com/p/433e5fade831816585f7ede1b6f0b01a).
 
 
 ## Qualified equity research extension path
@@ -496,4 +495,4 @@ examples below are included from editable Mermaid files; each file names the imp
 
 --8<-- "diagrams/flow_research_evidence.mmd"
 
-See [behavioural diagram conventions](diagrams/README.md) for selection, authoring, and review rules.
+Use the [diagram index](diagrams/README.md) to find a particular boundary or transition.

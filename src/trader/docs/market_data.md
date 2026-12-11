@@ -4,7 +4,7 @@
 
 Suppose two symbols have bars stamped with the same exchange time. Before a universe strategy can compare them, the host must know whether both observations were actually available at its decision time. A stored timestamp alone cannot answer that question. Start with the provider or fixture, identify the meaning of its timestamps, and follow the bars into the bounded window given to the strategy.
 
-`trader.market_data` owns the trip from provider payload to stored reads, quality evidence and retained equity inputs. The [strategy host](strategy_and_risk.md) owns the context passed to user code. Provider entitlements, unretained corrections and arbitrary SQL or feature construction limit what the runtime can guarantee. Dataset qualification for an experiment requires separate evidence. See [product state](../../../docs/product_state.md).
+`trader.market_data` owns the trip from provider payload to stored reads, quality evidence and retained equity inputs. The [strategy host](strategy_and_risk.md) owns the context passed to user code. Provider entitlements, unretained corrections and arbitrary SQL or feature construction limit what the runtime can guarantee. Dataset qualification for an experiment requires separate evidence. See [product state](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418).
 
 Use the operation you need to find its implementation.
 

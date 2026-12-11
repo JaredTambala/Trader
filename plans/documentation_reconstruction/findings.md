@@ -54,7 +54,7 @@ Use one row per material finding. Allocate IDs within the originating Notion ite
 `F-<TRD number>-<sequence>`, and keep the ID through moves, splits and closure. A later reviewer of the same
 defect links to its existing ID. Link related findings when their causes or acceptance conditions differ. Record
 strong passages to preserve in the package evidence. Apply the
-[defect codes and severity definitions](../../docs/documentation_quality_gate.md#diagnostic-review).
+[defect codes and severity definitions](https://github.com/JaredTambala/Trader/blob/0019f0c400edabf2c10a3e9425a8a468f4f666d1/docs/documentation_quality_gate.md#diagnostic-review).
 
 | ID and package | Level, source revision, path/section and quotation | D01–D15 codes and severity | Deficiency and reader consequence | Required correction and observable acceptance condition | Owner, disposition and review evidence |
 | --- | --- | --- | --- | --- | --- |

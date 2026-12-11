@@ -213,7 +213,7 @@ strategy/risk code or brokers. No default shared indicator cache, calculation po
 The internal broker records modeled slippage and fees explicitly. The optional recorded-open broker models actual
 scheduled simulated execution boundaries. Neither models a venue order book or establishes real fill probabilities.
 External paper refresh/intent lifecycle work and scientific strategy acceptance remain separate; see
-[product state](../../../docs/product_state.md#current-integrated-development-evidence).
+[product state](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418).
 
 ## Chronological recorded-open replay
 

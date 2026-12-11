@@ -64,7 +64,7 @@ component for reuse.
 | Can the composite's retained source pass its four cases? | The production turn stopped before source submission. A disposable PostgreSQL copy later checked the same source hash under a 60-second deadline. | Cite the copy's diagnostic report for source behavior. The production work record still has zero check reservations at the recorded stop. |
 
 Follow the detailed [Console runs](#from-accepted-meaning-to-adoption) to distinguish the transient failures from
-the later human decisions. Consult [Product State](../../../docs/product_state.md) for the platform-wide
+the later human decisions. Consult [Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418) for the platform-wide
 qualification statement.
 
 ## Inspecting a prepared authoring request
@@ -1061,7 +1061,7 @@ revision and leaves earlier JSON unchanged. The focused verifier is:
 The report contains only bounded public identities, assertions, and blockers; it does not retain prompts, model
 messages, hidden reasoning, tool payloads, credentials, or provider responses.
 
-The canonical current statement is in [Product State](../../../docs/product_state.md). When qualification resumes, all
+The canonical current statement is in [Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418). When qualification resumes, all
 mandatory phases must run against the same clean revision, exact model digest, isolated Postgres profile, tool catalogue,
 program identities, and container image before a canonical acceptance record can be written.
 

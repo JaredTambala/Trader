@@ -56,7 +56,7 @@ where authority is needed. An unresolved material loss or unverified substantive
 
 Freeze the candidate and link it to the baseline. Record independent reviewer identity/session, date, intended
 reader, files and revisions inspected and limitations. Keep three labelled results, even when one reviewer performs
-them all. Follow the [independent review method](../../docs/documentation_quality_gate.md#independent-review-and-acceptance).
+them all. Follow the [independent review method](https://github.com/JaredTambala/Trader/blob/0019f0c400edabf2c10a3e9425a8a468f4f666d1/docs/documentation_quality_gate.md#independent-review-and-acceptance).
 
 | Evidence record | Required contents |
 | --- | --- |

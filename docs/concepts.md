@@ -8,7 +8,7 @@
 
 **Canonical owner:** this page owns the cross-package vocabulary and relationships. The package-owned pages linked below own the detailed contracts and implementation excerpts.
 
-**Status:** current platform behaviour is described here. Qualification and product readiness are separate claims; see [product state](product_state.md) for the evidence level and remaining limits.
+**Status:** current platform behaviour is described here. Qualification and product readiness are separate claims; see [product state](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418) for the evidence level and remaining limits.
 
 Trader turns a declared information cutoff, strategy code, account state, risk policy, and execution adapter into an inspectable run. The same shape is used for a historical backtest and for paper operation, while the data source, clock, broker, and persistence policy differ. A run is evidence about those declared inputs and assumptions; it is not a claim that a strategy will be profitable in a venue.
 
@@ -142,7 +142,7 @@ The trusted local host is an in-process execution boundary, not an operating-sys
 
 ## How to read capability status
 
-A stored run tells a reviewer what happened with particular inputs. To judge what a platform or research claim covers, look for the stated scope and evidence. The [capability status guide](capability_status.md) uses these terms.
+A stored run tells a reviewer what happened with particular inputs. To judge what a platform or research claim covers, look for the stated scope and evidence. The [capability status guide](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418) uses these terms.
 
 | Label | Meaning in this documentation |
 | --- | --- |
@@ -172,7 +172,7 @@ review path are documented in the [research workflow](workflows/research.md).
 | E8 dynamic allocation | stateful target production and deterministic first-action consumption |
 | E9 protocol-driven validation | immutable protocol compilation, child-run lineage, holdout protection, trial budgets, and review artifacts |
 
-The platform qualification fixtures prove bounded mechanics and known answers. They do not prove that the proposed models, datasets, estimators, or live deployment are ready; the current boundary is recorded in [product state](product_state.md#equity-programme-qualification-boundary).
+The platform qualification fixtures prove bounded mechanics and known answers. They do not prove that the proposed models, datasets, estimators, or live deployment are ready; the current boundary is recorded in [product state](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418).
 
 ## Failure and limitation boundaries
 

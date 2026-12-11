@@ -6,7 +6,7 @@ The independent readers assessed `2f196e859be864cbca86d30edeb0de640d525fe2`, tre
 
 ## What each reader could explain
 
-Three independent readers started from the rendered articles and ordinary entry routes. Each recorded the decisions they could make, checked claims against implementation or retained evidence and scored all twelve dimensions of the [review gate](../../../docs/documentation_quality_gate.md#diagnostic-review). A passing journey requires every applicable dimension to reach 3 and resolution of material contradictions. The [earlier assessment](TRD-858.md) and the specific corrections in TRD-859 through TRD-863 retain their original scopes.
+Three independent readers started from the rendered articles and ordinary entry routes. Each recorded the decisions they could make, checked claims against implementation or retained evidence and scored all twelve dimensions of the [review gate](https://github.com/JaredTambala/Trader/blob/0019f0c400edabf2c10a3e9425a8a468f4f666d1/docs/documentation_quality_gate.md#diagnostic-review). A passing journey requires every applicable dimension to reach 3 and resolution of material contradictions. The [earlier assessment](TRD-858.md) and the specific corrections in TRD-859 through TRD-863 retain their original scopes.
 
 | Journey | Evidence from this reading | Decision |
 | --- | --- | --- |

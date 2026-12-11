@@ -206,9 +206,9 @@ declares and links the validation campaign around a supplied example.
 
 Treat a demonstration as complete only when its declared inputs and evidence are retained and its review state is
 explicit. The profile matrix is a reproducibility map, not a claim that any of the eight scientific programmes is
-qualified. [Product State](product_state.md) records the current availability boundary.
+qualified. [Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418) records the current availability boundary.
 
-## Reference map and checks
+## Reference map
 
 - [Concepts](concepts.md) explains the terms assumed by these journeys.
 - [Research workflows](workflows/research.md) describes deterministic MCP composition and resumable specialist tasks.
@@ -216,6 +216,3 @@ qualified. [Product State](product_state.md) records the current availability bo
   leases, artifacts, and paper recovery in one flow.
 - [Execution behavior atlas](_packages/trader/behavior_atlas.md) shows the cycle, evidence barrier, and recovery
   failure paths with source excerpts.
-
-For this cross-package documentation tranche, run the focused documentation suite from `AGENTS.md`; source excerpts
-must continue to match their linked production files and the strict package/link checks must pass.

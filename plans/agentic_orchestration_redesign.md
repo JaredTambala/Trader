@@ -1,101 +1,6 @@
-# Agentic Research Orchestration Redesign
+# Research orchestration architecture
 
-Use the [accepted research agent responsibilities](agent_designs.md#research-agent-responsibilities) and
-[Methods study procedure](agent_designs/quantitative_methods.md#designing-signal-and-allocation-studies) for design
-and implementation planning. The single conversational role is Research Coordinator.
-
-Design status: architecture and design authority for the target agentic research system. Work authorization,
-assignment, and delivery progress are maintained in Notion's
-[Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) and
-[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52).
-
-Last reviewed: 2026-08-28.
-
-## Purpose
-
-Trader needs a real model-driven research system, not a deterministic workflow presented through agent terminology.
-The target product accepts a natural-language research objective, delegates work among specialist agents, uses MCP
-tools to create and test research artifacts, revises its approach when evidence changes, and returns a grounded view of
-whether a strategy is worth considering for paper-trade review.
-
-This is a clean redesign of `trader_agents`. No source, state, graph, checkpoint, prompt, or import compatibility with
-the existing implementation is required. Existing deterministic research services and MCP tools may be retained only
-where they are good target capabilities; their reuse is not a compatibility requirement.
-
-This plan defines the target and the evidence needed before implementation begins. It does not change current runtime
-behavior.
-
-## Active Implementation Focus
-
-The selected first production slice is the non-ML Coordinator–Data–Strategy path. It ends provisionally at an admitted
-strategy/risk candidate and must prove real-model planning, role-scoped MCP tool choice, observation-driven revision,
-multi-asset Data readiness, implementation comparison, isolated coding, failed-admission repair, canonical handoff,
-interrupt/restart behavior, and bounded fail-closed termination across repeated runs.
-
-Only the complete architecture and shared pattern decisions required by this slice gate its framework spike and
-implementation. Knowledge-backed authoring, study design and execution, RWFO, and Evaluation remain later extensions.
-The ML Signal Research Agent and new ML lifecycle capability work are parked until this first slice is qualified;
-existing controlled ML behavior is not removed.
-
-## Decision Summary
-
-- Replace the current deterministic coordinator, fixed workflow compiler, composition runner, and specialist policy
-  shells with model-backed agents coordinated by a supervisor.
-- Return every specialist result to the Research Coordinator. The coordinator reviews the cited evidence, updates the
-  agenda, and explicitly chooses whether to advance, request revision, revisit an earlier responsibility, fork a new
-  research branch, seek approval, conclude, or fail closed.
-- Keep deterministic behavior where it belongs: market-data ingestion, code admission, backtest execution, accounting,
-  optimisation engines, robustness calculations, artifact validation, policy enforcement, and broker isolation.
-- Treat LangChain agents plus LangGraph as the leading candidate for model/tool loops, durable coordination,
-  specialist isolation, parallel delegation, persistence, and human interrupts. Accept the production pattern only
-  after the first-slice agent boundaries are complete and the focused framework spike supplies comparative evidence.
-  Later specialist identities still require their own complete records and pattern review before implementation.
-- Keep MCP as the model-facing capability boundary. Split capabilities by operational trust boundary instead of
-  exposing one undifferentiated tool catalog to every agent.
-- Give the Supervisor bounded retrieval over approved sources through MCP. Extended investigations may use an optional
-  Knowledge Research worker; ordinary authoring requires neither that delegation nor a published method card/dossier.
-  Exact source elements and claim spans remain citeable evidence; model summaries are derived navigation aids.
-- Attach the definition, evidence and Quantitative Methods implementation brief to the signal/composite or allocation
-  method. Separate sourced claims from operator choices and Trader proposals. Human definition acceptance and
-  independent formal validation precede Engineering; no generic method approval substitutes for them.
-- Use MLflow for both complex-signal/model lifecycle and agent engineering telemetry: traces, evaluations, prompt or
-  program versions, model configuration, cost, and latency. Trader Postgres remains authoritative for financial
-  research evidence and recommendation inputs.
-- Introduce DSPy only after representative evaluation datasets exist. Use it to optimize measurable specialist
-  programs; do not create a second orchestration runtime inside LangGraph.
-- Evaluate PydanticAI in a short architecture spike as the strongest typed alternative. Do not run two primary agent
-  frameworks in the product.
-- Preserve explicit human authority for material research assumptions, costly or external mutations, model promotion,
-  and any paper-trade handoff. Research agents never place orders or mutate a live or paper broker session.
-- Name architecture by responsibility. Delivery labels and historical commit names are never component names.
-
-## Why The Existing Layer Is Not The Target
-
-The orchestration lineage from `e3f7d85` through the controlled freeze at
-`b1f49bd2e8f71bedc4bd66724df756a5935f3eca` established useful contracts, checkpoint isolation, MCP execution,
-approval handling, and recovery evidence. It also progressively removed model-selected planning, model-selected tools,
-free-form task interpretation, and result-driven replanning. The finished surface accepts caller-built tasks and moves
-them through code-owned routes and one fixed workflow.
-
-That is a qualified deterministic control plane. It is not a multi-agent research system. Adding an LLM call to its
-existing decision node would leave the important decisions encoded in catalogs, task shapes, and fixed graph flow.
-The redesign must replace the control model rather than decorate it.
-
-The earlier product brief in
-[codex_trading_research_framework_brief.md](../docs/history/research_agents/codex_trading_research_framework_brief.md)
-contains the product behavior still wanted: the model plans, proposes code, chooses relevant tests, and interprets
-evidence while the platform owns execution and safety. The earlier
-[agent operating model](../docs/history/research_agents/agent_operating_model.md) also contains a useful supervised
-specialist hierarchy. This plan restores those ideas without restoring obsolete schemas or compatibility surfaces.
-
-### Retain, replace, and reject
-
-| Treatment | Surface | Reason |
-| --- | --- | --- |
-| Retain by fitness | `trader`, `trader_standard`, canonical research artifacts, Postgres evidence, deterministic research services, MCP tool envelopes, execution gates, and provider-maintained LangGraph checkpoint storage | These are the capability and evidence plane that agents should use. Individual contracts may still be redesigned. |
-| Replace | Everything under `trader_agents`, including current coordinator decisions, specialist task catalogs, fixed composition state, workflow compiler ownership, prompts, checkpoints, and public imports | The present control plane prevents the model from planning, choosing tools, and replanning. |
-| Reassess | MCP tool granularity, agent ownership metadata, orchestration artifacts, workflow outcome records, and the current single-server catalog | These were designed for fixed execution and may not provide good model affordances or trust separation. |
-| Reject | Compatibility shims, checkpoint migration, fixed task-number graphs, architecture names derived from roadmap codes, raw SQL access, raw chain-of-thought persistence, and agent-controlled broker mutation | They either preserve the wrong design or violate platform safety. |
+This design describes the agent and deterministic-service boundaries of the research system. The [implemented agent architecture](../src/trader_agents/docs/architecture.md) explains which actors the running application can invoke. The [charter library](https://app.notion.com/p/3d0e5fade83181468d4dd754c117bab2) records proposals and decisions.
 
 ## What Counts As An Agent
 
@@ -115,34 +20,6 @@ components remain valuable services.
 
 “Move away from determinism” applies to research planning, delegation, tool choice, synthesis, and replanning. It does
 not mean making fills, metrics, validation, persistence, permissions, or safety nondeterministic.
-
-## Target Product Experience
-
-```text
-operator research brief
-  -> Research Coordinator clarifies only material ambiguity
-  -> Coordinator creates and revises a visible research agenda
-  -> specialist agents investigate in parallel where dependencies permit
-       Data Research
-       Knowledge Research (optional extended investigation)
-       Quantitative Methods
-       Strategy Engineering
-       ML Signal Research
-  -> each specialist returns structured findings and canonical evidence to Coordinator
-  -> operator approves material assumptions and bounded execution budget
-  -> Coordinator invokes deterministic MCP execution for baseline and comparative evidence
-  -> Coordinator reviews results and advances, revises, forks, asks, or stops
-  -> if warranted, Robustness and Walk-Forward attacks the claims and requests further evidence
-  -> Coordinator reviews stability evidence and commissions any permitted follow-up
-  -> Evaluation independently assesses the complete evidence when the research branch is ready
-  -> Coordinator synthesizes cited findings, uncertainty, blockers, and next actions
-  -> optional operator-approved paper-trade candidate handoff
-```
-
-The sequence is not a fixed graph template. The coordinator may omit irrelevant specialists, revisit earlier work,
-run independent investigations concurrently, request clarification, commission a revised strategy, stop an unpromising
-path early, or compare multiple candidates. The durable graph provides a generic coordination loop; the model creates
-and revises the agenda.
 
 ## Coordinator Multi-Agent Pattern
 
@@ -259,9 +136,7 @@ the approved baseline and invokes deterministic execution. Robustness & Walk-For
 
 ## Per-Agent Design Authority
 
-Complete per-agent architecture records, review status, and shared pattern-review gates are maintained in
-[Agent Designs](agent_designs.md). This redesign document defines the system-level direction and does not duplicate
-those build-lifecycle records.
+The [role contracts](agent_designs.md) specify context, grants and evidence at each agent handoff.
 
 ## Runtime Architecture
 
@@ -390,7 +265,7 @@ the evidence model. The design separates three units that the current flow partl
 - **Citation unit**: an exact immutable source element or claim span whose text, locator, offsets, and hash can be
   revalidated independently.
 
-The 2026-11-18 design revision puts the Supervisor in charge of investigation and review. Retrieved chunks inform a
+The Supervisor owns investigation and review. Retrieved chunks inform a
 proposed signal/composite or allocation-method definition. The user reviews that definition in the component's working
 item; rejection, amendment and acceptance remain explicit. Its exact accepted revision, supporting evidence and checked
 implementation brief are the coding handoff. Definitions are part of the reusable component, not separately approved
@@ -917,113 +792,6 @@ M1; optional deep-research scenarios apply only when that capability is implemen
 Thresholds are set from the framework spike and reviewed scenario baseline; this plan does not invent arbitrary
 numbers before measurements exist.
 
-## Delivery Plan
-
-These are capability milestones, not architecture names or fixed implementation checkpoint codes. No production agent
-implementation begins until the design review and framework spike are accepted.
-
-### Design and evaluation charter
-
-- Approve agent responsibilities, authority boundaries, target experience, and paper-trading limit.
-- Approve the evidence-return envelope, coordinator decision vocabulary, branch/attempt lineage, scope policy, and
-  fail-closed loop semantics.
-- Inventory existing MCP tools against agent tasks; retain, redesign, split, or remove each tool.
-- Define scenario datasets, expert labels, trajectory constraints, cost/latency measures, and acceptance governance.
-- Decide which current orchestration artifacts survive as product concepts rather than compatibility requirements.
-
-### Framework and observability spike
-
-- Run the LangChain/LangGraph and PydanticAI comparison described above.
-- Exercise real MCP, a real model, Postgres resume, human approval, parallel specialists, structured outputs, and MLflow
-  traces.
-- Record the decision and remove the losing spike.
-
-### Agent runtime foundation
-
-- Establish model profiles, agent program identity/versioning, MCP adapters, context policy, role-aware dynamic tools,
-  budgets, policy middleware, structured delegation/evidence-return/decision contracts, branch lineage, loop guards,
-  checkpointing, interrupts, and trace correlation.
-- Replace `trader_agents` in a clean cutover. Do not preserve old imports or checkpoint readers.
-- Add explicit destructive reset instructions for development checkpoint state.
-
-### First Coordinator–Data–Strategy slice
-
-- Implement the coordinator, Data Research Agent, and Strategy Engineering Agent.
-- Prove materially different natural-language agendas, multi-asset data fitness/backfill/revalidation, implementation-
-  catalogue comparison, reuse/adapt/author decisions, isolated coding, admission failure/revision, canonical evidence
-  handoff, interruption, restart, injection resistance, and bounded termination across repeated real-model runs.
-- Stop at an admitted strategy/risk candidate for the initial qualification. Study design and deterministic
-  execution are the next extension rather than hidden first-slice scope.
-
-### Research-backed implementation vertical slice
-
-- M1: integrate direct Supervisor retrieval over approved indexed material, component-attached evidence/definitions,
-  bounded context selection and viable cumulative reservations. Prove review, exact acceptance, missing/conflicting
-  evidence handling and the existing authoring/recovery/Console gates.
-- Later: qualify structure-preserving ingestion and measured structural retrieval against the reviewed textbook corpus.
-- Add an optional deep-research worker only after its entry/return contract and direct-versus-delegated quality/cost
-  comparison are reviewed. Retain multi-source provenance, conflicts and gaps in supporting research evidence.
-- These later capabilities do not block original-rule authoring or M1's bounded retrieval slice. They do not create
-  another mandatory product artifact or replace component definition acceptance and independent admission.
-
-### Prospective experiment loop
-
-- Extend Quantitative Methods with prospective study design and give the Coordinator bounded protocol execution through deterministic MCP services.
-- Prove prospective design, material approval, baseline execution, bounded optimisation, result-driven but
-  non-p-hacking replanning, successor protocols, permitted asset/candidate branches, and safe early termination.
-
-### Robustness, walk-forward, and independent evaluation
-
-- Complete deterministic robustness/WFO/attribution tools where gaps remain.
-- Add the Robustness & Walk-Forward and Evaluation agents with intentionally isolated decision contexts.
-- Prove that negative specialist findings survive final synthesis.
-
-### Complex-signal lifecycle
-
-- This lifecycle and the ML Signal Research Agent are parked until the first non-ML agentic slice is qualified and the
-  roadmap explicitly reactivates them.
-- Complete feature, training, model evaluation/versioning, runtime parity, monitoring, and drift capabilities.
-- Add the ML Signal Research Agent and cross-reference MLflow lineage with Trader evidence.
-- Qualify model-backed backtest, robustness, and walk-forward paths separately from conventional strategies.
-
-### Recommendation and paper-candidate review
-
-- Add grounded coordinator synthesis over complete Evaluation evidence.
-- Create an operator-approved paper-candidate record and deterministic handoff to a separate paper-trading preparation
-  workflow.
-- Keep runtime deployment and broker mutation outside the research agent graph.
-
-### Controlled agentic qualification
-
-- Freeze an exact code, agent-program, tool-catalog, model-profile, evaluation-dataset, and environment identity.
-- Run repeated behavioral, security, recovery, scale, cost, and latency evaluation against the same freeze.
-- Record acceptance without claiming deterministic reproducibility of model wording or trajectories.
-
-## Open Design Decisions
-
-The following must be resolved during design review or the framework spike:
-
-- Which model providers and model classes are required for the first supported profile?
-- Which existing MCP tools are suitably task-level, and which should be merged, split, or replaced?
-- Which layout-aware parser passes Trader's real textbook fixtures, and which source elements and hierarchy become
-  canonical rather than derived?
-- Does typed hierarchy plus iterative hybrid retrieval meet the dossier benchmark, or do recursive summaries or a
-  claim/concept graph provide enough measured benefit to justify their complexity?
-- What source-suitability and edition-precedence rules govern multi-source conflicts, and which conflicts always
-  require an operator decision?
-- Should long-running backtest/training operations use MCP jobs immediately or remain synchronous within initial
-  bounds?
-- What repository snapshot, network, package-install, and execution policies apply to Strategy Engineering sandboxes?
-- Which research actions are pre-approved by environment, and which always interrupt?
-- Which brief/protocol fields define poor, promising, and ready-for-walk-forward routing without turning those labels
-  into universal performance claims?
-- What material-change test and revision/fork budgets should trigger automatic loop termination versus operator
-  escalation?
-- Which agent program artifacts live in Git, Trader Postgres, or MLflow, and how are their identities linked?
-- What expert-labeled scenarios and minimum quality/cost thresholds constitute promotion for each model profile?
-- Does a separate recommendation agent improve independent judgment, or does it merely duplicate Evaluation and
-  coordinator synthesis?
-
 ## Explicit Non-Goals
 
 - Compatibility with the frozen deterministic orchestration layer.
@@ -1034,11 +802,3 @@ The following must be resolved during design review or the framework spike:
 - Unbounded strategy search until a favorable result appears.
 - Framework accumulation without measured benefit.
 - Treating an LLM-generated narrative, MLflow trace, or agent checkpoint as financial evidence.
-
-## Documentation Cutover Rule
-
-Until implementation starts, current-state documents continue to describe the frozen deterministic surface and link to
-this plan as the target. During implementation, target behavior becomes current documentation only when it exists and
-has direct evidence. The
-[Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) must mark old deterministic
-agent expansion as superseded, while the repository preserves the controlled freeze as historical evidence.

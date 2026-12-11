@@ -12,8 +12,7 @@ momentum and reversal, Methods can specify how each score is calculated and ask 
 The brief records where each rule came from, which choices are still open and how an independent check could detect
 a wrong implementation.
 
-The implementation lead accepted this architecture for the authorised component-authoring workbench (M1) on 15 November 2026. The
-18 November design revision records one component-attached definition and Supervisor-led source investigation.
+Each component carries one definition with field-level provenance. The Supervisor leads the source investigation.
 For a running session, consult the [implemented role policy](../../src/trader_agents/docs/roles_and_authority.md)
 and the [qualification evidence](../../src/trader_agents/docs/qualification.md) for the particular model and task.
 
@@ -28,8 +27,7 @@ sets the system direction. Assignments and delivery progress are in [Trader Work
 
 ## Designing signal and allocation studies
 
-The Product Owner assigned prospective signal and allocation experiment design to Quantitative Methods on
-1 December 2026. Component authoring and scientific testing can end at different points. A researcher can adopt a
+Quantitative Methods designs prospective signal and allocation studies. Component authoring and scientific testing can end at different points. A researcher can adopt a
 correct implementation of downside semivariance while its predictive value remains an open question.
 
 1. Establish the intended use with the Coordinator and researcher. For semivariance, distinguish the claim that
@@ -238,7 +236,7 @@ executable meaning; a scope/configuration/semantic change yields the correspondi
 ### Momentum, reversal and capped-allocation semantic contract
 
 This is the implementation semantic profile for the
-[worked acceptance journey](../../docs/product_intent.md#authoring-contract-and-acceptance-walkthrough). The
+[worked acceptance journey](https://app.notion.com/p/3ede5fade831815aa559e89534eefe62). The
 pre-reviewed built-in example fixes 63/5-session lookbacks, 60/40 composition, top-two selection and a 40% cap, with the
 clock, numerical and provenance rules below. Independent fixture construction may use these declared values without
 reopening a design decision on every test. An ordinary operator request does not inherit them merely by mentioning
@@ -724,17 +722,3 @@ explicit failures. The existing session writer fencing applies to both accepted 
 Cross-agent continuation always rejoins Coordinator. Methods cannot directly start Engineering, Data, Knowledge or an
 evaluation worker, nor turn a source/reference calculation into another autonomous subagent. That leaves one visible
 dialogue and one accountable decision about which required evidence is still missing.
-
-## Architecture record review
-
-On 15 November 2026 the implementation lead accepted the architecture for bounded workbench implementation.
-The decision covered mission and authority, entry and readiness, context and trust, model and tool behaviour,
-evidence and recovery, termination and budgets, independent evaluation and concurrent handoffs. That review
-distinguished two entry forms. On 18 November the revised design placed original and source-supported rules in
-[one component entry with provenance per field](#operator-defined-workbench-entry). A single brief can therefore
-carry both kinds of rule while preserving the evidence required to validate each one.
-
-The decision authorises building to that contract. Registration and schema checks can establish which requests
-the implementation admits. To decide whether a model can carry the role, inspect the retained campaign for its
-exact programme, profile, cases and scope. [Implemented role policy](../../src/trader_agents/docs/roles_and_authority.md)
-and [qualification evidence](../../src/trader_agents/docs/qualification.md) record those separate decisions.

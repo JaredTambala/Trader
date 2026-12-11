@@ -11,7 +11,7 @@ should be able to answer five questions before implementing an experiment:
 5. Which scientific claim is still unsupported?
 
 The examples therefore teach the boundary between a reproducible engineering run and a research conclusion. Current
-availability is authoritative in [Product State](../../../docs/product_state.md); this page explains how to use the
+availability is authoritative in [Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418); this page explains how to use the
 available pieces together.
 
 ## The common journey
@@ -171,4 +171,4 @@ researcher-owned study design, independent review, and explicit evidence listed 
 - [Data](data.md) — source identity, session semantics, quality, executable labels, and equity feasibility.
 - [Review](review.md) — Evaluation, Adversarial, blocked outcomes, and human decisions.
 - [Core backtesting](../../trader/docs/backtesting.md) — timing, scheduling, fills, account sharing, and persistence.
-- [Product State](../../../docs/product_state.md) — current qualification boundary and unresolved work.
+- [Product State](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418) — current qualification boundary and unresolved work.

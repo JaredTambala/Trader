@@ -1,24 +1,10 @@
-# Agent Designs
+# Research agent contracts
 
-Use this workbook to decide what an agent is designed to do. The [design review register](#design-review-register) identifies each charter and its acceptance state. For a running session, check [Product State](../docs/product_state.md#agent-state), the [implemented role policy](../src/trader_agents/docs/roles_and_authority.md) and the [qualification evidence](../src/trader_agents/docs/qualification.md) before relying on that design.
-
-This is the canonical working record for the architecture of Trader's target model-backed agents. It carries accepted
-boundaries and pending decisions across review, implementation, and qualification, preventing the target from
-collapsing back into a list of responsibilities. An agent is ready for charter acceptance only when every field in the
-standard record has been reviewed. Acceptance here is a planning decision, not an implementation or qualification
-claim. Starting implementation requires a separately authorised work item.
-
-The overall control-plane direction remains in
-[Agentic Research Orchestration Redesign](agentic_orchestration_redesign.md); capability status and dependencies remain
-available as migration context in [Research Capability Roadmap](research_capability_roadmap.md). Live work assignment,
-priority, dependency, and delivery progress are maintained in Notion's
-[Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) and
-[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52). Architecture and design decisions remain
-authoritative in this workbook and its owning records.
+Use the role descriptions below to identify who owns a research artifact and who may act on it. The [runtime role policy](../src/trader_agents/docs/roles_and_authority.md) describes registered identities and their grants. [Qualification evidence](../src/trader_agents/docs/qualification.md) identifies the exercised path, profile and limits. Charter reviews and product decisions are recorded in the [agent design library](https://app.notion.com/p/3d0e5fade83181468d4dd754c117bab2).
 
 ## Research agent responsibilities
 
-Product Owner decision, 1 December 2026. **Research Coordinator** is the single agent the researcher speaks with.
+**Research Coordinator** is the single agent the researcher speaks with.
 The Console currently calls it *Research Supervisor*. The registered *Quant Research Supervisor Agent* owns
 deterministic workflow tools. Its identity in tool records and receipts does not confer a second conversational role.
 
@@ -54,7 +40,7 @@ A worked numerical example can support a decision about meaning. It carries the 
 
 For component authoring, the Supervisor selects fields supported by an exact passage. The host owns the binding and Methods owns the semantic proposal. Disputed source values remain available for human review.
 
-The component-authoring design review of 2026-11-17 adopts the
+The component workbench uses the
 [minimal authoring path](../src/trader_agents/docs/architecture.md#minimal-component-authoring-path): models own
 ambiguous research choices and implementation judgment; host code owns routine transitions, exact authority,
 accounting and independent checks. Keep bounded active working context separate from durable evidence references.
@@ -100,9 +86,7 @@ Provider schemas must express conditional role requirements already enforced at 
 required for one specialist and forbidden for another belongs in explicit complete alternatives, not a nullable
 field whose real requirement is hidden in a runtime validator. Never repair that mismatch by rewriting a model choice.
 
-Supervisor runtime decision, 18 November 2026 (Deep Agents).
-
-The approved Supervisor target uses one Deep Agents parent for component conversations and existing research
+The Supervisor design uses one Deep Agents parent for component conversations and existing research
 briefs. Specialists retain their own model/tool loops. Trader authenticates each delegation, accounts for every
 model request and checks the evidence before a human can adopt the result. The
 [Supervisor design](agent_designs/research_coordinator.md#deep-agents-supervisor) defines the cutover, the first
@@ -117,75 +101,17 @@ The native loop keeps one executable command per grant. For a bounded batch of o
 Component-authoring delegation exposes the domain task schema directly to the model. The host owns the translation
 from an admitted task and its grant to the framework's specialist dispatch arguments.
 
-## Active implementation-slice review
+## Technical references
 
-The temporary [First Agentic Implementation Slice — Review Plan](agent_designs/first_agentic_slice_implementation_plan.md)
-turns the selected Coordinator–Data–Strategy direction into gates, workstreams, concurrency, evaluation scenarios and a
-definition of done for user review. It authorizes no implementation. After acceptance, durable architecture decisions
-must be incorporated into the three owning agent records and delivery dependencies into the roadmap; the temporary
-plan should then be deleted or reduced to unresolved implementation notes.
-
-## Design review register
-
-| Agent | Responsibility boundary | Complete architecture record | Pattern review | Current review state |
-| --- | --- | --- | --- | --- |
-| [Research Coordinator](agent_designs/research_coordinator.md) | accepted | accepted for first slice; dialogic extension pending concrete contracts | accepted for first slice | Charter accepted; first-slice supervisor, policy, concurrency, recovery, and specialist-handoff patterns accepted on 2026-09-01. Dialogic product requirements recorded on 2026-11-14; expanded interface and model qualification remain pending. |
-| [Data Research Agent](agent_designs/data_research.md) | accepted | accepted for first slice; workbench Data lifecycle extension proposed | accepted for first slice | Multi-asset scope and bounded acquisition baseline accepted. Source-aware durable acquisition, profile qualification, correction/impact and operation-attributed recovery extension proposed on 2026-11-14. |
-| [Knowledge Research Agent](agent_designs/knowledge_research.md) | optional deep-investigation boundary accepted | deferred detailed worker record | benefit must be demonstrated | Supervisor owns research intent and ordinary retrieval. Deep research is an optional bounded delegation, not a mandatory authoring stage or M1 dependency. |
-| [Quantitative Methods Agent](agent_designs/quantitative_methods.md) | accepted | component authoring reviewed; signal and allocation study design assigned | component path reviewed | Owns the mathematical definition, reference cases and prospective component studies. The implementation evidence distinguishes the available authoring path from the study-design target. |
-| [Strategy Engineering Agent](agent_designs/strategy_engineering.md) | accepted | accepted for first slice and authorized pure-component authoring | accepted for bounded model/tool implementation; extended qualification pending | Reusable component authoring/admission, canonical meaning projection, independent cases and exact human decisions reviewed on 2026-11-15. Extended runtime delivery remains separately verified. |
-| [Robustness & Walk-Forward Agent](agent_designs/robustness_walk_forward.md) | accepted | pending | pending | Multi-agent plan design, pre-approved-envelope authority, and direct plan-pinned specialist execution are accepted; the remaining standard record is pending. |
-| [Durable Research Operation Model](agent_designs/long_running_operation_model.md) | service boundary | accepted | accepted | Backtest, optimisation, WFO, and training use one durable job contract; synchronous calls are limited to bounded preflight, reads, commands, and reconciliation. |
-| ML Signal Research Agent | parked | pending | pending | Intentionally deferred on 2026-08-28; it does not block the first Coordinator–Data–Strategy implementation slice. |
-| Evaluation Agent | provisional responsibility only | pending | pending | Not yet reviewed through the standard record. |
-
-Hypothesis generation remains a responsibility inside other agents unless a later evaluation justifies a separate
-agent. Recommendation synthesis remains with the coordinator unless measured independence benefit justifies a new
-identity. Neither is an unreviewed implied agent in this register.
-
-Experiment execution is deliberately absent from the agent register. An approved main protocol is compiled and run by
-deterministic MCP execution/job services invoked by the Research Coordinator. Approved robustness/WFO plans use a
-separate plan-pinned deterministic execution surface invoked by their owning specialist. Execution has no exclusive
-research judgment and therefore does not justify an LLM identity.
-
-ML Signal Research remains a future target, not part of the active architecture gate. Its record, patterns, model
-profile, MLflow tool surface, and deterministic ML lifecycle prerequisites are parked until the first non-ML agentic
-slice is implemented and qualified.
-
-## Standard agent architecture record
-
-Every agent design must specify all of the following:
-
-1. **Mission**: the bounded outcome the agent exists to produce.
-2. **Exclusive decisions**: judgments only this agent may make and decisions expressly reserved elsewhere.
-3. **Entry contract**: delegation fields, canonical inputs, approvals, and readiness conditions required to start.
-4. **Context boundary**: conversation, artifacts, summaries, and previous work it may see, plus context intentionally
-   withheld.
-5. **Trust model**: untrusted inputs and defenses against prompt injection, misleading artifacts, and authority claims
-   embedded in data.
-6. **Model program**: instructions, structured output schema, model-profile requirements, version identity, and any
-   permitted model selection.
-7. **Capability surface**: MCP tools and resources available to the role, including state- or policy-driven narrowing.
-8. **Internal control loop**: how the model plans, selects tools, observes results, revises, and decides it has enough
-   evidence.
-9. **Durable state**: what survives interruption, what remains ephemeral, and what must never be persisted.
-10. **Evidence-return contract**: findings, canonical refs, uncertainty, blockers, unresolved questions, consumed
-    budget, and advisory next actions returned to the coordinator.
-11. **Termination and escalation**: completion, revision, contradiction, budget exhaustion, missing authority, and
-    fail-closed conditions.
-12. **Evaluation contract**: representative scenarios, forbidden behaviors, trajectory constraints, grounding,
-    independence, recovery, cost, latency, and quality thresholds.
-13. **Concurrency and handoff rules**: parallel work, dependency joins, mutation conflicts, cancellation, and the
-    requirement that cross-agent work returns through the coordinator.
-
-The record describes product architecture, not one framework API. Pattern and framework choices are reviewed only
-after the agent boundaries are complete, so framework conveniences do not determine domain authority.
+- [Coordinator](agent_designs/research_coordinator.md), [Data Research](agent_designs/data_research.md) and [Strategy Engineering](agent_designs/strategy_engineering.md) specify the responsibilities and evidence exchanged at each handoff.
+- [Quantitative Methods](agent_designs/quantitative_methods.md), [Knowledge Research](agent_designs/knowledge_research.md) and [Robustness & Walk-Forward](agent_designs/robustness_walk_forward.md) describe the domain boundaries for study design, source investigation and longitudinal challenges.
+- [Durable operation model](agent_designs/long_running_operation_model.md) specifies the job lifecycle. The [qualification reference](agent_designs/first_agentic_slice_implementation_plan.md) identifies tests of model choice, authority and recovery.
 
 ## Shared design principles
 
 ### Supervisor-led knowledge and component definitions
 
-The 2026-11-18 user-approved design makes the Supervisor responsible for the research conversation, framing the
+The Supervisor owns the research conversation, framing the
 question, bounded knowledge retrieval through MCP, interpreting findings and presenting a proposed definition for
 human review. It may delegate an extended source investigation when isolation or expertise justifies the additional
 calls. A knowledge worker returns cited findings, conflicts, gaps and measured usage; it neither approves component
@@ -266,14 +192,13 @@ limits explicit. A descriptive overview grants no additional execution authority
   Evaluation. Required failed dependencies block advancement; late returns retain their original revision. The
   [specialist integration target](agent_designs/research_coordinator.md#specialists-in-the-continuing-conversation)
   maps the existing roles, handoffs, event-driven continuation and review gates into the workbench. Operator-defined
-  Methods input and Engineering admission of reusable components have been authorized for implementation in the
-  workbench milestone on 2026-11-15. Their owning records define the concrete entry and admission boundaries; runtime
+  Methods input and Engineering admission of reusable components have distinct authority. Their owning records define the concrete entry and admission boundaries; runtime
   allowlists, implementation and model qualification must still be verified before claiming those capabilities.
 - A continuing public research conversation may span multiple bounded attempts. Each actionable turn binds exact
   working-object revisions, human intent and current authority; a completed attempt is not reopened by pretending that
   ordinary follow-up is an interrupt resume. The model chooses and revises work from actual tool evidence. Conversation
   storage, a chat panel or phrase-triggered demonstration does not establish that behaviour. See the
-  [agentic interaction requirements](../docs/product_intent.md#agentic-interaction-requirements) and the
+  [agentic interaction requirements](https://app.notion.com/p/3ede5fade831815aa559e89534eefe62) and the
   [Coordinator target](agent_designs/research_coordinator.md#dialogic-research-interaction-target); the concrete component-authoring worker now binds exact public turns to the existing Coordinator and genuine
   specialists. Deterministic execution/recovery checks do not satisfy the still-unmet real-model qualification gate.
 - Human UI edits and conversational work use the same canonical artifact/version semantics. Permitted reads, checks and
@@ -285,7 +210,7 @@ limits explicit. A descriptive overview grants no additional execution authority
   the Coordinator must explicitly delegate those local writes. This permission grants no Engineering work or
   adoption. Reference cases are bound to accepted meaning and cannot be rewritten by the coding agent to pass a
   candidate. Pre-run adoption requires component evidence, not an invented backtest or scientific verdict. The
-  [authoring contract and walkthrough](../docs/product_intent.md#authoring-contract-and-acceptance-walkthrough)
+  [authoring contract and walkthrough](https://app.notion.com/p/3ede5fade831815aa559e89534eefe62)
   connects the owning Methods/Engineering contracts to current source and the remaining delivery gaps.
 - Canonical domain artifacts are research evidence. Agent messages, generated summaries, checkpoints, traces, and
   hidden reasoning are not substitutes for that evidence.
@@ -300,7 +225,7 @@ limits explicit. A descriptive overview grants no additional execution authority
   Corrections create linked successors and preserve original replay inputs/results. Recovery reconciles exact effect
   identities before retry; current data availability alone cannot attribute an interrupted acquisition. The
   [Data lifecycle contract](agent_designs/data_research.md#acquisition-qualification-and-correction-contract) and
-  [recovery matrix](../docs/product_intent.md#data-and-recovery-readiness-review) define the proposed workbench extension.
+  [recovery matrix](https://app.notion.com/p/3ede5fade831815aa559e89534eefe62) define the proposed workbench extension.
   Deterministic owning services resolve operations; no general reconciliation agent or broker authority is introduced.
 - Revisions, retries, candidate changes, and scope changes preserve immutable branch and attempt lineage. Negative
   evidence, failed trials, and dissent are never overwritten by a later favorable result.
@@ -315,30 +240,7 @@ limits explicit. A descriptive overview grants no additional execution authority
 - Framework and design patterns must implement accepted agent boundaries. A convenient framework abstraction cannot
   silently redefine authority, artifact ownership, context isolation, or handoff rules.
 
-## Review workflow and shared pattern gate
-
-Every agent must be questioned and recorded through the same template before that identity is implemented.
-Responsibility rows above are working hypotheses, not accepted designs. The active review now completes the
-Coordinator, Data Research, and Strategy Engineering records and their shared patterns first; parked or later-slice
-agents do not block that implementation slice. Create an owning document under `plans/agent_designs/` when review
-begins, and link it from the register. For each implementation slice, perform a pattern review of:
-
-- supervisor with subagents and agents exposed as tools;
-- custom workflow nodes around model/tool loops;
-- repeated same-specialist fan-out and specialist-owned reconciliation;
-- context-isolated independent Evaluation;
-- coding-agent workspace and admission patterns;
-- model-owned versus deterministic routing and validation;
-- parallel dispatch, join, interrupt, cancellation, and recovery; and
-- whether any proposed standalone agent lacks an exclusive decision and should instead be a tool or responsibility.
-
-The pattern review selects mechanisms that implement the accepted boundaries. It must not silently change authority,
-artifact ownership, context isolation, or the requirement that every specialist return rejoins the coordinator.
-
-## Accepted first-slice pattern review
-
-The user authorized implementation of the reviewed Coordinator–Data–Strategy slice on 2026-09-01. The following shared
-patterns are accepted for that slice and are now bound to the measured LangGraph runtime selection:
+## Coordinator and specialist architecture
 
 - **Supervisor with specialist capabilities:** the Coordinator is the only user-facing model. Data Research and
   Strategy Engineering are versioned specialist model programs exposed to the coordinator runtime as bounded
@@ -385,8 +287,7 @@ agent behavior is an offline qualification concern and cannot be replaced by the
 
 ### Accepted first-slice runtime pattern
 
-The runtime choice below describes the implemented baseline. The Product Owner's framework-reuse direction now
-requires the generic model/tool machinery to be replaced through the boundary in
+The runtime choice below describes the implemented baseline. The design isolates generic model/tool machinery at the boundary in
 [Framework integration and replacement boundary](#framework-integration-and-replacement-boundary).
 LangGraph remains the orchestration choice; selecting it did not establish that each custom mechanism was necessary.
 

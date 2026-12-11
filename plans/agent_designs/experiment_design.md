@@ -1,12 +1,12 @@
 # Experiment Design Agent Design
 
-**Historical proposal, superseded 1 December 2026.** The Product Owner assigned signal and allocation study design
+**Historical protocol reference.** Signal and allocation study design belongs
 to [Quantitative Methods](quantitative_methods.md#designing-signal-and-allocation-studies). The [current role
 map](../agent_designs.md#research-agent-responsibilities) assigns baseline backtests to the Coordinator and
 longitudinal challenges to Robustness & Walk-Forward. Human approval, protected evidence, immutable protocols
 and independent review carry forward. Runtime actor names and retained protocol records keep their original meaning.
 
-The October 2026 proposal below records the rationale and requirements that preceded this decision.
+The protocol terms below describe earlier records that a reviewer may encounter.
 
 ## Established design constraints
 

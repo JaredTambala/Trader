@@ -111,11 +111,11 @@ Pass the exact canonical reference, its domain owner, producer, requester, actor
 
 ## Target Orchestrated Supplied-Strategy Workflow
 
-The historical workflow used a coordinator delegating to Data and Experiment Design, pausing for approval, running a fixed plan and handing evidence to independent specialists. That account belongs to the [frozen target design](../product_state.md#target-orchestration-position-frozen). The current model-backed runtime has its own registered specialist capabilities and checks returned evidence by identity. The [agent manual](../_packages/trader_agents/docs/architecture.md) explains its current execution boundary. General Robustness and final Evaluation specialist graphs in the target design are not steps a caller can dispatch after a backtest.
+The historical workflow used a coordinator delegating to Data and Experiment Design, pausing for approval, running a fixed plan and handing evidence to independent specialists. That account belongs to the [frozen target design](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418). The current model-backed runtime has its own registered specialist capabilities and checks returned evidence by identity. The [agent manual](../_packages/trader_agents/docs/architecture.md) explains its current execution boundary. General Robustness and final Evaluation specialist graphs in the target design are not steps a caller can dispatch after a backtest.
 
 ### Specialist Task And Result Flow
 
-In the frozen design, a specialist task named a permitted action and output slot. A role-specific handler parsed the request and a shell validated the returned canonical handoff. Data returned scope and quality evidence. Experiment Design proposed an immutable protocol, and an operator decided its requested approvals. The earlier [deterministic specialist and composition record](../product_state.md#frozen-deterministic-baseline-removed) preserves those contracts, route-selection rules and fail-closed conditions for interpreting old evidence.
+In the frozen design, a specialist task named a permitted action and output slot. A role-specific handler parsed the request and a shell validated the returned canonical handoff. Data returned scope and quality evidence. Experiment Design proposed an immutable protocol, and an operator decided its requested approvals. The earlier [deterministic specialist and composition record](https://app.notion.com/p/3d0e5fade831812ab92cf6bfa1675418) preserves those contracts, route-selection rules and fail-closed conditions for interpreting old evidence.
 
 ### Declaration, Resume, And Deterministic Execution
 
@@ -123,7 +123,7 @@ In that same revision the fixed `supplied_implementation_to_evidence` compiler a
 
 ### Current Delivery Focus
 
-The [research capability roadmap](../_plans/research_capability_roadmap.md) preserves the delivery sequence that established the knowledge, admission, Data, baseline, optimisation and review stages. Earlier candidate/stack regressions document methodology lineage. The current implementation identity and specification route for new work is the [supplied-source walkthrough](#worked-implementation-to-evidence-walkthrough).
+The [research capability roadmap](../../plans/research_capability_roadmap.md) preserves the delivery sequence that established the knowledge, admission, Data, baseline, optimisation and review stages. Earlier candidate/stack regressions document methodology lineage. The current implementation identity and specification route for new work is the [supplied-source walkthrough](#worked-implementation-to-evidence-walkthrough).
 
 ## Deferred Walk-Forward Optimisation Workflow
 

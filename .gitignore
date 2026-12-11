@@ -224,3 +224,14 @@ __marimo__/
 /agent-trajectory.json
 /agent-trajectory.jsonl
 *:Zone.Identifier
+
+# Optional local copies of contributor guidance
+/AGENTS.md
+/apps/trader-console/AGENTS.md
+/apps/trader-console/CLAUDE.md
+/docs/development_harness.md
+/docs/test_architecture.md
+/docs/python_code_quality.md
+/docs/functional_refactoring_control_document.md
+/docs/documentation_quality_gate.md
+/agent_docs/

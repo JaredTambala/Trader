@@ -5,7 +5,7 @@ brief and current work authority visible through history pressure. Required cont
 stop. Repository excerpts remain bounded working context. Candidate reads and check detail survive unrelated tools
 until the candidate is changed or its workspace is replaced. These transient contents never enter checkpoints.
 
-The 2026-11-17 [minimal authoring review](../../src/trader_agents/docs/architecture.md#minimal-component-authoring-path)
+The [minimal authoring path](../../src/trader_agents/docs/architecture.md#minimal-component-authoring-path)
 keeps implementation judgment in Engineering and numerical truth in independent deterministic checks. Construction
 retains bounded repository excerpts across workspace/search operations, while durable state retains references and
 outcomes rather than source dumps. Recovery rereads needed source under the original grant. A complete brief names
@@ -20,15 +20,7 @@ After a nonempty write, old repository excerpts leave the construction prompt; e
 The retained-candidate repair diagnostic uses one model request followed by host-driven MCP checks, with the
 original meaning and independent oracle unchanged. It does not establish resumable product repair or Console completion.
 
-Design status: architecture record accepted.
-
-Last reviewed: 2026-11-14 (reusable-component workbench extension proposed; first-slice acceptance is unchanged).
-
-This document is the canonical build-lifecycle architecture record for the Strategy Engineering Agent. Review status
-and shared principles are maintained in the parent [Agent Designs](../agent_designs.md) workbook. System-level direction
-remains in [Agentic Research Orchestration Redesign](../agentic_orchestration_redesign.md). Work assignment and delivery
-progress are maintained in Notion's
-[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52).
+The [role map](../agent_designs.md#research-agent-responsibilities) defines the handoff to other agents. [Charter reviews and delivery decisions](https://app.notion.com/p/3d0e5fade83181468d4dd754c117bab2) are in Notion.
 
 Component entry prepares the exact work record and accepted brief through accounted MCP commands before model
 judgment. Each command uses the existing durable grant, native tools node and authority guards. Failed preparation
@@ -128,7 +120,7 @@ role policy, recovery and qualification must precede enabling these new implemen
 
 ### Authoring submission and admission contract
 
-For the [momentum/reversal and capped-allocator journey](../../docs/product_intent.md#authoring-contract-and-acceptance-walkthrough),
+For the [momentum/reversal and capped-allocator journey](https://app.notion.com/p/3ede5fade831815aa559e89534eefe62),
 the [Methods contract](quantitative_methods.md#momentum-reversal-and-capped-allocation-semantic-contract) fixes the
 mathematical behavior. This section proposes the lifecycle that turns that accepted meaning into a retained component.
 The names below describe required values and records, not new Python classes, registered artifact types or HTTP/MCP
@@ -256,7 +248,7 @@ truthfully and never constitutes automatic human adoption.
 
 ### Canonical reusable-component boundary
 
-Execution of this authoring design was authorized on 2026-11-15. These are implementation contracts for the bounded
+These are implementation contracts for the bounded
 workbench journey; delivery and actual-model qualification still require executable evidence. Replaced internal
 contracts have one reader and writer after cutover. Update callers, fixtures and documentation together; remove the
 superseded representation rather than adding aliases, duplicate schemas, fallback readers or dual writes.

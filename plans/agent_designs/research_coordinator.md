@@ -12,18 +12,9 @@ not a permanent momentum-specific prompt or an optional similarity-ranked passag
 
 Select a starting location from actual book reads for each external reading used in a proposal. Leave the selection empty for an independent idea. On a source-backed Console proposal, select the fields the passages support. Trader carries their values and citations to Methods, and preserves disputed fields as open questions. A missing observation stays open or takes a clearly attributed proposal for the human to review.
 
-Design status: architecture record and first-slice patterns accepted.
+The [role map](../agent_designs.md#research-agent-responsibilities) defines the handoff to other agents. [Charter reviews and delivery decisions](https://app.notion.com/p/3d0e5fade83181468d4dd754c117bab2) are in Notion.
 
-Last reviewed: 2026-11-18 (Supervisor-led retrieval target; existing runtime qualification is unchanged).
-
-This document is the canonical build-lifecycle architecture record for the Research Coordinator. Review status and
-shared principles are maintained in the parent [Agent Designs](../agent_designs.md) workbook. System-level direction
-remains in [Agentic Research Orchestration Redesign](../agentic_orchestration_redesign.md). Work assignment and delivery
-progress are maintained in Notion's
-[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52).
-
-The responsibility boundary and complete architecture record were accepted in design review on 2026-08-24. The shared
-first-slice pattern review, concrete schemas, development model profile, decide/commit recovery boundary, semantic loop
+The concrete schemas, development model profile, decide/commit recovery boundary, semantic loop
 guard, and operator cancellation transition are implemented. The rejected Qwen 9B profile failed the bounded
 role-selection and ambiguity contract. The replacement LFM 2.5 8B profile selected only Data for three equivalent
 readiness briefs but failed the material-ambiguity case by proposing executable Data work. It is not accepted for
@@ -52,7 +43,7 @@ When Methods returns a verified rejection without a clarification question, the 
 in final review. A verified failed or blocked Engineering assignment with a public blocker also goes straight to review. Its repeated assignment question is not permission to try again. The delegation tool is unavailable for that review. The decision retains the specialist blocker
 even if the final response fails validation.
 
-The 2026-11-17 [minimal authoring review](../../src/trader_agents/docs/architecture.md#minimal-component-authoring-path)
+The [minimal authoring path](../../src/trader_agents/docs/architecture.md#minimal-component-authoring-path)
 keeps the Coordinator for clarification, specialist selection and evidence-based public explanation. Known
 housekeeping transitions, numerical checks and human decisions are not delegated to model judgment. The worker
 brief must include exact accepted meaning, evidence pins, authority, interfaces and remaining resources. A summary
@@ -141,7 +132,7 @@ it must not silently become a source-supported definition. The implemented autho
 reads. Supported component fields require matching observed values and an independent formal check of the
 active generation. Real-model acceptance is tracked separately from the controlled integration proof.
 
-The [agentic workbench requirements](../../docs/product_intent.md#agentic-interaction-requirements) extend the product
+The [agentic workbench requirements](https://app.notion.com/p/3ede5fade831815aa559e89534eefe62) extend the product
 entry from a single brief to continuing collaboration over research objects and multiple bounded attempts. This is a
 target extension, not a claim that the current runtime accepts arbitrary turns or that its model profile is qualified.
 The original first-slice contract and its qualification evidence remain scoped to that implementation.
@@ -189,7 +180,7 @@ role/tool contracts must be designed and tested in those items before implementa
 
 ### Public conversation and turn contract
 
-The user authorized execution of the authoring workbench on 2026-11-15. A continuing conversation is the durable human
+A continuing conversation is the durable human
 interaction; a `ResearchSession` is one bounded attempt with its own authority, budget and terminal result. Starting
 with an idea requires no dummy implementation, dataset or backtest. A follow-up creates a linked new attempt instead
 of pretending a completed attempt is an interrupt resume.
@@ -308,7 +299,7 @@ and accounts for already-started work and late returns rather than claiming that
 
 ### Worked specialist handoffs
 
-The [authoring acceptance walkthrough](../../docs/product_intent.md#authoring-contract-and-acceptance-walkthrough)
+The [authoring acceptance walkthrough](https://app.notion.com/p/3ede5fade831815aa559e89534eefe62)
 now specifies the first component-authoring slice. Its Methods record owns exact mathematical input/output semantics;
 its Engineering record owns immutable submission, independent checks and pre-run human adoption. The Coordinator must
 distinguish semantic acceptance, authoring authority, technical admission and human adoption in its public questions

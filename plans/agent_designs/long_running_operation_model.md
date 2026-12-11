@@ -1,7 +1,6 @@
 # Durable Research Operation Model
 
-Status: accepted design decision (2026-10-11). This document resolves the long-running operation gate in TRD-105. It
-specifies the execution boundary for deterministic backtest, optimisation, walk-forward (WFO), and training work. It
+This document specifies the execution boundary for deterministic backtest, optimisation, walk-forward (WFO), and training work. It
 is a contract and ownership decision, not a claim that the future WFO or training producers are implemented.
 
 ## Decision
@@ -84,7 +83,7 @@ The proposed [Data lifecycle extension](data_research.md#acquisition-qualificati
 durability principles for acquisition and correction, while preserving the current four-kind operation contract.
 It requires an explicit Data operation schema/adapter decision before implementation; the existing Console
 qualification worker is not an acquisition executor. The
-[cross-package recovery matrix](../../docs/product_intent.md#recovery-matrix) specifies evidence, ownership and user
+[cross-package recovery matrix](https://app.notion.com/p/3ede5fade831815aa559e89534eefe62) specifies evidence, ownership and user
 actions across these boundaries. A recovery command must record inspected evidence, expected operation revision,
 authenticated authority and resolution idempotently. “Inspect” does not execute again; “retry” requires a proof of
 non-duplication or an explicitly admitted successor attempt. Unresolved provider effects remain ambiguous even if the
