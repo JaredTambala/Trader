@@ -104,6 +104,7 @@ def test_guard_respects_existing_hooks(guard_repository: Path) -> None:
 
 
 NOTION_PAGES = """approval_page_id: 00000000-0000-4000-8000-000000000001
+vision_page_id: 00000000-0000-4000-8000-000000000003
 state_page_id: 00000000-0000-4000-8000-000000000002
 """
 
@@ -425,3 +426,36 @@ def test_scope_transport_uses_read_only_notion_api(monkeypatch):
     with pytest.raises(notion_scope.ScopeError, match="HTTP 403"):
         notion_scope.state_revision("00000000-0000-4000-8000-000000000001")
     assert requests == [("GET", "/v1/pages/00000000-0000-4000-8000-000000000001")]
+
+def test_scope_reader_retries_a_short_notion_rate_limit(monkeypatch):
+    """A bounded Retry-After can recover a read without replacing the authoritative response."""
+    from tools import notion_scope
+
+    waits = []
+    statuses = iter((429, 200))
+
+    class RateLimited:
+        def __init__(self, host, timeout):
+            self.status = next(statuses)
+
+        def request(self, method, path, headers):
+            assert method == "GET"
+
+        def getresponse(self):
+            return self
+
+        def getheader(self, name, default):
+            assert name == "Retry-After"
+            return "1"
+
+        def read(self, limit):
+            return b'{"ok": true}'
+
+        def close(self):
+            pass
+
+    monkeypatch.setenv("NOTION_TOKEN", "fixture")
+    monkeypatch.setattr(notion_scope, "HTTPSConnection", RateLimited)
+    monkeypatch.setattr(notion_scope.time, "sleep", waits.append)
+    assert notion_scope._notion_get("blocks", "00000000-0000-4000-8000-000000000001") == {"ok": True}
+    assert waits == [1]

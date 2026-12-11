@@ -95,6 +95,7 @@ class Track:
     merge: MergePlan
     checks: tuple[Check, ...]
     evidence: Evidence
+    scope_page_id: str | None = None
     ports: tuple[int, ...] = ()
 
 
@@ -108,6 +109,7 @@ class HarnessConfig:
     state_dir: Path
     approval_page_id: str
     state_page_id: str
+    vision_page_id: str
     tracks: tuple[Track, ...]
 
 
@@ -197,8 +199,9 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
     try:
         approval_page_id = notion_scope.notion_id(document.get("approval_page_id"))
         state_page_id = notion_scope.notion_id(document.get("state_page_id"))
+        vision_page_id = notion_scope.notion_id(document.get("vision_page_id"))
     except ValueError as exc:
-        raise HarnessError("Set approval_page_id and state_page_id to their owning Notion page UUIDs") from exc
+        raise HarnessError("Set approval_page_id, state_page_id and vision_page_id to their owning Notion page UUIDs") from exc
     raw_tracks = document.get("tracks")
     if not isinstance(raw_tracks, list) or not raw_tracks:
         raise HarnessError("tracks must be a non-empty list")
@@ -265,6 +268,10 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
             after=_strings(raw_merge.get("after", []), f"{track_id}.merge.after"),
         )
         raw_evidence = _mapping(item.get("evidence"), f"{track_id}.evidence")
+        try:
+            page_id = notion_scope.notion_id(item["scope_page_id"]) if "scope_page_id" in item else None
+        except ValueError as exc:
+            raise HarnessError(f"Invalid {track_id}.scope_page_id UUID") from exc
         tracks.append(
             Track(
                 track_id=track_id,
@@ -273,6 +280,7 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
                 ),
                 title=_string(item.get("title"), f"{track_id}.title"),
                 branch=branch,
+                scope_page_id=page_id,
                 ports=_service_ports(item.get("ports"), used_ports),
                 depends_on=_strings(item.get("depends_on", []), f"{track_id}.depends_on"),
                 workspace_files=tuple(workspace_files),
@@ -303,6 +311,7 @@ def load_config(manifest: Path, root: Path | None = None) -> HarnessConfig:
         state_dir=repository_root / state_dir,
         approval_page_id=approval_page_id,
         state_page_id=state_page_id,
+        vision_page_id=vision_page_id,
         tracks=tuple(tracks),
     )
 
@@ -391,6 +400,33 @@ def _state_path(config: HarnessConfig, track: Track) -> Path:
     return config.state_dir / f"{track.track_id}.json"
 
 
+def _item_pages(config: HarnessConfig, track: Track) -> dict[str, str]:
+    tracks = _source_tracks(config, track) if track.merge.mode == "integration" else (track,)
+    pages = {}
+    for item in tracks:
+        if not item.scope_page_id:
+            raise HarnessError(f"Declare the owning Notion work item UUID as {item.track_id}.scope_page_id")
+        pages[item.track_id] = item.scope_page_id
+    if config.approval_page_id in {config.vision_page_id, config.state_page_id, *pages.values()}:
+        raise HarnessError("Keep the decision on a separate Notion page from its reviewed sources")
+    return pages
+
+
+def scope_template(config: HarnessConfig, track_id: str) -> dict[str, Any]:
+    """Prepare source fingerprints for human inspection without recording an approval."""
+    track = _track(config, track_id)
+    items = _item_pages(config, track)
+    scope = [*track.merge.after, track_id] if track.merge.mode == "integration" else [track_id]
+    return {
+        "decision": "proposed",
+        "scope": scope,
+        "reviewed_on": datetime.now(UTC).date().isoformat(),
+        "authority": "",
+        **notion_scope.state_revision(config.state_page_id),
+        "sources": notion_scope.source_pins(config.vision_page_id, items),
+    }
+
+
 def inspect_scope(config: HarnessConfig, track_id: str, block_id: str) -> notion_scope.ScopeDecision:
     """Read the authoritative decision on the configured page for this exact scope."""
     track = _track(config, track_id)
@@ -402,6 +438,7 @@ def inspect_scope(config: HarnessConfig, track_id: str, block_id: str) -> notion
     try:
         return notion_scope.read_decision(
             config.approval_page_id, block_id, (*sources, track_id), config.state_page_id, reviewer,
+            config.vision_page_id, _item_pages(config, track),
         )
     except notion_scope.ScopeError as exc:
         raise HarnessError(str(exc)) from exc
@@ -1016,6 +1053,8 @@ def _parser() -> argparse.ArgumentParser:
             action.add_argument("--commit", required=True)
         if name == "landing-approve":
             action.add_argument("--notes", required=True)
+    template = subparsers.add_parser("scope-template", help="Prepare Notion source fingerprints for human review")
+    template.add_argument("track")
     for name in ("inspect-scope", "review-scope"):
         action = subparsers.add_parser(name, help="Read the exact human decision from Notion")
         action.add_argument("track")
@@ -1078,6 +1117,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "landing-verify":
             verify_landing(config, args.track, args.commit)
             print(f"Verified {args.commit} on local main. No push was performed.")
+        elif args.command == "scope-template":
+            print(json.dumps(scope_template(config, args.track), indent=2))
         elif args.command == "inspect-state":
             print(json.dumps(notion_scope.state_revision(config.state_page_id), indent=2))
         elif args.command == "inspect-scope":

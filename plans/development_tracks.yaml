@@ -8,6 +8,7 @@ repository:
   state_dir: .trader-development/state
 
 approval_page_id: 3ede5fad-e831-815a-a559-e89534eefe62
+vision_page_id: 432e5fad-e831-81db-8348-f4d6b556bbb5
 state_page_id: 3d0e5fad-e831-812a-b92c-f6bfa1675418
 
 tracks:
