@@ -4,7 +4,7 @@
 
 If the replay produced a signal and no trade, start by looking for a proposal. A strategy can describe what it observed without asking for an order. An order can also reach risk and be rejected. Those outcomes leave different evidence and neither changes the account by itself.
 
-A strategy author implements `Strategy.evaluate(context)`. The context contains the market window and account visible at the decision time. `StrategyOutput` carries the proposed orders and observations. The object can retain strategy-specific state across calls within a run. The wrapper constructs it, injects its configuration and optional research provenance, and supplies a fresh instance when a new trial needs one. Maintained indicators and signals are ordinary Python components that can be composed inside this boundary. See the [public signatures](../../../docs/reference/api/strategies.md).
+A strategy author implements `Strategy.evaluate(context)`. The context contains the market window and account visible at the decision time. `StrategyOutput` carries the proposed orders and observations. The object can retain strategy-specific state across calls within a run. The wrapper constructs it, injects its configuration and optional research provenance, and supplies a fresh instance when a new trial needs one. Maintained indicators and signals are ordinary Python components that can be composed inside this boundary. See the [public signatures](https://trader.readthedocs.io/en/latest/packages/trader/api/#strategy-and-prediction).
 
 ## Component responsibilities
 

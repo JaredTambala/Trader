@@ -10,26 +10,16 @@ Choose a question, then follow the behavioural explanation or open the exact con
 
 | Question | Reference destination |
 | --- | --- |
-| What does a strategy receive and return? | [Strategy evaluation and risk](_packages/trader/strategy_and_risk.md) explains what the host supplies and checks. The [Strategy API](reference/api/strategies.md) gives the signatures. |
-| Which fields can a backtest specification contain? | [Backtest API](reference/api/backtest.md) and [backtesting journey](journeys.md) |
-| How are risk decisions represented? | [Risk API](reference/api/risk.md) and [risk concepts](_packages/trader/strategy_and_risk.md) |
+| What does a strategy receive and return? | [Strategy evaluation and risk](_packages/trader/strategy_and_risk.md) explains what the host supplies and checks. The [Strategy API](https://trader.readthedocs.io/en/latest/packages/trader/api/#strategy-and-prediction) gives the signatures. |
+| Which fields can a backtest specification contain? | [Backtest API](https://trader.readthedocs.io/en/latest/packages/trader/api/#historical-replay-and-result-inspection) and [backtesting journey](journeys.md) |
+| How are risk decisions represented? | [Risk API](https://trader.readthedocs.io/en/latest/packages/trader/api/#risk-brokerage-and-accounts) and [risk concepts](_packages/trader/strategy_and_risk.md) |
 | Which events and payloads are persisted? | [Core data model](_packages/trader/data_model.md) and [event store](_packages/trader/event_store.md) |
 | Which MCP tool envelope should a client send? | [MCP contracts](_packages/trader_mcp/contracts.md) |
 | Which Console endpoint or schema is available? | [Console usage](_packages/trader_console_api/usage.md) |
 
 ## Generated Python API
 
-These pages are generated from the public Python modules configured in
-`mkdocs.yml`. The generated page is the only reference source for each listed
-contract; prose pages link here instead of copying signatures.
-
-- [Strategy contracts](reference/api/strategies.md)
-- [Risk contracts](reference/api/risk.md)
-- [Backtest contracts](reference/api/backtest.md)
-- [Research implementation and evidence](reference/api/research.md)
-
-The generated pages expose public names, signatures, type information, and
-docstrings. The source package owns the implementation and its docstrings.
+The published [core API](https://trader.readthedocs.io/en/latest/packages/trader/api/) and [research API](https://trader.readthedocs.io/en/latest/packages/trader_research/api/) render selected signatures and docstrings from the package source. In an offline checkout, use the [strategy](../src/trader/strategies/__init__.py), [risk](../src/trader/risk/__init__.py), [backtest](../src/trader/backtest/__init__.py) and [research foundation](../src/trader_research/foundation/__init__.py) exports to inspect the available objects.
 
 ## Package-owned reference
 
