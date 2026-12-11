@@ -9,9 +9,13 @@ Non-goals: Real providers, Postgres recovery, symbol discovery, orchestration ro
 
 from __future__ import annotations
 
+from copy import deepcopy
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
+
+import pytest
 
 from tests.support.duckdb_store import DuckDBEventStore
 from trader.event_store import EventStore, NoOpEventStore
@@ -25,6 +29,7 @@ from trader_research.data import (
 )
 from trader_research.foundation import InMemoryResearchArtifactStore
 from trader_research.foundation.artifacts import (
+    ResearchArtifactNotFound,
     ResearchArtifactRecord,
     ResearchArtifactStoreError,
 )
@@ -249,10 +254,58 @@ def test_data_ensure_backfill_non_dry_run_uses_injected_runner(tmp_path: Path) -
     assert len(calls) == 1
 
 
-def test_data_load_recovers_prepared_operation_without_repeating_provider(
+def test_overlapping_backfills_do_not_share_completion(tmp_path: Path) -> None:
+    """B's twelve bars are available while A's interrupted zero-row result remains unresolved."""
+    store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
+    journal = _FailTerminalEvidenceOnceStore()
+    calls = []
+
+    def runner(request: DataEnsureLoadedRequest, events: EventStore) -> Mapping[str, Any]:
+        rows = 0 if request.operation_id == "A" else load_sample_market_data_csv(events, SAMPLE_CSV)
+        calls.append((request.operation_id, rows))
+        return {"rows_loaded": rows}
+
+    policy = DataEnsureLoadedPolicy(allow_data_loading=True, backfill_runner=runner)
+
+    def submit(request: DataEnsureLoadedRequest):
+        return data_ensure_loaded(store, request, policy=policy, artifact_store=journal)
+
+    plan = submit(_request(mode="backfill"))
+    request_a = _request(
+        mode="backfill", dry_run=False, operation_id="A",
+        acquisition_plan_id=plan.data["load_result"]["backfill_plan"]["plan_id"],
+    )
+    request_b = replace(request_a, operation_id="B")
+    interrupted = submit(request_a)
+    assert interrupted.errors[0]["code"] == "data_load_evidence_persistence_failed"
+    accepted = submit(request_b)
+    assert accepted.ok and accepted.data["load_result"]["rows_loaded"] == 12
+    assert calls == [("A", 0), ("B", 12)]
+
+    for _ in range(2):
+        unresolved = submit(request_a)
+        assert not unresolved.ok, unresolved.data.get("load_result", {}).get("status")
+        assert unresolved.errors[0]["code"] == "data_load_reconciliation_required"
+        assert unresolved.data["dataset_manifest"]["total_rows"] == 12
+        assert unresolved.data["data_quality_report"]["complete"] is True
+        assert "load_result" not in unresolved.data
+        assert not unresolved.artifacts
+        with pytest.raises(ResearchArtifactNotFound):
+            journal.load_artifact_record(DATA_LOAD_EVIDENCE, "A")
+
+    replay = submit(request_b)
+    assert replay.ok and replay.artifacts == accepted.artifacts
+    assert replay.data["load_result"] == {**accepted.data["load_result"], "idempotent_replay": True}
+    for request in (request_a, request_b):
+        conflict = submit(replace(request, actor="another actor"))
+        assert conflict.errors[0]["code"] == "data_load_journal_conflict"
+    assert calls == [("A", 0), ("B", 12)]
+
+
+def test_single_writer_coverage_does_not_resolve_prepared_operation(
     tmp_path: Path,
 ) -> None:
-    """Prepared loading evidence reconciles a lost terminal write without repeating provider mutation."""
+    """Even a single writer needs attributable evidence to reconcile a lost terminal write."""
     store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
     journal = _FailTerminalEvidenceOnceStore()
     calls: list[DataEnsureLoadedRequest] = []
@@ -297,10 +350,45 @@ def test_data_load_recovers_prepared_operation_without_repeating_provider(
 
     assert interrupted.ok is False
     assert interrupted.errors[0]["code"] == "data_load_evidence_persistence_failed"
-    assert recovered.ok is True
-    assert recovered.data["load_result"]["status"] == "recovered_after_interruption"
-    assert recovered.data["load_result"]["idempotent_replay"] is False
+    assert recovered.errors[0]["code"] == "data_load_reconciliation_required"
+    assert recovered.data["data_quality_report"]["complete"] is True
+    assert not recovered.artifacts
     assert len(calls) == 1
+
+
+def test_historical_coverage_receipt_is_retained_without_claiming_an_effect(tmp_path: Path) -> None:
+    """An old accepted inference stays inspectable while retry reports current coverage and ambiguity."""
+    events = DuckDBEventStore(str(tmp_path / "events.duckdb"))
+    journal = _FailTerminalEvidenceOnceStore()
+    request = _request(mode="sample", dry_run=False, operation_id="legacy-operation")
+    policy = DataEnsureLoadedPolicy(allow_data_loading=True, sample_csv_path=SAMPLE_CSV)
+    interrupted = data_ensure_loaded(events, request, policy=policy, artifact_store=journal)
+    assert interrupted.errors[0]["code"] == "data_load_evidence_persistence_failed"
+    prepared = journal.load_artifact_record("data_load_operation", request.operation_id)
+    identity = {k: prepared.payload[k] for k in ("operation_id", "request_hash", "request", "requested_by", "actor")}
+    historical = {
+        **interrupted.to_dict(), "ok": True, "errors": [],
+        "data": {"load_result": {
+            **interrupted.data["load_result"], "status": "recovered_after_interruption", "rows_loaded": 0,
+        }},
+    }
+    original = journal.save_artifact(
+        artifact_type=DATA_LOAD_EVIDENCE, artifact_id=request.operation_id,
+        domain_owner=prepared.domain_owner, producer_tool=prepared.producer_tool,
+        payload={**identity, "status": "accepted", "result": historical},
+        requested_by=request.requested_by, actor=request.actor, status="accepted",
+    )
+    before = deepcopy(original)
+    assert historical["data"]["load_result"]["post_load_manifest"]["total_rows"] == 12
+    empty = DuckDBEventStore(str(tmp_path / "now-empty.duckdb"))
+    retry = data_ensure_loaded(empty, request, policy=policy, artifact_store=journal)
+    assert retry.errors[0]["code"] == "data_load_reconciliation_required"
+    assert retry.data["dataset_manifest"]["total_rows"] == 0
+    assert not retry.artifacts and "load_result" not in retry.data
+    conflict = data_ensure_loaded(empty, replace(request, actor="another actor"), policy=policy, artifact_store=journal)
+    assert conflict.errors[0]["code"] == "data_load_journal_conflict"
+    assert journal.load_artifact_record(DATA_LOAD_EVIDENCE, request.operation_id) == before
+    assert data_ensure_loaded(empty, _request()).errors[0]["code"] == "data_missing"
 
 
 def test_data_ensure_backfill_non_dry_run_requires_runner_or_config_path(

@@ -3,8 +3,8 @@
 Subject: Durable prepared and terminal loading evidence across independent Postgres store connections.
 Level: Adapter integration.
 Collaborators: Real guarded Postgres artifact store, shared DuckDB, sample CSV, and injected loader.
-Guarantees: A lost terminal write is reconciled without repeating accepted provider work.
-Non-goals: Agent reasoning, MCP transport, real provider access, concurrent recovery, or database qualification.
+Guarantees: Shared coverage does not establish operation completion after a lost terminal write.
+Non-goals: Agent reasoning, MCP transport, real provider access, or database qualification.
 """
 
 from __future__ import annotations
@@ -12,6 +12,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from threading import Barrier, Event
+from contextlib import closing
+from dataclasses import replace
 from datetime import datetime, timezone
 import os
 from pathlib import Path
@@ -67,81 +69,55 @@ class _FailTerminalEvidenceOnceStore:
 
 
 @pytest.mark.postgres
-def test_data_load_journal_recovers_through_fresh_postgres_connections(
-    tmp_path: Path,
-) -> None:
-    """Accepted provider work is not repeated after a lost terminal response."""
+@pytest.mark.parametrize("overlap", [False, True], ids=["single-writer", "distinct-operation"])
+def test_interrupted_load_remains_unresolved_after_reconnect(tmp_path: Path, overlap: bool) -> None:
+    """A fresh connection replays only the operation whose attributable receipt survived."""
     dsn = str(os.environ.get("TRADER_AGENTS_ARTIFACT_TEST_DSN") or "").strip()
     if not dsn:
         pytest.skip("TRADER_AGENTS_ARTIFACT_TEST_DSN is required")
-    event_store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
-    provider_calls: list[str] = []
+    operation_a = f"load-a-{uuid4().hex}"
+    operation_b = f"load-b-{uuid4().hex}"
+    calls = []
 
-    def _runner(
-        request: DataEnsureLoadedRequest,
-        store: EventStore,
-    ) -> Mapping[str, Any]:
-        provider_calls.append(str(request.operation_id))
-        rows = load_sample_market_data_csv(store, _SAMPLE_CSV)
-        return {"rows_loaded": rows, "source": "postgres-recovery-fixture"}
+    def runner(request: DataEnsureLoadedRequest, events: EventStore) -> Mapping[str, Any]:
+        rows = 0 if overlap and request.operation_id == operation_a else load_sample_market_data_csv(events, _SAMPLE_CSV)
+        calls.append((request.operation_id, rows))
+        return {"rows_loaded": rows}
 
-    policy = DataEnsureLoadedPolicy(
-        allow_data_loading=True,
-        backfill_runner=_runner,
-    )
-    planning_request = _request()
-    planned = data_ensure_loaded(event_store, planning_request, policy=policy)
-    plan_id = planned.data["load_result"]["backfill_plan"]["plan_id"]
-    operation_id = f"agent-data-load-{uuid4().hex}"
-    request = _request(
-        dry_run=False,
-        acquisition_plan_id=plan_id,
-        operation_id=operation_id,
-    )
-
-    first_store = PostgresResearchArtifactStore(dsn=dsn, ensure_schema=True)
-    try:
-        interrupted = data_ensure_loaded(
-            event_store,
-            request,
-            policy=policy,
-            artifact_store=_FailTerminalEvidenceOnceStore(first_store),
+    policy = DataEnsureLoadedPolicy(allow_data_loading=True, backfill_runner=runner)
+    with closing(DuckDBEventStore(str(tmp_path / "events.duckdb"))) as events:
+        plan = data_ensure_loaded(events, _request(), policy=policy)
+        request_a = _request(
+            dry_run=False, acquisition_plan_id=plan.data["load_result"]["backfill_plan"]["plan_id"],
+            operation_id=operation_a,
         )
-    finally:
-        first_store.close()
+        request_b = replace(request_a, operation_id=operation_b)
+        with closing(PostgresResearchArtifactStore(dsn=dsn, ensure_schema=True)) as first:
+            interrupted = data_ensure_loaded(
+                events, request_a, policy=policy, artifact_store=_FailTerminalEvidenceOnceStore(first),
+            )
+            assert interrupted.errors[0]["code"] == "data_load_evidence_persistence_failed"
+            if overlap:
+                accepted = data_ensure_loaded(events, request_b, policy=policy, artifact_store=first)
+                assert accepted.ok and accepted.data["load_result"]["rows_loaded"] == 12
 
-    second_store = PostgresResearchArtifactStore(dsn=dsn, ensure_schema=False)
-    try:
-        recovered = data_ensure_loaded(
-            event_store,
-            request,
-            policy=policy,
-            artifact_store=second_store,
-        )
-    finally:
-        second_store.close()
-
-    third_store = PostgresResearchArtifactStore(dsn=dsn, ensure_schema=False)
-    try:
-        replayed = data_ensure_loaded(
-            event_store,
-            request,
-            policy=policy,
-            artifact_store=third_store,
-        )
-    finally:
-        third_store.close()
-        event_store.close()
-
-    assert interrupted.ok is False
-    assert interrupted.errors[0]["code"] == "data_load_evidence_persistence_failed"
-    assert recovered.ok is True
-    assert recovered.data["load_result"]["status"] == ("recovered_after_interruption")
-    assert recovered.data["load_result"]["idempotent_replay"] is False
-    assert replayed.ok is True
-    assert replayed.data["load_result"]["idempotent_replay"] is True
-    assert provider_calls == [operation_id]
-
+        expected_calls = [(operation_a, 0), (operation_b, 12)] if overlap else [(operation_a, 12)]
+        assert calls == expected_calls
+        for _ in range(2):
+            with closing(PostgresResearchArtifactStore(dsn=dsn, ensure_schema=False)) as reopened:
+                unresolved = data_ensure_loaded(events, request_a, policy=policy, artifact_store=reopened)
+                assert unresolved.errors[0]["code"] == "data_load_reconciliation_required"
+                assert unresolved.data["dataset_manifest"]["total_rows"] == 12
+                assert unresolved.data["data_quality_report"]["complete"] is True
+                assert "load_result" not in unresolved.data
+                assert not unresolved.artifacts
+                with pytest.raises(ResearchArtifactNotFound):
+                    reopened.load_artifact_record("data_load_evidence", operation_a)
+                if overlap:
+                    replay = data_ensure_loaded(events, request_b, policy=policy, artifact_store=reopened)
+                    assert replay.ok and replay.artifacts == accepted.artifacts
+                    assert replay.data["load_result"] == {**accepted.data["load_result"], "idempotent_replay": True}
+            assert calls == expected_calls
 
 
 @pytest.mark.postgres

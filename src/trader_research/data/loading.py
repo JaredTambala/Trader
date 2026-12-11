@@ -134,6 +134,7 @@ def data_ensure_loaded(
             return operation_error
         assert artifact_store is not None
         replay = _load_terminal_operation(
+            event_store,
             normalized_request,
             artifact_store,
         )
@@ -149,6 +150,7 @@ def data_ensure_loaded(
     if mutating:
         assert artifact_store is not None
         prepared = _prepare_load_operation(
+            event_store,
             normalized_request,
             inspection=inspection,
             artifact_store=artifact_store,
@@ -230,6 +232,7 @@ def _validate_load_operation_context(
 
 
 def _load_terminal_operation(
+    event_store: EventStore,
     request: DataEnsureLoadedRequest,
     artifact_store: ResearchArtifactStore,
 ) -> ApplicationResult | None:
@@ -253,6 +256,10 @@ def _load_terminal_operation(
         result = _application_result_from_payload(result_payload)
     except ValueError as exc:
         return _ensure_error("data_load_journal_conflict", str(exc))
+    load_result = result.data.get("load_result")
+    if isinstance(load_result, Mapping) and load_result.get("status") == "recovered_after_interruption":
+        # Historical receipts with this status were inferred solely from shared coverage.
+        return _unresolved_load(request, _inspect_data(event_store, request))
     return _with_load_evidence(
         result,
         reference=record.reference().to_dict(),
@@ -261,13 +268,14 @@ def _load_terminal_operation(
 
 
 def _prepare_load_operation(
+    event_store: EventStore,
     request: DataEnsureLoadedRequest,
     *,
     inspection: Mapping[str, Any],
     artifact_store: ResearchArtifactStore,
     policy: DataEnsureLoadedPolicy,
 ) -> ApplicationResult | None:
-    """Persist a prepared mutation or recover it from complete post-load Data."""
+    """Claim a new mutation or report its unresolved prior preparation."""
     operation_id = str(request.operation_id)
     try:
         record = artifact_store.load_artifact_record(
@@ -304,7 +312,7 @@ def _prepare_load_operation(
             )
             artifact_store.save_immutable_artifact(claim)
         except ResearchArtifactConflict:
-            replay = _load_terminal_operation(request, artifact_store)
+            replay = _load_terminal_operation(event_store, request, artifact_store)
             if replay is not None:
                 return replay
             try:
@@ -323,32 +331,23 @@ def _prepare_load_operation(
         _validate_load_receipt_identity(prepared, request)
     except ValueError as exc:
         return _ensure_error("data_load_journal_conflict", str(exc))
-    quality = inspection.get("quality_report")
-    pre_load_quality = prepared.get("pre_load_quality_report")
-    can_prove_completion = (
-        isinstance(quality, Mapping)
-        and quality.get("complete") is True
-        and isinstance(pre_load_quality, Mapping)
-        and pre_load_quality.get("complete") is False
-    )
-    if not can_prove_completion:
-        return _ensure_error(
-            "data_load_reconciliation_required",
-            (
-                "A prepared Data load has no terminal receipt and current "
-                "evidence cannot prove that provider mutation completed; "
-                "automatic provider replay is forbidden."
-            ),
-        )
-    recovered = _recovered_load_result(
-        request,
-        prepared=prepared,
-        inspection=inspection,
-    )
-    return _persist_terminal_operation(
-        request,
-        result=recovered,
-        artifact_store=artifact_store,
+    return _unresolved_load(request, inspection)
+
+
+def _unresolved_load(
+    request: DataEnsureLoadedRequest,
+    inspection: Mapping[str, Any],
+) -> ApplicationResult:
+    """Report current inventory separately from the unknown operation effect."""
+    data: dict[str, Any] = {"operation_id": request.operation_id}
+    if inspection.get("error") is None:
+        data["dataset_manifest"] = inspection["manifest"]
+        data["data_quality_report"] = inspection["quality_report"]
+    return _ensure_error(
+        "data_load_reconciliation_required",
+        "This operation has no attributable terminal result. Its provider effect and cost "
+        "are unknown. Reconcile the operation before another provider call.",
+        data=data,
     )
 
 
@@ -387,36 +386,6 @@ def _persist_terminal_operation(
         result,
         reference=record.reference().to_dict(),
         idempotent_replay=False,
-    )
-
-
-def _recovered_load_result(
-    request: DataEnsureLoadedRequest,
-    *,
-    prepared: Mapping[str, Any],
-    inspection: Mapping[str, Any],
-) -> ApplicationResult:
-    """Build terminal evidence when post-load state proves prepared work done."""
-    load_result = {
-        "mode": request.mode,
-        "status": "recovered_after_interruption",
-        "rows_loaded": 0,
-        "dry_run": False,
-        "operation_id": request.operation_id,
-        "provider_context": _provider_context_from_request(request).to_dict(),
-        "pre_load_manifest": prepared.get("pre_load_manifest"),
-        "post_load_manifest": inspection["manifest"],
-        "post_load_quality_report": inspection["quality_report"],
-    }
-    if request.mode == "backfill":
-        load_result["backfill_plan"] = prepared.get("backfill_plan")
-    return success_result(
-        command=DATA_ENSURE_LOADED,
-        data={"load_result": load_result},
-        warnings=(
-            "Recovered a prepared Data load from complete post-load evidence "
-            "without repeating provider mutation.",
-        ),
     )
 
 
