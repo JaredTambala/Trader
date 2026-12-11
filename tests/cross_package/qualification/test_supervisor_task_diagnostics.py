@@ -45,7 +45,7 @@ def test_invalid_engineering_handoff_preserves_public_field_findings(authoring_h
     profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, budget=BUDGET,
         validator_sha256=component_validator_digest(),
-        python_quality_guide=Path("docs/python_code_quality.md").read_text())
+        python_quality_guide=Path("src/trader_research/coding/component_authoring.md").read_text())
     dsn = host.settings.database_url.get_secret_value()
     sink = RecordingObservabilityEventSink()
     calls = []

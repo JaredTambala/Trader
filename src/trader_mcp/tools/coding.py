@@ -168,13 +168,7 @@ def register_coding_tools(
         return _result(
             service.search_repository(
                 query=query,
-                roots=tuple(roots)
-                if roots is not None
-                else (
-                    "src/trader",
-                    "src/trader_standard",
-                    "docs/python_code_quality.md",
-                ),
+                roots=roots,
                 limit=limit,
             )
         )

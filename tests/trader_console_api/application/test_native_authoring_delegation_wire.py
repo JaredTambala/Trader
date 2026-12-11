@@ -72,7 +72,7 @@ def test_console_supervisor_delegation_wire_has_full_choice_and_no_runtime(
     programs = first_slice_programs(model_profile_id=profile.profile_id)
     policy = AuthoringHostPolicy(
         model_profile_id=profile.profile_id, validator_sha256=component_validator_digest(),
-        python_quality_guide=Path("docs/python_code_quality.md").read_text(), budget=BUDGET,
+        python_quality_guide=Path("src/trader_research/coding/component_authoring.md").read_text(), budget=BUDGET,
     )
     selected_work = read_tool == "research_get_component_work"
     context_pin = ConversationContext()
@@ -254,7 +254,7 @@ def test_console_answer_retries_only_malformed_choice_then_runs_real_methods(
     programs = first_slice_programs(model_profile_id=profile.profile_id)
     policy = AuthoringHostPolicy(
         model_profile_id=profile.profile_id, validator_sha256=component_validator_digest(),
-        python_quality_guide=Path("docs/python_code_quality.md").read_text(), budget=BUDGET,
+        python_quality_guide=Path("src/trader_research/coding/component_authoring.md").read_text(), budget=BUDGET,
     )
     sink = RecordingObservabilityEventSink()
     calls = []
@@ -460,7 +460,7 @@ def test_public_answer_completes_one_conversation_turn_without_a_delegation(auth
     host, _ = authoring_host
     profile = development_model_profiles().get(HY4_FLASH_EVALUATION_MODEL_PROFILE_ID)
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, budget=BUDGET,
-        validator_sha256=component_validator_digest(), python_quality_guide="docs/python_code_quality.md")
+        validator_sha256=component_validator_digest(), python_quality_guide="src/trader_research/coding/component_authoring.md")
     answer = "A signal assigns a score. An allocation rule uses scores and constraints to choose weights."
     state, _ = host.conversations.start(TurnCommand(operation_key="dialogue", expected_revision=0,
         intent=PublicIntent.PROPOSE, text="How does an allocation rule use a signal?"))

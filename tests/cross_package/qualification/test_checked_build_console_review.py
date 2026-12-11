@@ -59,7 +59,7 @@ def test_verified_engineering_stop_reaches_console(authoring_host, tmp_path, fir
     profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, budget=campaign.BUDGET,
         validator_sha256=component_validator_digest(),
-        python_quality_guide=(campaign.ROOT / "docs/python_code_quality.md").read_text())
+        python_quality_guide=(campaign.ROOT / "src/trader_research/coding/component_authoring.md").read_text())
     environment = replace(host.environment, allow_coding_workspace=True, coding_container_image=image,
                           coding_workspace_root=tmp_path / "workspaces", coding_repository_root=campaign.ROOT,
                           coding_repository_revision="offline-test")

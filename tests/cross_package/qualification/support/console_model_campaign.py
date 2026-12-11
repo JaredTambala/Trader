@@ -199,7 +199,7 @@ async def _drain(options, root, identity):
     profile = development_model_profiles().get(campaign["model_profile"]["profile_id"])
     budget = _turn_budget(turn)
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, validator_sha256=component_validator_digest(),
-        budget=budget, python_quality_guide=(root / "docs/python_code_quality.md").read_text())
+        budget=budget, python_quality_guide=(root / "src/trader_research/coding/component_authoring.md").read_text())
     environment = replace(load_local_environment(root / "env.template"), allow_coding_workspace=True,
         coding_workspace_root=options.campaign / "coding-workspaces", coding_repository_root=root,
         coding_repository_revision=identity["source_sha256"], coding_container_image=image)

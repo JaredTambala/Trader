@@ -94,7 +94,12 @@ def test_coding_tools_expose_bounded_workspace_without_host_check_fallback(
 ) -> None:
     """Expose bounded workspace operations without falling back to host checks."""
     repository_root = tmp_path / "repository"
-    (repository_root / "src").mkdir(parents=True)
+    (repository_root / "src/trader").mkdir(parents=True)
+    (repository_root / "src/trader_standard").mkdir()
+    guide_path = Path("src/trader_research/coding/component_authoring.md")
+    projected_guide = repository_root / guide_path
+    projected_guide.parent.mkdir(parents=True)
+    projected_guide.write_bytes((Path(__file__).resolve().parents[4] / guide_path).read_bytes())
     (repository_root / "src" / "contract.py").write_text(
         "# Strategy public contract\n",
         encoding="utf-8",
@@ -127,6 +132,13 @@ def test_coding_tools_expose_bounded_workspace_without_host_check_fallback(
             CODING_SEARCH_REPOSITORY_TOOL,
             {"query": "public contract", "roots": ["src"]},
         )
+        default_search = await server.call_tool(
+            CODING_SEARCH_REPOSITORY_TOOL, {"query": "Writing Python research components"},
+        )
+        assert default_search.structuredContent is not None
+        assert default_search.structuredContent["ok"]
+        matches = default_search.structuredContent["data"]["matches"]
+        assert [match["relative_path"] for match in matches] == [guide_path.as_posix()]
         written = await server.call_tool(
             CODING_WRITE_CANDIDATE_FILE_TOOL,
             {

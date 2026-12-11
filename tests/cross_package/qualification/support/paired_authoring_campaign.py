@@ -169,7 +169,7 @@ def compose(directory: Path, arm: str, model, manifest: dict, *, canonical, brie
         programs=first_slice_programs(model_profile_id=profile.profile_id), open_mcp=open_mcp,
         policy=AuthoringHostPolicy(model_profile_id=profile.profile_id, budget=BUDGET,
             validator_sha256=component_validator_digest(),
-            python_quality_guide=(repository / "docs/python_code_quality.md").read_text()),
+            python_quality_guide=(repository / "src/trader_research/coding/component_authoring.md").read_text()),
         event_emitter=AgentEventEmitter(sink=events))
     authority = human.read(canonical["working_id"]).receipts[-1]
     context = ConversationContext(selected_ref=canonical["definition"], evidence_refs=(

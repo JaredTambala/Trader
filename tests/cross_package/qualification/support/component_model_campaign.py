@@ -464,7 +464,7 @@ async def _stage(options, identity: dict, root: Path) -> None:
     journal_before = options.budget_journal.read_bytes() if options.budget_journal.exists() else b""
     sink = RecordingObservabilityEventSink()
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, validator_sha256=component_validator_digest(),
-                                 budget=BUDGET, python_quality_guide=(root / "docs/python_code_quality.md").read_text())
+                                 budget=BUDGET, python_quality_guide=(root / "src/trader_research/coding/component_authoring.md").read_text())
     try:
         async with open_campaign_model(profile, journal=options.budget_journal, inference=inference,
                 full_authoring=full_authoring) as (model, sink), \

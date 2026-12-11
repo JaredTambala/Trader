@@ -61,7 +61,7 @@ def test_supervisor_reads_postgres_and_delegates_exact_supported_value(authoring
     profiles, programs = development_model_profiles(), first_slice_programs()
     profile = profiles.get(programs.for_role(AgentRole.RESEARCH_COORDINATOR).model_profile_id)
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, validator_sha256=component_validator_digest(),
-                                python_quality_guide="docs/python_code_quality.md", budget=BUDGET)
+                                python_quality_guide="src/trader_research/coding/component_authoring.md", budget=BUDGET)
     note = "The source gives parameters. Economic performance remains untested."
 
     def read(public):

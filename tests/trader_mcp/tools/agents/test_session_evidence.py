@@ -94,7 +94,7 @@ def _session() -> ResearchSession:
         scope_envelope={"symbols": ["AAA"]},
         implementation_specification={"implementation_kind": "strategy"},
         implementation_ref=None,
-        python_quality_guide="docs/python_code_quality.md",
+        python_quality_guide="src/trader_research/coding/component_authoring.md",
         model_profile_id="model-v1",
         agent_program_ids=("coordinator-v1",),
         tool_catalog_id="catalog-v1",

@@ -240,7 +240,7 @@ def test_actual_worker_publishes_formal_proposal_and_fresh_process_does_not_repe
     budget = AgentBudget(max_model_calls=24, max_tool_calls=48, max_tokens=150_000,
         max_duration_seconds=600, max_mutations=24, max_revisions=2, concurrency_limit=1)
     policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, validator_sha256=component_validator_digest(),
-                                python_quality_guide="docs/python_code_quality.md", budget=budget)
+                                python_quality_guide="src/trader_research/coding/component_authoring.md", budget=budget)
     dsn = host.settings.database_url.get_secret_value()
     arguments = dict(settings=host.settings, requested_by=OWNER, environment=host.environment,
         policy=policy, checkpoint_dsn=dsn, model_environment={}, programs=programs, model_profiles=profiles)
@@ -349,7 +349,7 @@ def test_lost_semantic_acknowledgement_reopens_in_a_fresh_console_process(author
     profile = profiles.get(programs.for_role(AgentRole.RESEARCH_COORDINATOR).model_profile_id)
     policy = AuthoringHostPolicy(
         model_profile_id=profile.profile_id, validator_sha256=component_validator_digest(),
-        python_quality_guide="docs/python_code_quality.md", budget=AgentBudget(
+        python_quality_guide="src/trader_research/coding/component_authoring.md", budget=AgentBudget(
             max_model_calls=24, max_tool_calls=48, max_tokens=150_000, max_duration_seconds=600,
             max_mutations=24, max_revisions=2, concurrency_limit=1,
         ),
@@ -540,7 +540,7 @@ def test_explicit_setup_and_once_host_consume_only_owned_ledger_work(authoring_h
     other, _ = foreign.start(TurnCommand(operation_key="poll-foreign", expected_revision=0,
         intent=PublicIntent.PROPOSE, text="Investigate my separate research question."))
     policy = AuthoringHostPolicy(model_profile_id=first_slice_programs().public_manifest()["programs"][0]["model_profile_id"],
-        validator_sha256=component_validator_digest(), python_quality_guide="docs/python_code_quality.md",
+        validator_sha256=component_validator_digest(), python_quality_guide="src/trader_research/coding/component_authoring.md",
         budget=AgentBudget(max_model_calls=8, max_tool_calls=16, max_tokens=150_000,
             max_duration_seconds=600, max_mutations=4, max_revisions=1, concurrency_limit=1))
     profile = development_model_profiles().get(policy.model_profile_id)

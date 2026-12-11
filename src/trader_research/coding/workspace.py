@@ -404,18 +404,15 @@ class CodingWorkspaceService:
         self,
         *,
         query: str,
-        roots: Sequence[str] = (
-            "src/trader",
-            "src/trader_standard",
-            "docs/python_code_quality.md",
-        ),
+        roots: Sequence[str] | None = None,
         limit: int = 20,
     ) -> ApplicationResult:
         """Search bounded text files in the pinned read-only repository.
 
         Args:
             query: Required case-insensitive literal query.
-            roots: Approved repository-relative files or directories.
+            roots: Repository-relative paths. Defaults to the platform and standard
+                package sources and the Python component authoring reference.
             limit: Maximum matching lines returned across all files.
 
         Returns:
@@ -435,6 +432,12 @@ class CodingWorkspaceService:
                 message="limit must be between 1 and 100",
             )
         try:
+            if roots is None:
+                roots = (
+                    "src/trader",
+                    "src/trader_standard",
+                    "src/trader_research/coding/component_authoring.md",
+                )
             candidates = self._repository_files(roots)
             matches = _search_files(
                 candidates, self.policy.repository_root, normalized_query, int(limit)
