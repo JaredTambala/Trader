@@ -100,3 +100,20 @@ it("rejects an empty PDF before sending it", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("up to 32 MiB");
   expect(upload).not.toHaveBeenCalled();
 });
+
+
+it("shows a recovery action when polling a pending receipt fails while its original is open", async () => {
+  const pending = { ...indexed, status: "indexing" as const, source_id: null };
+  vi.spyOn(api, "listAttachments").mockResolvedValue({ items: [pending], next_offset: null });
+  vi.spyOn(api, "readAttachment").mockResolvedValueOnce(pending)
+    .mockRejectedValueOnce(new Error("Indexing receipt unavailable.")).mockResolvedValue(indexed);
+  const { user } = await open();
+  await user.click(await screen.findByRole("button", { name: "Volume" }));
+  await user.click(await screen.findByRole("button", { name: "Open original PDF" }));
+  expect(screen.getByRole("button", { name: "Back to sources" })).toBeVisible();
+  const refresh = await screen.findByRole("button", { name: "Refresh source" }, { timeout: 4000 });
+  expect(screen.getByRole("alert")).toHaveTextContent("Indexing receipt unavailable.");
+  expect(screen.getByRole("alert")).toHaveFocus();
+  await user.click(refresh);
+  expect(await screen.findByRole("button", { name: "Open original PDF" })).toBeVisible();
+});

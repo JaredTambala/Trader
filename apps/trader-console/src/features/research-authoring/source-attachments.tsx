@@ -95,7 +95,11 @@ function Receipt({ id, replace, back, reload }: {
   const { value, error } = useSourceRead(load, pending);
   const [reading, setReading] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => { if (!reading) opener.current?.focus(); }, [reading]);
+  const readError = useRef<HTMLDivElement>(null);
+  const showReader = reading && Boolean(value);
+  useEffect(() => {
+    if (!showReader && opener.current) (opener.current.isConnected ? opener.current : readError.current)?.focus();
+  }, [showReader]);
   const edition = value?.content_sha256;
   const document = useCallback((signal: AbortSignal) => loadAttachmentDocument(id, edition!, signal), [id, edition]);
   const [retrying, setRetrying] = useState(false);
@@ -107,11 +111,11 @@ function Receipt({ id, replace, back, reload }: {
     finally { setRetrying(false); }
   }
   return <>
-    {reading && value && <PdfEditionReader title={value.title} start={value.pages_without_text?.[0] ?? 1}
+    {showReader && value && <PdfEditionReader title={value.title} start={value.pages_without_text?.[0] ?? 1}
     startLabel="Starting page" load={document} back={() => setReading(false)} />}
-    <section className={styles.receipt} hidden={reading}>
+    <section className={styles.receipt} hidden={showReader}>
     <WorkbenchButton variant="subtle" onClick={back}>Back to saved sources</WorkbenchButton>
-    {error ? <div role="alert"><p>{error}</p><WorkbenchButton onClick={reload}>Refresh source</WorkbenchButton></div>
+    {error ? <div role="alert" tabIndex={-1} ref={readError}><p>{error}</p><WorkbenchButton onClick={reload}>Refresh source</WorkbenchButton></div>
       : !value ? <p role="status">Loading source…</p> : <>
       <h3>{value.title}</h3>
       <p role="status"><Status item={value} /></p>
