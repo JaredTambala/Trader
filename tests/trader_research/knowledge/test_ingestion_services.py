@@ -233,6 +233,46 @@ def test_force_ingestion_replaces_chunks_without_loading_legacy_payloads(
     assert result.data["knowledge_ingestion_report"]["evidence_units_indexed"] >= 1
 
 
+@pytest.mark.parametrize("suffix", [".md", ".txt", ".pdf"])
+def test_extraction_rejects_changed_bytes_before_parsing(tmp_path: Path, suffix: str) -> None:
+    """Even an unreadable replacement PDF must report the edition mismatch before parsing it."""
+    from hashlib import sha256
+
+    source = tmp_path / ("book" + suffix)
+    source.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="differ from the registered edition"):
+        extract_text(source, expected_file_hash=sha256(b"original").hexdigest())
+
+
+def test_edited_edition_requires_registration_and_preserves_original_evidence(tmp_path: Path) -> None:
+    """Force ingestion cannot replace stored passages under an earlier edition's identifier."""
+    artifact_root = tmp_path / "artifacts"
+    document = tmp_path / "book.txt"
+    store = JsonKnowledgeStore(artifact_root)
+    provider = DeterministicEmbeddingProvider()
+
+    def register():
+        result = register_source(artifact_root=artifact_root, path=document, title="Book", allowed_roots=(tmp_path,))
+        return result.data["knowledge_source_manifest"]["source_id"]
+
+    def ingest(source_id):
+        return ingest_documents(artifact_root=artifact_root, source_ids=(source_id,), embedding_provider=provider,
+                                force=True, knowledge_store=store)
+
+    document.write_text("An original equation.", encoding="utf-8")
+    first = register()
+    assert ingest(first).ok
+    original, = store.load_chunks(first)
+    document.write_text("A corrected equation.", encoding="utf-8")
+    failure = ingest(first)
+    assert not failure.ok and "Register the changed file" in failure.errors[0]["message"]
+    second = register()
+    assert second != first and ingest(second).ok
+    corrected, = store.load_chunks(second)
+    assert (original.text, corrected.text) == ("An original equation.", "A corrected equation.")
+    assert corrected.chunk_id != original.chunk_id and store.load_chunks(first) == (original,)
+
+
 def test_pdf_extraction_reports_scanned_page_warning(tmp_path: Path) -> None:
     """A blank PDF page yields no fabricated text and an explicit OCR-disabled warning."""
     pdf_path = tmp_path / "blank.pdf"
@@ -257,7 +297,7 @@ def test_extraction_replaces_invalid_unicode_surrogates(
     monkeypatch.setattr(
         extractors,
         "_extract_plain_text",
-        lambda _path: ExtractedDocument(
+        lambda _path, _text: ExtractedDocument(
             sections=(ExtractedSection(text="valid \ud835 text", section="invalid"),)
         ),
     )
@@ -318,10 +358,6 @@ def test_force_ingestion_stages_embeddings_before_replacing_active_evidence(
         knowledge_store=store,
     )
     active_before = store.load_chunks(source_id)
-    source_path.write_text(
-        "Replacement Method: entirely new source text.", encoding="utf-8"
-    )
-
     class FailingEmbeddingProvider:
         provider = "test"
         model = "always-fails"

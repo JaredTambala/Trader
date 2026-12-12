@@ -75,7 +75,7 @@ def ingest_documents(
                     ingested_source_ids.append(source.source_id)
                     warnings.append(f"source {source.source_id} already indexed; reused existing chunks")
                     continue
-            extracted = extract_text(source.path)
+            extracted = extract_text(source.path, expected_file_hash=source.file_hash)
             warnings.extend(extracted.warnings)
             chunks = chunk_sections(source, extracted.sections)
             if not chunks:

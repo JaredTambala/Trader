@@ -8,6 +8,8 @@ unreadable content produce actionable failures before ingestion publication.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from hashlib import sha256
+from io import BytesIO, TextIOWrapper
 from pathlib import Path
 
 
@@ -43,25 +45,33 @@ class ExtractedDocument:
     warnings: tuple[str, ...] = tuple()
 
 
-def extract_text(path: str | Path) -> ExtractedDocument:
+def extract_text(path: str | Path, *, expected_file_hash: str | None = None) -> ExtractedDocument:
     """Dispatch deterministic extraction for markdown, plain text, or PDF sources.
 
     Markdown is split by headings, text files are treated as a single section, and
     PDFs use embedded text from `pypdf` with page-level locators. Unsupported
     suffixes fail at this boundary so ingestion does not produce chunks with
-    unknown provenance semantics.
+    unknown provenance semantics. When an edition digest is supplied, extraction
+    uses the exact bytes checked against it, including if the path is replaced.
     """
     source_path = Path(path)
     suffix = source_path.suffix.lower()
-    if suffix == ".md":
-        document = _extract_markdown(source_path)
-    elif suffix == ".txt":
-        document = _extract_plain_text(source_path)
+    if suffix in {".md", ".txt"}:
+        with TextIOWrapper(_source_stream(source_path, expected_file_hash), encoding="utf-8") as stream:
+            text = stream.read()
+        document = _extract_markdown(source_path, text) if suffix == ".md" else _extract_plain_text(source_path, text)
     elif suffix == ".pdf":
-        document = _extract_pdf(source_path)
+        document = _extract_pdf(source_path, expected_file_hash)
     else:
         raise ValueError(f"unsupported source file type: {suffix}")
     return _replace_invalid_unicode_surrogates(document)
+
+
+def _source_stream(path: Path, expected_file_hash: str | None) -> BytesIO:
+    content = path.read_bytes()
+    if expected_file_hash is not None and sha256(content).hexdigest() != expected_file_hash:
+        raise ValueError("Source bytes differ from the registered edition. Register the changed file as a new source.")
+    return BytesIO(content)
 
 
 def _replace_invalid_unicode_surrogates(document: ExtractedDocument) -> ExtractedDocument:
@@ -91,8 +101,7 @@ def _replace_invalid_unicode_surrogates(document: ExtractedDocument) -> Extracte
     return ExtractedDocument(sections=tuple(sections), warnings=(*document.warnings, warning))
 
 
-def _extract_plain_text(path: Path) -> ExtractedDocument:
-    text = path.read_text(encoding="utf-8")
+def _extract_plain_text(path: Path, text: str) -> ExtractedDocument:
     cleaned = text.strip()
     if not cleaned:
         return ExtractedDocument(sections=tuple(), warnings=("source text is empty",))
@@ -109,8 +118,7 @@ def _extract_plain_text(path: Path) -> ExtractedDocument:
     )
 
 
-def _extract_markdown(path: Path) -> ExtractedDocument:
-    text = path.read_text(encoding="utf-8")
+def _extract_markdown(path: Path, text: str) -> ExtractedDocument:
     sections: list[ExtractedSection] = []
     current_heading = path.stem
     current_lines: list[str] = []
@@ -161,7 +169,7 @@ def _extract_markdown(path: Path) -> ExtractedDocument:
     return ExtractedDocument(sections=tuple(sections), warnings=warnings)
 
 
-def _extract_pdf(path: Path) -> ExtractedDocument:
+def _extract_pdf(path: Path, expected_file_hash: str | None) -> ExtractedDocument:
     try:
         from pypdf import PdfReader
     except ModuleNotFoundError as exc:
@@ -169,7 +177,7 @@ def _extract_pdf(path: Path) -> ExtractedDocument:
             raise
         raise ImportError("Install trader[knowledge] to extract PDF text") from exc
 
-    reader = PdfReader(str(path))
+    reader = PdfReader(_source_stream(path, expected_file_hash))
     sections: list[ExtractedSection] = []
     warnings: list[str] = []
     for page_index, page in enumerate(reader.pages, start=1):
