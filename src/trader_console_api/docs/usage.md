@@ -1472,6 +1472,38 @@ Cancellation drains in-flight synchronous database work before rollback and pool
 adoption follows from reconnecting. See the [human authoring tutorial](tutorial.md#start-an-idea-and-review-its-exact-meaning)
 and [canonical decision/recovery contract](../../trader_research/docs/artifacts_and_persistence.md#component-decision-receipts-and-authoring-recovery).
 
+### Attach a PDF for research
+
+Configure `TRADER_CONSOLE_SOURCE_ATTACHMENT_ROOT` as a private, persistent directory on the
+API and conversation worker. Both use the same Console application database. Before enabling
+uploads, install pgvector in that database, install the `knowledge` extra and run
+`python -m trader_console_api.repositories.source_attachments_schema` against the Console
+configuration. The installer prepares the attachment journal and canonical Knowledge tables.
+Keep the directory at the same path and retain it with the database so citations can reopen
+the originals. Configure the API's usual `TRADER_RESEARCH_EMBEDDINGS_PROVIDER` and matching
+model settings for indexing. Choose a local embedding endpoint for PDF text that should stay
+on the workstation. Searching these attachments uses the existing lexical index in fresh
+conversations.
+
+| Authenticated request | Result |
+| --- | --- |
+| `POST /api/research/source-attachments?operation_key=…&title=…` with a raw `application/pdf` body | HTTP 202 and a receipt for a PDF up to 32 MiB. Retain the operation key and resend the same request if the response is lost. |
+| `GET /api/research/source-attachments/{attachment_id}` | The current status, exact original SHA-256 and the registered `source_id` after indexing. |
+| `GET /api/research/source-attachments?q=…&offset=0&limit=50` | The same owner's receipts, filtered by a literal title substring. Follow `next_offset` while present. |
+| `POST /api/research/source-attachments/{attachment_id}/retry` | HTTP 202 for recovery of the same saved bytes. Poll the same receipt. |
+| Upload with a new key and `replaces_attachment_id` | Prepare a successor to the specified current edition. Discovery switches on successful indexing. Archived citations keep the original edition. |
+
+A receipt progresses from `queued` through `indexing` to `indexed` or `failed`. An
+image-only PDF fails with a readable explanation because indexing needs extractable text.
+If the server stops during indexing, reopen the saved receipt and retry it after restart.
+A changed request with the same key gives 409. A different owner receives 404 for an
+attachment or original it cannot access. By default, ordinary evidence search checks the
+16 newest current attachments. Pass selected source IDs for other current attachments.
+
+The [authenticated HTTP walkthrough](../../../tests/trader_console_api/routers/test_source_attachments_postgres.py)
+uses PostgreSQL and two newly generated PDF editions. It exercises retry after a lost worker lease
+and the original document read after replacing an edition.
+
 ### Serve research conversations
 
 The signed-in Console saves a human turn before a separate worker picks it up. **Saved · awaiting dispatch**

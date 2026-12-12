@@ -238,13 +238,22 @@ class PostgresAuthoringHost:
                 brief = decisions.evidence.get_brief(grant.pins.definition_ref, grant.pins.formal_report_ref)
                 sources = editor_revision(sources, brief)
             coding = build_coding_workspace_service_provider(self.environment, investigation_sources=sources)
-            provider = build_authoring_service_provider(artifact_store_provider=lambda: artifacts,
-                component_decision_store=decisions.store, conversation_store=conversations.store,
-                coding_workspace_service_provider=coding,
-                component_evidence_provider=lambda active: configured_component_evidence(
+            def evidence_for(active: AuthoringToolContext):
+                configured = configured_component_evidence(
                     self.environment.component_corpus_path, PostgresKnowledgeStore.from_connection(connection),
                     requested_by=active.requested_by, scope_id=active.scope_id, conversation_id=active.conversation_id,
-                    open_book_library=open_book_library if self.settings.book_library_dsn else None))
+                    open_book_library=open_book_library if self.settings.book_library_dsn else None,
+                )
+                if self.settings.source_attachment_root is None:
+                    return configured
+                from .services.source_attachment_evidence import attached_component_evidence
+
+                return attached_component_evidence(connection, owner=active.requested_by,
+                                                   scope=active.scope_id, library=configured)
+
+            provider = build_authoring_service_provider(artifact_store_provider=lambda: artifacts,
+                component_decision_store=decisions.store, conversation_store=conversations.store,
+                coding_workspace_service_provider=coding, component_evidence_provider=evidence_for)
             reconciled_revision = None
 
             async def guard() -> None:
