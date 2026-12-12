@@ -78,6 +78,13 @@ conclusion and measured usage, with no model request or MCP discovery.
 
 Methods defines a deployable signal on completed OHLCV bars. For a crossover, the rule must explain how to seed each average and what a tie means. After human acceptance and coding authorization, the first Engineering model request includes the approved calculation, its window, the installed Python definitions of `Bar`, `Signal`, `SignalEvaluation`, and the source of the production caller. Engineering can write original arithmetic. The independent checker runs the submitted factory through that caller and compares its scores with the reviewed examples.
 
+Methods can mix literal OHLCV rows and `{"repeat":3,"row":["10","11","9","10","100"]}` in
+one example, oldest first. The authoring host expands explicit repeats to exact rows before the
+scoped definition write. The saved proposal is the place to inspect the expansion and ask for a
+correction. Repeating a row supplies observed fixture values only. Methods still chooses the expected
+score and the horizon. When revising a selected definition, an omitted book selection keeps exactly
+its background bookmarks. Opening a document rechecks the exact edition and current permission.
+
 Once the meaning is accepted, the formal report and independent cases become fixed inputs for the implementation.
 A candidate that misses a case is evidence about this source revision. If a case exposes a genuinely unresolved
 timing rule, Engineering returns the ambiguity to the Coordinator. Changing the equation alongside the code would

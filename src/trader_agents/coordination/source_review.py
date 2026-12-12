@@ -46,15 +46,19 @@ def observed_books(observations: Sequence[ToolObservation], conversation_id: str
 
 
 def bind_source_selection(arguments: dict, observations: Sequence[ToolObservation],
-                          books: tuple[BookLink, ...] = ()) -> AuthoringDelegationChoice:
+                          books: tuple[BookLink, ...] = (),
+                          predecessor_books: tuple[BookLink, ...] | None = None) -> AuthoringDelegationChoice:
     """Pin selected values and preserve observed disagreement for specialist and human review."""
     args = dict(arguments["task"])
     indexes = args.pop("book_indexes", None)
     selection = SourceSelectionChoice.model_validate({**arguments, "task": args})
     if not isinstance(selection.task, SourceSelectionTask):
         return AuthoringDelegationChoice.model_validate(arguments)
-    if indexes is None and not books:
-        indexes = ()
+    if "book_indexes" not in arguments["task"]:
+        if predecessor_books is not None:
+            indexes = tuple(books.index(link) for link in predecessor_books)
+        elif not books:
+            indexes = ()
     if (not isinstance(indexes, (list, tuple)) or len(indexes) > 16
             or any(type(i) is not int or not 0 <= i < len(books) for i in indexes)):
         raise PolicyViolation("authoring_source_unobserved", "Select only observed book indexes, or [] for an original idea.")
@@ -87,7 +91,8 @@ def bind_source_selection(arguments: dict, observations: Sequence[ToolObservatio
     payload.update(source_rules=rules, unresolved_fields=list(dict.fromkeys(unresolved)), evidence_notes=list(dict.fromkeys(notes)))
     return AuthoringDelegationChoice.model_validate({"task": payload})
 
-def source_selection_schema(observations: Sequence[ToolObservation], books: tuple[BookLink, ...] = ()) -> type:
+def source_selection_schema(observations: Sequence[ToolObservation], books: tuple[BookLink, ...] = (),
+                            predecessor_books: tuple[BookLink, ...] | None = None) -> type:
     """Expose only the field names actually observed for each component kind."""
     names = tuple(sorted({path for _, path in observed_source_fields(observations)}))
     # This provider schema is built from the current reads, so its allowed
@@ -98,8 +103,10 @@ def source_selection_schema(observations: Sequence[ToolObservation], books: tupl
         fields["source_fields"] = (paths, Field(default=(), max_length=16))
     if books:
         indexes = tuple.__class_getitem__((Literal.__getitem__(tuple(range(len(books)))), Ellipsis))
-        fields["book_indexes"] = (indexes, Field(max_length=16, description=
-            "Choose the starting location for each reading used from book_locations. Use [] for an original idea."))
+        default = ... if predecessor_books is None else tuple(books.index(link) for link in predecessor_books)
+        fields["book_indexes"] = (indexes, Field(default=default, max_length=16, description=
+            "Choose exact readings from book_locations. On revision omit to retain the predecessor's "
+            "bookmarks, choose indexes to replace them, or [] to remove them."))
     methods = create_model("ObservedSourceTask", __base__=SourceSelectionTask, **fields)
     return create_model("ObservedSourceSelection", __base__=SourceSelectionChoice,
                         task=(methods | EngineeringAuthoringTask, Field(discriminator="role", json_schema_extra=_inline_role_schema)))

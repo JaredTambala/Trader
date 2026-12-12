@@ -10,12 +10,14 @@ from __future__ import annotations
 import json
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import Field, JsonValue, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from trader_research.foundation import BookLink, json_payload_hash
 from trader_research.methodology import (
     MATERIAL_FIELDS, NAMED_CASE_VALIDATOR, NUMERICAL_SIGNAL_OPERATION, BarRule, NumericalReview, ReviewValue,
 )
+
+from trader_research.methodology.bar_signal import BarExample
 
 from .domain import (
     CanonicalEvidenceRef, SpecialistConclusion, SpecialistDelegation,
@@ -65,6 +67,40 @@ class NumericalProposal(ReviewValue):
     mutation_reason: str = Field(alias="_trader_mutation_reason", min_length=1, max_length=500)
 
 
+OHLCVRow = tuple[str, str, str, str, str]
+
+
+class RepeatedBar(BaseModel):
+    """One explicitly repeated chronological OHLCV observation in a synthetic worked case."""
+
+    model_config = ConfigDict(extra="forbid")
+    repeat: int = Field(strict=True, ge=1, le=512)
+    row: OHLCVRow
+
+
+def _expand_bars(entries: list[OHLCVRow | RepeatedBar]) -> list[OHLCVRow]:
+    rows = []
+    for entry in entries:
+        row, count = (entry.row, entry.repeat) if isinstance(entry, RepeatedBar) else (entry, 1)
+        if len(rows) + count > 512:
+            raise ValueError("An expanded OHLCV example may contain at most 512 bars.")
+        rows.extend([row] * count)
+    return rows
+
+
+class AuthoredBarExample(BarExample):
+    """Expand explicit repeats before validating and saving the literal market rows."""
+
+    bars: Annotated[list[OHLCVRow | RepeatedBar], Field(min_length=1, max_length=512),
+                    AfterValidator(_expand_bars)]
+
+
+class AuthoredBarRule(BarRule):
+    """Methods input syntax for the existing frozen bar-rule contract."""
+
+    examples: list[AuthoredBarExample] = Field(min_length=2, max_length=12)
+
+
 class BarProposal(ReviewValue):
     """A novel rule over completed OHLCV bars with reviewed input/output examples."""
 
@@ -75,7 +111,7 @@ class BarProposal(ReviewValue):
     history_sessions: int = Field(ge=1, le=512)
     horizon_sessions: int = Field(ge=1, le=4096)
     output_units: str = Field(min_length=1, max_length=80, description="Units of the returned scalar, such as dimensionless or price.")
-    parameters: BarRule
+    parameters: AuthoredBarRule
     mutation_reason: str = Field(alias="_trader_mutation_reason", min_length=1, max_length=500)
 
 

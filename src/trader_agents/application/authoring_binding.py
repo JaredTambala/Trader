@@ -16,7 +16,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from trader_mcp.protocol.authoring import AuthoringToolContext, ROLE_TOOL_POLICY
 from trader_mcp.protocol.contracts import SideEffect
-from trader_research.foundation import ArtifactReference, json_payload_hash
+from trader_research.foundation import ArtifactReference, BookLink, json_payload_hash
 from trader_research.governance import (
     AgentBudget, AuthoringReservation, ComponentDecisionReceipt, ComponentDecisionService, ComponentWorkingState,
     ConversationContext, ConversationService, DOMAIN_OWNER_BY_ARTIFACT_TYPE, ResearchSession,
@@ -217,6 +217,12 @@ class BoundAuthoringExecution:
     decisions: ComponentDecisionService
     worker: Any
     reconciling: bool = False
+
+    @property
+    def predecessor_books(self) -> tuple[BookLink, ...] | None:
+        """Resolve the selected predecessor's bookmarks, including an explicitly unsourced definition."""
+        reference = self.invocation.context.selected_ref
+        return self.decisions.evidence.get_definition(reference).book_links if reference else None
 
     @property
     def initial_evidence(self) -> tuple[CanonicalEvidenceRef, ...]:

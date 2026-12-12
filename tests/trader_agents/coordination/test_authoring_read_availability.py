@@ -273,3 +273,28 @@ def test_book_selection_is_bound_to_a_read_and_optional_for_original_ideas():
     args["task"]["book_indexes"] = [1]
     with pytest.raises(PolicyViolation):
         bind_source_selection(args, [], books)
+
+def test_revision_distinguishes_inheritance_replacement_removal_and_no_reading():
+    """Resolve omitted choices from the predecessor and explicit choices only from verified bookmarks."""
+    from trader_agents.coordination.source_review import bind_source_selection, observed_books, source_selection_schema
+    from trader_agents.mcp.policy import PolicyViolation
+    from tests.trader_agents.application_runtime.support.conversation import delegate
+
+    chunks = [dict(hash_verified=True, exploratory_book=True, source_id="book", file_sha256="a"*64,
+                   generation_sha256="b"*64, source_title="Study", locator={"page": page}) for page in (39, 102)]
+    reads = [_observation("research_get_component_evidence", [], {"chunks": chunks})]
+    books = observed_books(reads, "conversation")
+    inherited = (books[1],)
+    args = delegate({}).tool_calls[0]["args"]
+    schema = source_selection_schema(reads, books, inherited)
+    assert schema.model_validate(args).task.book_indexes == (1,)
+    assert bind_source_selection(args, reads, books, inherited).task.book_links == inherited
+    assert not bind_source_selection(args, reads, books, ()).task.book_links
+    with pytest.raises(PolicyViolation):
+        bind_source_selection(args, reads, books)
+    for indexes, selected in (([0], (books[0],)), ([], ())):
+        args["task"]["book_indexes"] = indexes
+        assert bind_source_selection(args, reads, books, inherited).task.book_links == selected
+    args["task"]["book_indexes"] = [2]
+    with pytest.raises(PolicyViolation):
+        bind_source_selection(args, reads, books, inherited)
