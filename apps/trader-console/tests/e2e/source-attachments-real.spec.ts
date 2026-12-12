@@ -72,8 +72,12 @@ test("a researcher indexes, reopens, replaces and retries their own PDFs across 
   await expect(sources.getByText("PDF pages with no extractable text: 2.")).toBeVisible();
   await sources.getByRole("button", { name: "Open original PDF" }).click();
   await expect(sources.getByRole("spinbutton", { name: "Page" })).toHaveValue("2");
+  await expect(sources.getByText("Open original PDF", { exact: true })).toBeHidden();
   await expect(sources.getByRole("region", { name: "PDF document" }).locator('[data-page-number="2"] canvas')).toBeVisible();
-  await sources.getByRole("button", { name: "Back to sources" }).click();
+  const returnButton = sources.getByRole("button", { name: "Back to sources" });
+  await returnButton.focus();
+  await returnButton.press("Enter");
+  await expect(sources.getByRole("button", { name: "Open original PDF" })).toBeFocused();
   const oldSource = await sources.locator("dd").last().innerText();
   await expect(sources.getByText("Indexed source ID")).toBeVisible();
   await page.keyboard.press("Escape");

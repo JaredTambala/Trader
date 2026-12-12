@@ -399,6 +399,16 @@ def test_mixed_pdf_receipt_names_missing_pages_and_reopens_exact_owned_bytes(att
             db.execute("DELETE FROM console_attachment_knowledge.knowledge_ingestion_runs WHERE source_ids = %s",
                        ([receipt["source_id"]],))
         assert _status(client, identity)["pages_without_text"] is None and client.get(url).content == original
+        current = _status(client, other["attachment_id"])
+        for warning_field in (None, "null", "42", "[null]", '["unrecognized extractor diagnostic"]'):
+            with psycopg.connect(dsn) as db:
+                db.execute("""
+                    UPDATE console_attachment_knowledge.knowledge_ingestion_runs
+                    SET payload = CASE WHEN %s::text IS NULL THEN payload - 'warnings'
+                                       ELSE jsonb_set(payload, '{warnings}', %s::jsonb) END
+                    WHERE source_ids = %s
+                """, (warning_field, warning_field, [current["source_id"]]))
+            assert _status(client, current["attachment_id"])["pages_without_text"] is None
         with psycopg.connect(dsn) as db:
             db.execute("UPDATE console_app.source_attachments SET original_bytes = %s WHERE attachment_id = %s",
                        (pdf("Different document."), identity))

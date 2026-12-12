@@ -1,4 +1,4 @@
-.form, .saved, .receipt { display: grid; gap: 14px; }
+.form, .saved, .receipt:not([hidden]) { display: grid; gap: 14px; }
 .form h3, .saved h3, .receipt h3, .form p, .receipt p { margin: 0; }
 .heading, .search, .actions { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
 .heading { justify-content: space-between; }

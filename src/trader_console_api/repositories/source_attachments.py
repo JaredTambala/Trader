@@ -220,13 +220,19 @@ def _archived_pages(db: psycopg.Connection[dict[str, Any]], source_id: str, file
     if chunk_identity_digest(identities) != generation:
         return None
     key = ingestion_report_id((source_id,), [row["chunk_id"] for row in rows], force=False)
-    reports = store.list_ingestion_reports(run_id=key, source_ids=(source_id,))
-    if len(reports) != 1:
+    # The general report reader normalizes legacy missing warnings to an empty list.
+    # Coverage needs the original distinction between a recorded empty array and no evidence.
+    report = db.execute(
+        """SELECT payload->'warnings' AS warnings FROM console_attachment_knowledge.knowledge_ingestion_runs
+           WHERE ingestion_id = %s AND source_ids = %s AND status = 'indexed' AND chunks_indexed = %s""",
+        (key, [source_id], len(rows)),
+    ).fetchone()
+    if report is None or not isinstance(report["warnings"], list):
         return None
-    report = reports[0]
-    if report.status != "indexed" or report.source_ids != (source_id,) or report.chunks_indexed != len(rows):
+    warnings = report["warnings"]
+    if not all(isinstance(warning, str) for warning in warnings):
         return None
-    return pdf_pages_without_text(report.warnings)
+    return pdf_pages_without_text(tuple(warnings))
 
 
 def _open_index(connection: psycopg.Connection[dict[str, Any]]) -> PostgresKnowledgeStore:
