@@ -142,8 +142,14 @@ knowledge source
 ### Ingestion And Retrieval
 
 `knowledge_ingest_documents` extracts the complete registered document, creates ordered evidence units, stages all
-embeddings, and publishes a successful Postgres generation atomically with its ingestion report. Provider failure before
-publication leaves the previous active evidence generation visible.
+embeddings, and publishes a successful Postgres generation atomically with its ingestion report. Extraction hashes the
+same bytes it parses and compares them with the registered edition. If a file was edited in place, register the changed
+file to obtain its own source ID before ingesting it. A digest mismatch or embedding failure leaves the previously
+indexed passages available under their original source ID. An ordinary cached ingest can reuse those stored passages.
+
+PDF locators count from the first physical page. Embedded text can preserve surrounding prose while losing Greek
+letters, subscripts or the layout of fractions. Compare material notation with the original page of the pinned edition.
+An image-only page has no text evidence when OCR is disabled.
 
 `knowledge_retrieve_evidence` provides high-recall lexical/vector candidates. Explicit source-scoped discovery may scan
 the active source directly. Neither path assigns semantic ownership.
