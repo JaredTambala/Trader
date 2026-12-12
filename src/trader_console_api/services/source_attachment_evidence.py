@@ -6,25 +6,20 @@ from collections.abc import Sequence
 from itertools import zip_longest
 from typing import Any
 
-import psycopg
-
 from trader_research.foundation import ApplicationResult, error_result, success_result
-from trader_research.infrastructure.postgres import PostgresKnowledgeStore
 from trader_research.knowledge.component_evidence import ComponentEvidenceService, ComponentSourcePin
 
-from ..repositories.source_attachments import scoped_attachment_pins
-from ..repositories.source_attachments_schema import select_attachment_knowledge
+from ..repositories.source_attachments import AttachmentIndex
 
 
 class AttachmentEvidence(ComponentEvidenceService):
     """Keep attached originals exploratory and retain the existing formal grant behavior."""
 
-    def __init__(self, connection: psycopg.Connection[dict[str, Any]], *,
-                 owner: str, scope: str, pins: tuple[ComponentSourcePin, ...],
+    def __init__(self, index: AttachmentIndex, *, pins: tuple[ComponentSourcePin, ...],
                  library: ComponentEvidenceService | None) -> None:
-        super().__init__(PostgresKnowledgeStore.from_connection(connection), requested_by=owner,
-                         scope_id=scope, source_pins=pins, exploratory_book=True)
-        self._connection = connection
+        super().__init__(index.open_store(), requested_by=index.owner, scope_id=index.scope_id,
+                         source_pins=pins, exploratory_book=True)
+        self._index = index
         self._attachment_ids = frozenset(pin.source_id for pin in pins)
         self._library = library
 
@@ -40,9 +35,7 @@ class AttachmentEvidence(ComponentEvidenceService):
         if source_ids is None:
             uploaded = super().search(query, top_k=top_k)
         else:
-            pins = tuple(pin for source_id in source_ids for pin in scoped_attachment_pins(
-                self._connection, self.requested_by, self.scope_id, source_id=source_id, current_only=True,
-            ))
+            pins = tuple(pin for source_id in source_ids for pin in self._index.pins(source_id, current_only=True))
             dynamic = {pin.source_id for pin in pins}
             static = tuple(source_id for source_id in source_ids if source_id not in dynamic)
             if static and self._library is None:
@@ -87,7 +80,7 @@ class AttachmentEvidence(ComponentEvidenceService):
         """Reopen an exact archived or current edition only for its original owner."""
         if source_id in self._attachment_ids:
             return super().read(source_id, chunk_ids, max_chars_per_chunk=max_chars_per_chunk)
-        historical = scoped_attachment_pins(self._connection, self.requested_by, self.scope_id, source_id=source_id)
+        historical = self._index.pins(source_id)
         if historical:
             return self._attached_sources(historical).read(source_id, chunk_ids, max_chars_per_chunk=max_chars_per_chunk)
         if self._library is not None:
@@ -99,15 +92,3 @@ class AttachmentEvidence(ComponentEvidenceService):
         if self._library is None:
             return super().verify_field(reference, kind=kind, operation=operation, field_path=field_path, value=value)
         self._library.verify_field(reference, kind=kind, operation=operation, field_path=field_path, value=value)
-
-
-def attached_component_evidence(
-    connection: psycopg.Connection[dict[str, Any]], *, owner: str, scope: str,
-    library: ComponentEvidenceService | None,
-) -> ComponentEvidenceService | None:
-    """Resolve the same owner/scope on every tool operation before adding any upload."""
-    pins = scoped_attachment_pins(connection, owner, scope)
-    if not pins:
-        return library
-    select_attachment_knowledge(connection)
-    return AttachmentEvidence(connection, owner=owner, scope=scope, pins=pins, library=library)

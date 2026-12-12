@@ -253,7 +253,7 @@ class PostgresAuthoringHost:
                 )
                 if self.settings.source_attachment_root is None:
                     return configured
-                from .services.source_attachment_evidence import attached_component_evidence
+                from .source_attachment_composition import attached_component_evidence
 
                 return attached_component_evidence(open_attachment_index(), owner=active.requested_by,
                                                    scope=active.scope_id, library=configured)

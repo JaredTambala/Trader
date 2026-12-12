@@ -5,6 +5,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 
+MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024
+
+
 AttachmentStatus = Literal["queued", "indexing", "indexed", "failed"]
 
 
@@ -31,3 +34,27 @@ class SourceAttachments(BaseModel):
 
     items: tuple[SourceAttachment, ...]
     next_offset: int | None
+
+
+class SourceAttachmentNotFound(LookupError):
+    """No exact attachment exists in the caller's owner and scope."""
+
+
+class SourceAttachmentConflict(ValueError):
+    """An immutable request or edition predecessor differs."""
+
+
+class SourceAttachmentAuthorityError(PermissionError):
+    """Attaching a research source requires an authenticated human owner."""
+
+
+class SourceAttachmentMediaError(ValueError):
+    """The submitted document is outside the PDF attachment profile."""
+
+
+class SourceAttachmentTooLarge(ValueError):
+    """The submitted bytes exceed the bounded PDF profile."""
+
+
+class SourceAttachmentsUnavailable(RuntimeError):
+    """The private attachment journal is unavailable to the application."""
