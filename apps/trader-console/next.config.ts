@@ -8,8 +8,8 @@ if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.
 
 const config: NextConfig = {
   poweredByHeader: false,
-  // Source verification can use the API’s sixty-second workflow budget.
-  experimental: { proxyTimeout: 70_000 },
+  // Preserve source verification's workflow budget and the attachment API's full PDF allowance.
+  experimental: { proxyTimeout: 70_000, proxyClientMaxBodySize: "32mb" },
   async rewrites() {
     return [
       "/api/context",
@@ -22,6 +22,9 @@ const config: NextConfig = {
       "/api/research/components/:working_id/decisions",
       "/api/research/components/:working_id/receipts",
       "/api/research/components/:working_id/attempts",
+      "/api/research/source-attachments",
+      "/api/research/source-attachments/:attachment_id",
+      "/api/research/source-attachments/:attachment_id/retry",
       "/api/research/conversations",
       "/api/research/conversations/:conversation_id",
       "/api/research/conversations/:conversation_id/turns",
