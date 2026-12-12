@@ -408,6 +408,18 @@ and reports conflicting assertions as blockers. The generic hybrid retrieval ser
 
 ### Reading a textbook in a conversation
 
+A researcher can begin with a book and an open question. The Coordinator calls
+`research_browse_component_evidence` with no source identifier to see the permitted editions. It then
+browses one returned `source_id`. Entries follow the document’s reading order and identify the first
+indexed passage on each extracted PDF page or text section. Use `next_offset` to continue, or open a
+returned `chunk_id` with `research_get_component_evidence`. The exact read supplies the original
+locator, verified text and neighbouring passage IDs. Pages without extractable text have no indexed
+entry. The PDF page number in the locator preserves gaps. Trader recomputes each canonical passage identifier
+from its source, ordinal, text hash and locator. A changed page or reading position blocks the read. Older
+custom passage identifiers can still be searched and read as previously recorded. Their positions cannot
+be verified for directory navigation. One response may contain fewer entries than requested to keep
+Unicode headings within the tool response budget. Continue at the returned offset. Browsing makes zero embedding calls.
+
 An operator can select an existing indexed textbook for exploratory reading in one conversation. The grant
 identifies the owner, scope, conversation, file hash and active generation. The book retains its registered or
 approved library status. A search embeds the query once and combines keyword and vector rankings within the

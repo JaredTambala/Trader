@@ -162,6 +162,15 @@ async def _fresh_conversation_read(dsn, scope, root, *, old_source, old_chunk):
             conversations, decisions, 30, reconciliation_ready)
         try:
             async with host.open_mcp(context, invocation) as binding:
+                browser = "research_browse_component_evidence"
+                editions = (await binding.session.call_tool(browser, {})).structuredContent
+                assert editions["ok"], editions["errors"]
+                current, = editions["data"]["directory"]["entries"]
+                assert current["source_id"] != old_source
+                sections = (await binding.session.call_tool(browser, {"source_id": current["source_id"]})).structuredContent
+                assert sections["data"]["directory"]["entries"][0]["page"] == 1
+                denied = (await binding.session.call_tool(browser, {"source_id": old_source})).structuredContent
+                assert not denied["ok"]
                 searched = (await binding.session.call_tool(search_tool, {"query": "momentum"})).structuredContent
                 exact = (await binding.session.call_tool(read_tool, {
                     "source_id": old_source, "chunk_ids": [old_chunk],
@@ -246,6 +255,20 @@ def test_owned_replacement_remains_searchable_and_original_citation_survives(att
         assert {hit["source_id"] for hit in report["results"]} == {new["source_id"]}
         assert not reopened.search("momentum", source_ids=[old_id]).ok
         assert reopened.read(old_id, [old_chunk]).data["chunks"] == [old]
+        from tests.trader_research.knowledge.test_component_evidence import corpus
+        configured, note, _ = corpus(tmp_path, requested_by="human:alice", scope_id=scope)
+        mixed = attached_component_evidence(db, owner="human:alice", scope=scope, library=configured)
+        assert mixed is not None
+        entries = mixed.browse().data["directory"]["entries"]
+        assert {entry["source_id"] for entry in entries} == {new["source_id"], note.source_id}
+        for entry in entries:
+            source_id = entry["source_id"]
+            section, = mixed.browse(source_id=source_id).data["directory"]["entries"]
+            exact, = mixed.read(source_id, [section["chunk_id"]]).data["chunks"]
+            assert exact["hash_verified"] and exact["generation_sha256"] == section["generation_sha256"]
+            if source_id == new["source_id"]:
+                assert exact["exploratory_book"] and not exact["field_bindings"]
+        assert not mixed.browse(source_id=old_id).ok
         assert attached_component_evidence(db, owner="human:bob", scope=scope, library=None) is None
         assert attached_component_evidence(db, owner="human:alice", scope="foreign", library=None) is None
     report, archived = asyncio.run(_fresh_conversation_read(

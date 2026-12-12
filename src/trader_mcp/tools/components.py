@@ -199,8 +199,17 @@ def register_component_tools(
             )))
 
     @register
+    def research_browse_component_evidence(source_id: str | None = None, offset: int = 0, limit: int = 8) -> CallToolResult:
+        """List the available editions or the indexed sections of one exact edition."""
+        def browse(context, services):
+            if services.components.evidence is None:
+                raise AuthoringToolDenied("No component corpus is configured for this owner and scope.")
+            return services.components.evidence.browse(source_id=source_id, offset=offset, limit=limit)
+        return invoke("research_browse_component_evidence", browse)
+
+    @register
     def research_search_component_evidence(query: str, source_ids: list[str] | None = None, top_k: int = 5) -> CallToolResult:
-        """Retrieve within the trusted owner's configured approved source generations."""
+        """Search the selected corpus or restrict to source IDs returned by browsing permitted editions."""
         def search(context, services):
             if services.components.evidence is None:
                 raise AuthoringToolDenied("No approved component corpus is configured for this owner and scope.")

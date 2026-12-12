@@ -51,7 +51,7 @@ def context(canonical=None):
     }
     for name, description in COMPONENT_TOOL_DESCRIPTIONS.items():
         if name in {
-            "research_search_component_evidence", "research_get_component_evidence",
+            "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence",
             "research_define_component",
             "research_validate_component",
             "research_get_conversation",

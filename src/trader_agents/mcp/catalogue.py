@@ -281,7 +281,7 @@ def _authoring_read_definitions(role: AgentRole) -> list[ToolDefinition]:
              "research_get_component_attempt", "research_get_component_receipt"}
     if role == AgentRole.RESEARCH_COORDINATOR:
         names |= {"research_get_conversation", "research_get_conversation_history",
-                  "research_search_component_evidence", "research_get_component_evidence"}
+                  "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"}
     phases = tuple(AgentPhase) if role == AgentRole.RESEARCH_COORDINATOR else (
         AgentPhase.INVESTIGATE, AgentPhase.CONSTRUCT, AgentPhase.ADMIT, AgentPhase.TERMINAL)
     return [ToolDefinition(name=name, role=role, expected_owner=agent_owner_for_tool(name),

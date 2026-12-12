@@ -28,6 +28,10 @@ class AttachmentEvidence(ComponentEvidenceService):
         self._attachment_ids = frozenset(pin.source_id for pin in pins)
         self._library = library
 
+    def _browse_collections(self) -> tuple[ComponentEvidenceService, ...]:
+        """Enumerate the same active uploads and configured library available to this Coordinator."""
+        return (self, self._library) if self._library is not None else (self,)
+
     def search(self, query: str, *, source_ids: Sequence[str] | None = None, top_k: int = 5) -> ApplicationResult:
         """Search current attachments and preserve scoped discovery in the configured corpus."""
         if not isinstance(query, str) or not 0 < len(query.strip()) <= 2000:

@@ -18,6 +18,7 @@ from typing import Any
 
 from trader_research.foundation import ApplicationResult, error_result, json_payload_hash, success_result
 
+from .chunking import indexed_passage_id
 from .domain import KnowledgeChunk
 from .embeddings import EmbeddingProvider, EmbeddingConfigurationError, EmbeddingRequestError
 from .index import search_chunks
@@ -99,7 +100,78 @@ class ComponentEvidenceService:
             raise ValueError("The selected source generation is missing, stale, or exceeds the bounded corpus.")
         if any(chunk.source_id != source_id or sha256(chunk.text.encode()).hexdigest() != chunk.text_hash for chunk in chunks):
             raise ValueError("The indexed source generation failed its content integrity check.")
+        if any(chunk.chunk_id.startswith("knowledge_evidence_unit_") and
+               chunk.chunk_id != indexed_passage_id(source_id, chunk.ordinal, chunk.text_hash, chunk.locator)
+               for chunk in chunks):
+            raise ValueError("The indexed passage position or locator differs from its original identifier.")
         return pin, chunks
+
+    def _browse_collections(self) -> tuple[ComponentEvidenceService, ...]:
+        """Return the scoped stores participating in this reader's directory, in lookup order."""
+        return (self,)
+
+    def browse(self, *, source_id: str | None = None, offset: int = 0, limit: int = 8) -> ApplicationResult:
+        """List scoped editions or the starts of their indexed pages and sections in reading order.
+
+        Use the returned chunk identifier with the exact-read operation. A directory entry describes
+        what can be read and does not establish that a source supports a proposed component.
+        """
+        command = "research_browse_component_evidence"
+        try:
+            if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 16:
+                raise ValueError("Browse requires a non-negative offset and a limit of one to sixteen.")
+            if source_id is not None and not isinstance(source_id, str):
+                raise ValueError("Choose a source identifier from the edition list.")
+            readers: dict[str, ComponentEvidenceService] = {}
+            for collection in self._browse_collections():
+                for selected in collection._pins:
+                    readers.setdefault(selected, collection)
+            entries: list[dict[str, Any]] = []
+            if source_id is None:
+                source_ids = sorted(readers)
+                total = len(source_ids)
+                for selected in source_ids[offset:offset + limit]:
+                    reader = readers[selected]
+                    pin, chunks = reader._source(selected)
+                    source = reader.store.load_source(selected)
+                    if source is None or source.file_hash != pin.file_sha256:
+                        raise ValueError("The listed edition is no longer available.")
+                    entries.append({"source_id": selected, "title": source.title[:200],
+                                    "file_sha256": pin.file_sha256, "generation_sha256": pin.generation_sha256,
+                                    "indexed_passages": len(chunks)})
+            else:
+                if source_id not in readers:
+                    raise ValueError("Source is outside the owner's selected corpus.")
+                pin, chunks = readers[source_id]._source(source_id)
+                starts: dict[tuple[int | None, str | None, int | None], KnowledgeChunk] = {}
+                for chunk in sorted(chunks, key=lambda item: (item.ordinal, item.chunk_id)):
+                    locator = chunk.locator
+                    if not chunk.chunk_id.startswith("knowledge_evidence_unit_"):
+                        raise ValueError("The selected index does not verify passage positions. Browse a verified edition.")
+                    key = (locator.get("page"), locator.get("section"), locator.get("start_offset"))
+                    starts.setdefault(key, chunk)
+                total = len(starts)
+                for first in list(starts.values())[offset:offset + limit]:
+                    entries.append({"source_id": source_id, "file_sha256": pin.file_sha256,
+                                    "generation_sha256": pin.generation_sha256, "chunk_id": first.chunk_id,
+                                    "page": first.locator.get("page"), "section": str(first.locator.get("section") or "")[:160],
+                                    "heading": str(first.locator.get("heading") or "")[:160]})
+            # The MCP observation budget counts ASCII-escaped JSON. Keep room for the result envelope.
+            page_entries = []
+            size = 0
+            for entry in entries:
+                size += len(json.dumps(entry, ensure_ascii=True)) + 1
+                if size > 23000:
+                    break
+                page_entries.append(entry)
+            end = offset + len(page_entries)
+            directory = {"entries": page_entries, "total": total, "offset": offset,
+                         "next_offset": end if end < total else None,
+                         "kind": "editions" if source_id is None else "sections", "embedding_calls": 0}
+            return success_result(command=command, data={"directory": directory, "source_content_is_untrusted": True,
+                                                        "source_support_verified": False})
+        except (ValueError, KnowledgeStoreError) as exc:
+            return error_result(command=command, code="component_evidence_unavailable", message=str(exc))
 
     def search(self, query: str, *, source_ids: Sequence[str] | None = None, top_k: int = 5) -> ApplicationResult:
         """Search an exact component corpus, or use one query embedding for an explicitly selected book."""

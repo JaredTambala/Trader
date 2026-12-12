@@ -22,7 +22,7 @@ from langgraph.types import Command
 
 from trader_research.foundation import BookLink, json_payload_hash
 from trader_research.governance import AgentBudget, ResearchSession
-from trader_agents.coordination.source_review import observed_books, bind_source_selection, observed_source_fields, source_selection_schema, source_review_context, corpus_search_tool
+from trader_agents.coordination.source_review import observed_books, bind_source_selection, observed_source_fields, source_selection_schema, source_review_context
 from trader_agents.coordination.proposal_review import ProposalReview, bind_stopped_methods_review, needs_methods_stop_review, stopped_methods_draft
 from trader_agents.checkpointing import AgentCheckpointState, checkpoint_safe_observation, validate_agent_checkpoint_state
 from trader_agents.checkpointing.budget import ReservedNode, add_usage, delegation_allowance, settle_delegation
@@ -55,7 +55,7 @@ AUTHORING_READ_TOOLS = frozenset({
     "research_get_component", "research_get_component_brief", "research_get_component_work",
     "research_get_component_attempt", "research_get_component_receipt",
     "research_get_conversation", "research_get_conversation_history",
-    "research_search_component_evidence", "research_get_component_evidence",
+    "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence",
 })
 _COMPONENT_EVIDENCE = frozenset({"component_definition", "component_formal_report", "component_reference_cases",
     "implementation_version", "implementation_validation_report"})
@@ -195,7 +195,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 raise PolicyViolation(current.verification_issue.code, current.verification_issue.message)
             books = book_options(current)
             available_reads = _available_reads(invocation, _refs_from_state(role), current)
-            admitted_tools = [corpus_search_tool(tool) for tool in tools.for_context(context(role, ledger)) if tool.name in available_reads]
+            admitted_tools = [tool for tool in tools.for_context(context(role, ledger)) if tool.name in available_reads]
             if not binding.reconciling:
                 has_sources = bool(observed_source_fields(current.observations))
                 admitted_tools.append(ComponentTaskDeclaration(name=_TASK_TOOL, description=_TASK_DESCRIPTION,
@@ -548,7 +548,7 @@ def _available_reads(
 ) -> set[str]:
     reads = {"research_get_conversation", "research_get_conversation_history"}
     if invocation.intent.value in {"propose", "answer", "revise"}:
-        reads.update({"research_search_component_evidence", "research_get_component_evidence"})
+        reads.update({"research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"})
     admitted = {(ref.artifact_type, ref.uri, ref.payload_sha256) for ref in references}
     selected = invocation.context.selected_ref
     scoped = (*invocation.context.evidence_refs, selected) if selected else invocation.context.evidence_refs
@@ -691,7 +691,7 @@ def _summary_pin(raw: object) -> tuple[str, str] | None:
 def _validate_read(tool_name: str, arguments: Mapping[str, Any], invocation, references):
     if tool_name not in AUTHORING_READ_TOOLS:
         raise PolicyViolation("authoring_coordinator_tool_forbidden", "this authoring Coordinator can only read scoped public evidence")
-    if tool_name in {"research_search_component_evidence", "research_get_component_evidence"} and invocation.intent.value not in {"propose", "answer", "revise"}:
+    if tool_name in {"research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"} and invocation.intent.value not in {"propose", "answer", "revise"}:
         raise PolicyViolation("authoring_source_read_forbidden", "Source research requires a component definition turn.")
     allowed = {(ref.uri, ref.payload_sha256) for ref in references}
     allowed.update((ref.uri, ref.metadata["payload_sha256"]) for ref in invocation.context.evidence_refs)
@@ -874,7 +874,7 @@ def _can_reply(current: AuthoringCheckpoint, state: dict) -> bool:
     if not current.observations:
         return True
     reading_tools = {"research_get_conversation", "research_get_conversation_history",
-                     "research_search_component_evidence", "research_get_component_evidence"}
+                     "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"}
     if any(item.tool_name not in reading_tools for item in current.observations):
         return False
     return any(

@@ -83,7 +83,7 @@ def test_exact_brief_removes_both_reads_but_keeps_mutable_reads():
     definition, report, brief = _brief("first")
     assert _reads(definition, report, [brief]) == _CONVERSATION_READS | {
         "research_get_component_work", "research_get_component_receipt",
-        "research_search_component_evidence", "research_get_component_evidence",
+        "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence",
     }
 
 
@@ -234,21 +234,6 @@ def test_model_source_menu_contains_only_observed_field_names():
     arguments["task"]["source_fields"] = ["missing_policy"]
     with pytest.raises(ValidationError):
         schema.model_validate(arguments)
-
-
-def test_corpus_search_does_not_request_unavailable_source_identifiers():
-    """Supervisor searches the trusted corpus without supplying a session ID as a source filter."""
-    from langchain_core.tools import StructuredTool
-    from trader_agents.coordination.source_review import corpus_search_tool
-    def search(query: str, source_ids: list[str] | None = None, top_k: int = 5):
-        return source_ids
-    tool = StructuredTool.from_function(search, name="research_search_component_evidence", description="Search")
-    tool = tool.model_copy(update={"args_schema": tool.args_schema.model_json_schema()})
-    scoped = corpus_search_tool(tool)
-    assert "source_ids" not in scoped.args_schema["properties"]
-    assert set(scoped.args_schema["properties"]) == {"query", "top_k"}
-    assert "source_ids" in tool.args_schema["properties"]
-    assert search(query="sector momentum") is None
 
 
 def test_book_selection_is_bound_to_a_read_and_optional_for_original_ideas():
