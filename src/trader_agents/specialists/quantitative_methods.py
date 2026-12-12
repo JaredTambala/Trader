@@ -340,7 +340,7 @@ class _MethodsInvocation:
         if self.request.interface_contract.input_kind == "ohlcv_bars" and _DEFINITION in visible:
             visible[_DEFINITION] = visible[_DEFINITION].model_copy(update={
                 "args_schema": BarProposal.model_json_schema(),
-                "description": "Define the original calculation over completed OHLCV bars. Supply at least two independent worked examples before Engineering sees the task. Use decimal strings for the expected score and each OHLCV field. Rows [open, high, low, close, volume] are chronological in the examples and arrive latest first in Signal.evaluate.",
+                "description": "Define the original calculation over completed OHLCV bars. Supply at least two independent worked examples before Engineering sees the task. Use decimal strings for the expected score and each OHLCV field. Use a literal [open, high, low, close, volume] row or {repeat: N, row: [...]} for identical consecutive synthetic rows. Rows are chronological in the examples and arrive latest first in Signal.evaluate.",
             })
         public_context = {
             "request_id": self.pins.invocation_id,
@@ -382,7 +382,7 @@ class _MethodsInvocation:
             instruction += (" For an executable Trader signal supply the window length, horizon, a precise "
                 "calculation including initialization and warm-up, and distinct OHLCV examples of exactly that length "
                 "with independent expected scores. Keep the complete saved definition including metadata within 16,000 serialized bytes. "
-                "Shorten repetitive examples while preserving the approved history length. Derive every intermediate from the bar window. Ask about "
+                "Use explicit repeats of identical rows. Count the full expansion against the declared history length; never pad or drop observations. Derive every intermediate from the bar window. Ask about "
                 "unresolved inputs. The core interface supports original calculations.")
         return ModelTurn(public_context, tuple(visible.values()), instruction,
                          checkpoint_observation=_checkpoint_observation,

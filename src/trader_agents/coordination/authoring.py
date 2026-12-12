@@ -20,7 +20,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
 
-from trader_research.foundation import json_payload_hash
+from trader_research.foundation import BookLink, json_payload_hash
 from trader_research.governance import AgentBudget, ResearchSession
 from trader_agents.coordination.source_review import observed_books, bind_source_selection, observed_source_fields, source_selection_schema, source_review_context, corpus_search_tool
 from trader_agents.coordination.proposal_review import ProposalReview, bind_stopped_methods_review, methods_stopped_for_budget, stopped_methods_draft
@@ -70,6 +70,11 @@ class AuthoringExecution(Protocol):
 
     invocation: AuthoringInvocation
     @property
+    def predecessor_books(self) -> tuple[BookLink, ...] | None:
+        """Return the bookmarks on the selected immutable predecessor, if any."""
+        ...
+
+    @property
     def initial_evidence(self) -> Sequence[CanonicalEvidenceRef]:
         """Return exact evidence pins admitted before this turn."""
         ...
@@ -95,6 +100,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
         _ledger, _merge_refs, _refs_from_state, _validate_state_session,
     )
     invocation = binding.invocation
+    inherited_books = binding.predecessor_books
     program = coordinator.programs.for_role(AgentRole.RESEARCH_COORDINATOR)
     profile = coordinator.model_profiles.get(session.model_profile_id)
     if session.purpose != "component_authoring" or session.scope_envelope.get("authoring") != invocation.model_dump(mode="json"):
@@ -193,7 +199,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             if not binding.reconciling:
                 has_sources = bool(observed_source_fields(current.observations))
                 admitted_tools.append(ComponentTaskDeclaration(name=_TASK_TOOL, description=_TASK_DESCRIPTION,
-                    args_schema=source_selection_schema(current.observations, books) if has_sources or books else UnsourcedDelegationChoice))
+                    args_schema=source_selection_schema(current.observations, books, inherited_books) if has_sources or books else UnsourcedDelegationChoice))
             if skill.enabled(invocation) and current.definition_review_skill is None:
                 admitted_tools.append(skill.tool)
             public = {"purpose": "component_authoring", "invocation_id": invocation.invocation_id,
@@ -292,7 +298,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
         def seal_delegation(call_id, arguments, role, ledger):
             if binding.reconciling:
                 raise PolicyViolation("authoring_delegation_forbidden", "This turn cannot start specialist work.")
-            choice = bind_source_selection(arguments, lifecycle(role).observations, book_options(lifecycle(role)))
+            choice = bind_source_selection(arguments, lifecycle(role).observations, book_options(lifecycle(role)), inherited_books)
             _validate_delegation(choice, invocation, role)
             review_calls = 1 + program.max_schema_repairs
             if prepared_review_tokens is None:
