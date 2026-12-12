@@ -1,0 +1,166 @@
+"""Admit and index a local PDF through the maintained knowledge services."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from hashlib import sha256
+import logging
+import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import psycopg
+
+from trader.runtime.operator_control import is_human_operator_principal
+from trader_research.foundation import stable_research_id
+from trader_research.infrastructure.postgres import PostgresKnowledgeStore
+from trader_research.knowledge.component_evidence import ComponentSourcePin, component_generation_digest
+from trader_research.knowledge.embeddings import EmbeddingConfigurationError, EmbeddingProvider
+from trader_research.knowledge.ingestion import ingest_documents
+from trader_research.knowledge.sources import register_source
+from trader_research.knowledge.store import KnowledgeStoreError
+
+from ..contracts import TraderPrincipal
+from ..repositories.source_attachments import AttachmentWork, SourceAttachmentConflict, SourceAttachmentRepository
+from ..repositories.source_documents import read_regular_file
+from ..source_attachment_contracts import SourceAttachment, SourceAttachments
+
+
+MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024
+_LOG = logging.getLogger(__name__)
+
+
+class SourceAttachmentAuthorityError(PermissionError):
+    """Attaching a research source requires an authenticated human owner."""
+
+
+class SourceAttachmentMediaError(ValueError):
+    """The submitted document is outside the PDF attachment profile."""
+
+
+class SourceAttachmentTooLarge(ValueError):
+    """The submitted bytes exceed the bounded PDF profile."""
+
+
+def _owner(principal: TraderPrincipal) -> str:
+    if not is_human_operator_principal(principal.principal_id):
+        raise SourceAttachmentAuthorityError("Source attachments require an authenticated human researcher.")
+    return principal.principal_id
+
+
+def _materialize(root: Path, work: AttachmentWork) -> Path:
+    """Materialize a checksum-bound original for the path-based registration API."""
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    target = root / f"{work.state.attachment_id}-{work.state.content_sha256}.pdf"
+    if sha256(work.data).hexdigest() != work.state.content_sha256:
+        raise ValueError("The retained attachment bytes do not match their digest.")
+    with NamedTemporaryFile(dir=root, prefix=".pending-pdf-", delete=False) as pending:
+        temporary = Path(pending.name)
+        try:
+            pending.write(work.data)
+            pending.flush()
+            os.fsync(pending.fileno())
+            try:
+                os.link(temporary, target)
+            except FileExistsError:
+                pass
+        finally:
+            temporary.unlink(missing_ok=True)
+    if sha256(read_regular_file(target, MAX_ATTACHMENT_BYTES)).hexdigest() != work.state.content_sha256:
+        raise ValueError("The saved attachment original differs from its digest.")
+    return target
+
+
+class SourceAttachmentService:
+    """Coordinate durable attachment commands and grant access only after indexing."""
+
+    def __init__(self, repository: SourceAttachmentRepository, root: Path,
+                 embedding_provider: Callable[[], EmbeddingProvider]) -> None:
+        self._repository = repository
+        self._root = root.resolve()
+        self._embedding_provider = embedding_provider
+
+    async def submit(self, principal: TraderPrincipal, *, operation_key: str, title: str, data: bytes,
+                     replaces: str | None) -> SourceAttachment:
+        """Store the admitted bytes and replay a stable operation key."""
+        owner = _owner(principal)
+        title = title.strip()
+        if not title:
+            raise ValueError("Provide a title for the source.")
+        if len(data) > MAX_ATTACHMENT_BYTES:
+            raise SourceAttachmentTooLarge("PDF attachments are capped at 32 MiB.")
+        if not data.startswith(b"%PDF-"):
+            raise SourceAttachmentMediaError("Upload an exact PDF document.")
+        identity = stable_research_id("source_attachment", {
+            "principal": owner, "scope": self._repository.scope_id, "operation_key": operation_key,
+        })
+        return await asyncio.to_thread(self._repository.submit, owner, identity, title=title,
+                                       digest=sha256(data).hexdigest(), data=data, replaces=replaces)
+
+    async def get(self, principal: TraderPrincipal, attachment_id: str) -> SourceAttachment:
+        """Read one exact command in the authenticated researcher's scope."""
+        return await asyncio.to_thread(self._repository.get, _owner(principal), attachment_id)
+
+    async def list(self, principal: TraderPrincipal, *, query: str, offset: int, limit: int) -> SourceAttachments:
+        """Find historical and current attachments by title without revealing other owners."""
+        return await asyncio.to_thread(self._repository.list, _owner(principal), query=query.strip(),
+                                       offset=offset, limit=limit)
+
+    def index(self, principal: TraderPrincipal, attachment_id: str, *, retry: bool) -> None:
+        """Finish queued work or explicitly recover one interrupted or failed edition."""
+        owner = _owner(principal)
+        try:
+            with self._repository.claim(owner, attachment_id, retry=retry) as work:
+                if work is not None:
+                    self._index_claimed(owner, work)
+        except psycopg.Error:
+            # A lost store connection leaves the durable command recoverable
+            # when the owner's explicit retry reacquires the lease.
+            _LOG.warning("Source attachment %s could not update its local status", attachment_id)
+
+    def _index_claimed(self, owner: str, work: AttachmentWork) -> None:
+        try:
+            path = _materialize(self._root, work)
+        except (OSError, ValueError):
+            self._repository.fail(owner, work, "original_unavailable", "The retained PDF could not be reopened.")
+            return
+        store = PostgresKnowledgeStore.from_connection(work.connection)
+        registered = register_source(
+            artifact_root=self._root, path=path, title=work.state.title, source_type="method_textbook",
+            access_policy="private_console_attachment", allowed_roots=(self._root,), knowledge_store=store,
+        )
+        if not registered.ok:
+            self._repository.fail(owner, work, "registration_failed", "The local knowledge store could not register this PDF.")
+            return
+        source = registered.data["knowledge_source_manifest"]
+        if source["file_hash"] != work.state.content_sha256:
+            self._repository.fail(owner, work, "original_unavailable", "The retained PDF digest no longer matches.")
+            return
+        try:
+            chunks = store.load_chunks(source["source_id"])
+            if not chunks:
+                provider = self._embedding_provider()
+                indexed = ingest_documents(artifact_root=self._root, source_ids=(source["source_id"],),
+                                           embedding_provider=provider, knowledge_store=store)
+                if not indexed.ok:
+                    code = indexed.errors[0]["code"]
+                    if code in {"ingestion_error", "ingestion_blocked"}:
+                        self._repository.fail(owner, work, "unreadable_pdf", "No searchable text could be extracted from this PDF.")
+                    else:
+                        self._repository.fail(owner, work, "indexing_failed", "The PDF could not be indexed. Retry this edition.")
+                    return
+                chunks = store.load_chunks(source["source_id"])
+            if not 1 <= len(chunks) <= 8192:
+                self._repository.fail(owner, work, "source_size_unsupported", "This PDF exceeds the searchable edition limit.")
+                return
+            pin = ComponentSourcePin(source["source_id"], source["file_hash"], component_generation_digest(chunks))
+            self._repository.finish(owner, work, pin)
+        except EmbeddingConfigurationError:
+            self._repository.fail(owner, work, "embedding_unavailable", "The configured document indexer is unavailable.")
+        except ImportError:
+            self._repository.fail(owner, work, "pdf_reader_unavailable", "The configured PDF reader is unavailable.")
+        except SourceAttachmentConflict:
+            self._repository.fail(owner, work, "replacement_conflict", "Another edition already replaced this source.")
+        except KnowledgeStoreError:
+            self._repository.fail(owner, work, "indexing_failed", "The PDF could not be indexed. Retry this edition.")

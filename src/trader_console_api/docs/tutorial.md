@@ -847,6 +847,14 @@ For a deployable signal, ask Methods to show the calculation from completed OHLC
 
 To revisit the code, select the exact signal version in **Library** and choose **Open in Signal research**. A matching file opens in the connected local editor. Choose **Research review** to see the definition and results. Without a verified editor target, the drill-down starts in review.
 
+To bring your own paper into a discussion, first
+[enable the authenticated attachment API](usage.md#attach-a-pdf-for-research). Submit a text PDF with a title
+and keep its receipt. When the receipt is indexed, start a new research session and ask the Supervisor to
+find a phrase from the paper and cite the exact page. Open that citation in **Source check** on the resulting
+draft. To change the paper, supply the current attachment ID when uploading the new edition. Once the new
+edition is indexed, a new search uses it and the first draft still opens its original page. An interrupted
+receipt can be reopened and retried after restart.
+
 Before accepting a calculation, open **Source check** in Research review. Suppose you chose a 20%
 weight for an exponential moving average. Compare the recorded choice with the saved calculation and
 any linked book page. The page might describe the recurrence while Trader proposed the distance score.

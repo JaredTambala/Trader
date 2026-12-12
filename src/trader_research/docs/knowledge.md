@@ -421,6 +421,11 @@ source, edition, index generation, title and starting page. The definition diges
 references. Definitions without readings omit `book_links` and keep their existing identities.
 The original stays in the library. Moving around the document leaves the definition unchanged.
 
+A [Console PDF attachment](../../trader_console_api/docs/usage.md#attach-a-pdf-for-research) registers
+its original and ingests a generation through the same Knowledge services. The Console supplies the current
+owner/scope pins to lexical discovery in a new conversation. After replacement the older source can still
+be read by its exact retained identity. Attachment text is exploratory evidence. Its field bindings are empty.
+
 ### Component field evidence port
 
 Methodology consumes `ComponentEvidenceService` and `KnowledgeStoreError` through the public Knowledge facade to verify a component field against an exact indexed source generation. This bounded port supplements approved-card reading; it does not expose arbitrary retrieval internals or permit a citation to approve a definition.

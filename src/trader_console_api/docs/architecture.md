@@ -1300,6 +1300,26 @@ The conversation worker can open a separate read-only PostgreSQL connection to t
 The MCP service opens it for a conversation grant or an explicit library grant for the same owner and scope. Both require an active conversation identity and exact edition pins. Search and passage reading use the
 library connection. Conversation turns, approvals and candidate evidence continue to use the review database.
 
+### Durable research document attachments
+
+The attachment router accepts a bounded PDF body and derives owner and scope from the authenticated
+human and the configured Console. The repository commits the original bytes, digest and queued receipt
+in one transaction in `console_app.source_attachments`. A replay compares its title, digest and predecessor
+against the original request. Changing any of these requires a new key.
+
+The API schedules indexing after returning the receipt. A connection-held PostgreSQL advisory lock gives
+one index attempt ownership until the work finishes or the connection closes. The worker materializes the
+checksum-bound original at a fixed private path, then calls the canonical Research registration and
+ingestion services. If the server stops, explicit retry reopens the saved bytes and can reuse a complete
+published generation. A failed successor keeps the previously indexed edition current. Success publishes the
+new source and generation and retires the predecessor in one journal transaction.
+
+The conversation host resolves the trusted principal and scope for each evidence call. It supplies current
+uploaded generations to ordinary lexical search and can open previously indexed generations by exact source ID.
+Library citation readback resolves this same grant and checks the saved original digest and physical page.
+Uploaded passages enter exploratory context and cannot bind a formal component field. The attachment journal
+installation is explicit and independent of ordinary API startup. See [attachment usage](usage.md#attach-a-pdf-for-research).
+
 ### Conversation execution host
 
 The HTTP commit is the handoff: a separate `conversation_worker_entrypoint` discovers actual pending ledger rows

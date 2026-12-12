@@ -1,0 +1,180 @@
+"""Own atomic attachment admission, indexing state, and exact scoped grants."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from threading import BoundedSemaphore
+from typing import Any
+
+import psycopg
+from psycopg.rows import dict_row
+
+from trader_research.knowledge.component_evidence import ComponentSourcePin
+
+from ..source_attachment_contracts import SourceAttachment, SourceAttachments
+
+
+_PUBLIC = (
+    "attachment_id, title, content_sha256, replaces_attachment_id, status, "
+    "source_id, is_current, failure_code, failure_message"
+)
+_OWNED = "owner_id = %s AND scope_id = %s"
+_EXACT = _OWNED + " AND attachment_id = %s"
+
+
+class SourceAttachmentNotFound(LookupError):
+    """No exact attachment exists in the caller's owner and scope."""
+
+
+class SourceAttachmentConflict(ValueError):
+    """An immutable request or edition predecessor differs."""
+
+
+@dataclass(frozen=True)
+class AttachmentWork:
+    """Bytes and lineage held by exactly one active indexing connection."""
+
+    state: SourceAttachment
+    data: bytes
+    connection: psycopg.Connection[dict[str, Any]]
+
+
+class SourceAttachmentRepository:
+    """Keep every mutation and read within an explicit principal and scope."""
+
+    def __init__(self, dsn: str, scope_id: str, *, max_connections: int = 4) -> None:
+        self._dsn = dsn
+        self.scope_id = scope_id
+        self._slots = BoundedSemaphore(max_connections)
+
+    @contextmanager
+    def _connect(self) -> Iterator[psycopg.Connection[dict[str, Any]]]:
+        with self._slots, psycopg.connect(self._dsn, autocommit=True, row_factory=dict_row, connect_timeout=5) as db:
+            yield db
+
+    def _read(self, db: psycopg.Connection[dict[str, Any]], owner: str, attachment_id: str) -> dict[str, Any] | None:
+        return db.execute(
+            f"SELECT {_PUBLIC} FROM console_app.source_attachments WHERE {_EXACT}",
+            (owner, self.scope_id, attachment_id),
+        ).fetchone()
+
+    def submit(self, owner: str, attachment_id: str, *, title: str, digest: str, data: bytes,
+               replaces: str | None) -> SourceAttachment:
+        """Save bytes with the queued command, or reopen the exact same submission."""
+        with self._connect() as db, db.transaction():
+            db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (attachment_id,))
+            if prior := self._read(db, owner, attachment_id):
+                if (prior["title"], prior["content_sha256"], prior["replaces_attachment_id"]) != (title, digest, replaces):
+                    raise SourceAttachmentConflict("The operation key belongs to a different attachment request.")
+                return SourceAttachment.model_validate(prior)
+            lineage = attachment_id
+            if replaces is not None:
+                predecessor = db.execute(
+                    f"""SELECT lineage_id, is_current FROM console_app.source_attachments
+                        WHERE {_EXACT} FOR UPDATE""",
+                    (owner, self.scope_id, replaces),
+                ).fetchone()
+                if predecessor is None:
+                    raise SourceAttachmentNotFound("The attachment is unavailable.")
+                if not predecessor["is_current"]:
+                    raise SourceAttachmentConflict("Only a current indexed edition can be replaced.")
+                lineage = predecessor["lineage_id"]
+            row = db.execute(
+                f"""INSERT INTO console_app.source_attachments
+                    (attachment_id, owner_id, scope_id, title, content_sha256, original_bytes,
+                     lineage_id, replaces_attachment_id, status)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'queued') RETURNING {_PUBLIC}""",
+                (attachment_id, owner, self.scope_id, title, digest, data, lineage, replaces),
+            ).fetchone()
+            return SourceAttachment.model_validate(row)
+
+    def get(self, owner: str, attachment_id: str) -> SourceAttachment:
+        """Reopen the persisted command without returning the original bytes."""
+        with self._connect() as db:
+            row = self._read(db, owner, attachment_id)
+        if row is None:
+            raise SourceAttachmentNotFound("The attachment is unavailable.")
+        return SourceAttachment.model_validate(row)
+
+    def list(self, owner: str, *, query: str, offset: int, limit: int) -> SourceAttachments:
+        """Read bounded owner history, optionally narrowed by literal title text."""
+        with self._connect() as db:
+            rows = db.execute(
+                f"""SELECT {_PUBLIC} FROM console_app.source_attachments
+                    WHERE {_OWNED} AND position(lower(%s) in lower(title)) > 0
+                    ORDER BY created_at DESC, attachment_id DESC OFFSET %s LIMIT %s""",
+                (owner, self.scope_id, query, offset, limit + 1),
+            ).fetchall()
+        return SourceAttachments(
+            items=tuple(SourceAttachment.model_validate(row) for row in rows[:limit]),
+            next_offset=offset + limit if len(rows) > limit and offset + limit <= 10_000 else None,
+        )
+
+    @contextmanager
+    def claim(self, owner: str, attachment_id: str, *, retry: bool) -> Iterator[AttachmentWork | None]:
+        """Fence duplicate processing with a connection-lifetime lock and reopen interrupted work."""
+        with self._connect() as db:
+            lock = db.execute(
+                "SELECT pg_try_advisory_lock(hashtextextended(%s, 0)) AS obtained", (attachment_id,)
+            ).fetchone()
+            if lock is None or not lock["obtained"]:
+                yield None
+                return
+            row = db.execute(
+                f"""UPDATE console_app.source_attachments
+                    SET status='indexing', failure_code=NULL, failure_message=NULL
+                    WHERE {_EXACT} AND (status = 'queued' OR (%s AND status IN ('indexing','failed')))
+                    RETURNING {_PUBLIC}, original_bytes""",
+                (owner, self.scope_id, attachment_id, retry),
+            ).fetchone()
+            if row is None:
+                yield None
+                return
+            data = bytes(row.pop("original_bytes"))
+            yield AttachmentWork(SourceAttachment.model_validate(row), data, db)
+
+    def finish(self, owner: str, work: AttachmentWork, pin: ComponentSourcePin) -> None:
+        """Activate the exact new generation, leaving the prior indexed edition intact."""
+        if pin.file_sha256 != work.state.content_sha256:
+            raise SourceAttachmentConflict("The indexed source does not match the uploaded edition.")
+        identity = work.state.attachment_id
+        db = work.connection
+        with db.transaction():
+            if work.state.replaces_attachment_id is not None:
+                retired = db.execute(
+                    f"UPDATE console_app.source_attachments SET is_current=FALSE WHERE {_EXACT} AND is_current",
+                    (owner, self.scope_id, work.state.replaces_attachment_id),
+                )
+                if retired.rowcount != 1:
+                    raise SourceAttachmentConflict("Another edition already replaced the selected predecessor.")
+            db.execute(
+                f"""UPDATE console_app.source_attachments
+                    SET status='indexed', is_current=TRUE, source_id=%s, generation_sha256=%s
+                    WHERE {_EXACT} AND status='indexing'""",
+                (pin.source_id, pin.generation_sha256, owner, self.scope_id, identity),
+            )
+
+    def fail(self, owner: str, work: AttachmentWork, code: str, message: str) -> None:
+        """Record a bounded public failure without advancing the active edition."""
+        work.connection.execute(
+            f"""UPDATE console_app.source_attachments
+                SET status='failed', failure_code=%s, failure_message=%s
+                WHERE {_EXACT} AND status='indexing'""",
+            (code, message, owner, self.scope_id, work.state.attachment_id),
+        )
+
+
+def scoped_attachment_pins(
+    db: psycopg.Connection[dict[str, Any]], owner: str, scope_id: str,
+    *, source_id: str | None = None, current_only: bool = False,
+) -> tuple[ComponentSourcePin, ...]:
+    """Select active discovery editions or one exact retained citation for the same owner."""
+    rows = db.execute(
+        f"""SELECT source_id, content_sha256, generation_sha256 FROM console_app.source_attachments
+            WHERE {_OWNED} AND status='indexed'
+              AND (CASE WHEN %s::text IS NULL THEN is_current ELSE source_id=%s END)
+              AND (NOT %s OR is_current)
+            ORDER BY created_at DESC, attachment_id DESC LIMIT 16""",
+        (owner, scope_id, source_id, source_id, current_only),
+    ).fetchall()
+    return tuple(ComponentSourcePin(row["source_id"], row["content_sha256"], row["generation_sha256"]) for row in rows)
