@@ -110,6 +110,7 @@ model arguments nor diagnostic `_meta` grant owner, role or delegation authority
 
 | Tool | Steward | Side effect | Returned evidence and gate |
 | --- | --- | --- | --- |
+| `research_browse_component_evidence` | Research Coordinator | `read_only` | Lists the permitted editions or the indexed pages and sections of one edition in reading order. Follow a passage ID with an exact read to inspect the source. |
 | `research_search_component_evidence` | Research Coordinator | `read_only` | Lexical search across approved text/Markdown, or hybrid search across a conversation’s explicitly pinned exploratory textbooks. Returns ranked passage identities, retrieval mode and embedding count. |
 | `research_get_component_evidence` | Research Coordinator | `read_only` | Bounded exact passages with checked identities. Exploratory PDF reads retain page locators. Only complete approved text assertions can bind fields. |
 | `research_define_component` | Quantitative Methods Agent | `local_mutating` | Immutable owner-scoped definition; root proposals idempotently open their working record, without selection of a successor or human acceptance. Exact content replay retains both identities. |

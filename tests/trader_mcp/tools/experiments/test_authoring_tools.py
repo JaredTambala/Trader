@@ -88,7 +88,14 @@ def test_supervisor_reads_exact_corpus_through_sdk_and_cannot_expand_scope(tmp_p
     async def run():
         async with create_connected_server_and_client_session(server) as client:
             names = {tool.name for tool in (await client.list_tools()).tools}
-            assert {"research_search_component_evidence", "research_get_component_evidence"} <= names
+            assert {"research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"} <= names
+            editions = await client.call_tool("research_browse_component_evidence", {})
+            item, = editions.structuredContent["data"]["directory"]["entries"]
+            assert item["source_id"] == source.source_id and item["file_sha256"] == source.file_hash
+            sections = await client.call_tool("research_browse_component_evidence", {"source_id": item["source_id"]})
+            assert sections.structuredContent["data"]["directory"]["entries"][0]["chunk_id"] == chunk.chunk_id
+            outside = await client.call_tool("research_browse_component_evidence", {"source_id": "foreign"})
+            assert not outside.structuredContent["ok"]
             found = await client.call_tool("research_search_component_evidence", {"query": "lookback_sessions"})
             assert found.structuredContent["ok"]
             assert found.structuredContent["data"]["evidence_retrieval_report"]["embedding_calls"] == 0

@@ -111,17 +111,3 @@ def source_review_context(observations: Sequence[ToolObservation]) -> list[dict]
              "alternatives": [{"value": value, "source_id": source, "chunk_id": chunk}
                               for value, source, chunk in assertions.values()]}
             for (kind, path), assertions in observed_source_fields(observations).items()]
-
-
-def corpus_search_tool(tool):
-    """Search the owner-selected corpus without asking the model to invent source IDs."""
-    if tool.name != "research_search_component_evidence":
-        return tool
-    from copy import deepcopy
-
-    schema = deepcopy(tool.args_schema)
-    schema["properties"].pop("source_ids", None)
-    schema["required"] = [name for name in schema.get("required", []) if name != "source_ids"]
-    return tool.model_copy(update={"args_schema": schema, "description":
-        "Search the approved notes by keyword. Start with one distinctive term; combining terms can hide relevant passages. "
-        "If there are no matches, simplify or change the query. Read relevant hits with research_get_component_evidence."})

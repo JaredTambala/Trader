@@ -116,7 +116,7 @@ def test_console_supervisor_delegation_wire_has_full_choice_and_no_runtime(
         assert "response_format" not in wire
         if context.get("purpose") == "component_authoring" and "turn" in context:
             expected = {"research_get_conversation", "research_get_conversation_history",
-                        "research_search_component_evidence", "research_get_component_evidence"}
+                        "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"}
             if selected_work:
                 expected.update({"research_get_component", "research_get_component_brief", "research_get_component_work"})
             assert {tool["function"]["name"] for tool in wire["tools"]} & authoring_module.AUTHORING_READ_TOOLS == expected

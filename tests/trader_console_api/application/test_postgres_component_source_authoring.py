@@ -66,6 +66,7 @@ def test_supervisor_reads_postgres_and_delegates_exact_supported_value(authoring
 
     def read(public):
         report = public["observations"][-1]["summary"]["evidence_retrieval_report"]
+        assert report["filters"]["source_ids"] == [source.source_id]
         hit, = report["results"]
         return native_tool_call("research_get_component_evidence",
             {"source_id": hit["source_id"], "chunk_ids": [hit["chunk_id"]]}, call_id="read")
@@ -86,8 +87,21 @@ def test_supervisor_reads_postgres_and_delegates_exact_supported_value(authoring
         args["definition"]["field_origins"].pop("parameters")
         return native_tool_call("research_define_component", args, call_id="define")
 
-    script = _scripted_model(profile, [native_tool_call("research_search_component_evidence",
-        {"query": "parameters"}, call_id="search"), read, handoff, define, *proposal_sequence()[2:]])
+    def browse_sections(public):
+        directory = public["observations"][-1]["summary"]["directory"]
+        edition, = directory["entries"]
+        assert edition["source_id"] == source.source_id and directory["embedding_calls"] == 0
+        return native_tool_call("research_browse_component_evidence", {"source_id": edition["source_id"]}, call_id="sections")
+
+    def search(public):
+        directory = public["observations"][-1]["summary"]["directory"]
+        section, = directory["entries"]
+        assert section["chunk_id"] == chunk.chunk_id and chunk.text not in repr(directory)
+        return native_tool_call("research_search_component_evidence",
+            {"query": "parameters", "source_ids": [section["source_id"]]}, call_id="search")
+
+    script = _scripted_model(profile, [native_tool_call("research_browse_component_evidence", {}, call_id="books"),
+        browse_sections, search, read, handoff, define, *proposal_sequence()[2:]])
     state, _ = host.conversations.start(TurnCommand(operation_key="source-idea", expected_revision=0,
         intent=PublicIntent.PROPOSE, text="Look up the approved note and propose a signal with its supported parameters."))
 

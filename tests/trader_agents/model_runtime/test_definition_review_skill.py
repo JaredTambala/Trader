@@ -117,8 +117,10 @@ async def test_definition_review_skill_reaches_only_eligible_wire_requests(case,
     assert set(first_tools) == {
         "AuthoringDecision", "task", skills.DEFINITION_REVIEW_TOOL,
         "research_get_conversation", "research_get_conversation_history",
-        "research_search_component_evidence", "research_get_component_evidence",
+        "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence",
     }
+    search = first_tools["research_search_component_evidence"]["parameters"]
+    assert "source_ids" in search["properties"] and "source_ids" not in search.get("required", [])
     assert first_tools[skills.DEFINITION_REVIEW_TOOL]["parameters"]["properties"] == {}
     if case == "unselected":
         assert retained.definition_review_skill is None

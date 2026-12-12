@@ -54,7 +54,7 @@ class DecisionAuthority:
 READ_ONLY_SUPPORT_TOOLS = ("mcp_health", "mcp_get_config")
 
 RESEARCH_COORDINATOR_TOOLS = (
-    "research_search_component_evidence", "research_get_component_evidence",
+    "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence",
     "research_get_conversation", "research_get_conversation_history",
     "research_get_component_work", "research_get_component_attempt", "research_get_component_receipt",
     "research_create_agent_session",

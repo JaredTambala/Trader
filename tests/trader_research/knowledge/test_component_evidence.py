@@ -18,6 +18,7 @@ import pytest
 
 from trader_research.foundation import ArtifactReference
 from trader_research.foundation.artifacts import InMemoryResearchArtifactStore
+from trader_research.knowledge.chunking import indexed_passage_id
 from trader_research.knowledge.component_evidence import (
     ComponentEvidenceService, ComponentSourcePin, component_generation_digest, configured_component_evidence,
 )
@@ -40,7 +41,8 @@ def corpus(tmp_path, *, text=None, requested_by="researcher", scope_id="workspac
     digest = sha256(text.encode()).hexdigest()
     source = KnowledgeSourceManifest(source_id="approved", title="Synthetic reviewed component source",
         source_type="internal_note", path=str(path), file_hash=digest, file_size_bytes=len(text.encode()), status="approved")
-    chunk = KnowledgeChunk("approved-chunk", source.source_id, 0, text, digest, {"section": "Test field assertions"})
+    locator = {"section": "Test field assertions"}
+    chunk = KnowledgeChunk(indexed_passage_id(source.source_id, 0, digest, locator), source.source_id, 0, text, digest, locator)
     store = JsonKnowledgeStore(tmp_path / "knowledge")
     store.save_source(source)
     store.replace_chunks(source.source_id, (chunk,))
@@ -152,7 +154,8 @@ def test_exploratory_book_is_scoped_and_cannot_prove_a_component_field(tmp_path)
     """Only the selected conversation may search the registered edition and read its exact page."""
     approved, source, chunk = corpus(tmp_path)
     source = replace(source, path="volume.pdf", source_type="method_textbook", status="registered")
-    chunk = replace(chunk, locator={"page": 17})
+    locator = {"page": 17}
+    chunk = replace(chunk, locator=locator, chunk_id=indexed_passage_id(source.source_id, chunk.ordinal, chunk.text_hash, locator))
     store = approved.store
     store.save_source(source)
     store.replace_chunks(source.source_id, (chunk,))

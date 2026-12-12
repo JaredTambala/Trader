@@ -19,7 +19,7 @@ _READ_ONLY_OPERATIONS = frozenset(
         "research_get_conversation", "research_get_conversation_history",
         "research_get_component", "research_get_component_brief", "research_get_component_work",
         "research_get_component_attempt", "research_get_component_receipt",
-        "research_search_component_evidence", "research_get_component_evidence",
+        "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence",
         "mcp_health",
         "mcp_get_config",
         "data_discover_symbols",

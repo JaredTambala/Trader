@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 import hashlib
 import re
-from typing import Sequence
+from typing import Any, Mapping, Sequence
 
 from trader_research.foundation import stable_research_id
 
@@ -35,6 +35,13 @@ _METHOD_LABEL_PATTERNS = (
     re.compile(r"(?:^|[.;]\s+)([A-Z][A-Za-z][A-Za-z0-9 /,+-]{2,90}?)\s*\(([A-Z][A-Z0-9]{1,12})\)"),
     re.compile(r"(?:^|[.;]\s+)([A-Z][A-Za-z][A-Za-z0-9 /,+-]{2,90}?)\s+Rule\s*:"),
 )
+
+
+def indexed_passage_id(source_id: str, ordinal: int, text_hash: str, locator: Mapping[str, Any]) -> str:
+    """Bind a passage to its original reading position, locator and text without changing its identifier."""
+    return stable_research_id("knowledge_evidence_unit", {
+        "source_id": source_id, "ordinal": ordinal, "text_hash": text_hash, "locator": locator,
+    })
 
 
 def chunk_sections(
@@ -83,15 +90,7 @@ def chunk_sections(
                 "sentence_end_index": unit.sentence_end_index,
                 "chunker_version": CHUNKER_VERSION,
             }
-            chunk_id = stable_research_id(
-                "knowledge_evidence_unit",
-                {
-                    "source_id": source.source_id,
-                    "ordinal": ordinal,
-                    "text_hash": text_hash,
-                    "locator": locator,
-                },
-            )
+            chunk_id = indexed_passage_id(source.source_id, ordinal, text_hash, locator)
             chunks.append(
                 KnowledgeChunk(
                     chunk_id=chunk_id,
