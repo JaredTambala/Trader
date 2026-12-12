@@ -286,6 +286,21 @@ Models decide interpretations and next actions inside their role. Code decides w
 contract-valid. Deterministic policy does not prescribe which specialist must be selected for every phrase; equally,
 model reasoning cannot override authority, evidence, scheduling, or budget invariants.
 
+The middleware checks model output before it becomes a final response, a prepared tool command, or a
+checkpoint value. A provider can return inline private markup even when the profile disables thinking.
+The middleware discards complete blocks marked by the reserved `think`, `analysis`, or `reasoning`
+delimiters from plain replies and Coordinator summaries. It forwards the remaining plain reply through
+the role's normal eligibility check and validates a changed summary against both its schema and the current
+turn. Ordinary comparison notation such as `x < y` and `[r_t > 0]` passes unchanged.
+
+Malformed blocks or reserved markers inside exact structured fields fail with
+`model_private_output_rejected`. Tool arguments, including code and exact citation or identity fields,
+must pass unchanged before the host can seal a command. The failure reports a fixed message without
+quoting the model, and no tool is dispatched. A private block in discarded assistant narration does not
+invalidate a separate admissible tool call. The worker integration test
+`test_worker_admits_only_public_model_output` checks the public turn, the lack of unwanted Methods effects,
+and the stored PostgreSQL checkpoint bytes. See [native agent checkpoints](checkpointing_and_recovery.md#native-agent-checkpoints).
+
 ## Provider choices
 
 | Profile | Provider behavior |

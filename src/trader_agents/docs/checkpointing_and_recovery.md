@@ -144,6 +144,10 @@ public role state, a pending command, and accumulated budget use. The separate r
 under the parent session writer. The host validates its checkpoint and current authority before it accepts an existing
 terminal response or resumes external work.
 
+The runtime admits model-derived prose and typed values before adding them to a checkpoint. The persisted
+final answer or pending command contains only the projection that passed
+[model output admission](model_runtime.md#reasoning-ownership). The raw message remains transient.
+
 For component definition review, the selected guide's version and SHA-256 are the only skill fields retained.
 The pending read can reopen under its original grant because it identifies the same reviewed package file and
 has no external mutation. Once settled, the Supervisor checks the retained identity against the package before
