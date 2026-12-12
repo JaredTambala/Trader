@@ -10,11 +10,8 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-import psycopg
-
 from trader.runtime.operator_control import is_human_operator_principal
 from trader_research.foundation import stable_research_id
-from trader_research.infrastructure.postgres import PostgresKnowledgeStore
 from trader_research.knowledge.component_evidence import ComponentSourcePin, component_generation_digest
 from trader_research.knowledge.embeddings import EmbeddingConfigurationError, EmbeddingProvider
 from trader_research.knowledge.ingestion import ingest_documents
@@ -22,26 +19,14 @@ from trader_research.knowledge.sources import register_source
 from trader_research.knowledge.store import KnowledgeStoreError
 
 from ..contracts import TraderPrincipal
-from ..repositories.source_attachments import AttachmentWork, SourceAttachmentConflict, SourceAttachmentRepository
-from ..repositories.source_attachments_schema import select_attachment_knowledge
+from ..repositories.source_attachments import AttachmentWork, SourceAttachmentRepository
 from ..repositories.source_documents import read_regular_file
-from ..source_attachment_contracts import SourceAttachment, SourceAttachments
+from ..source_attachment_contracts import (
+    MAX_ATTACHMENT_BYTES, SourceAttachment, SourceAttachmentAuthorityError, SourceAttachmentConflict, SourceAttachmentMediaError,
+    SourceAttachments, SourceAttachmentsUnavailable, SourceAttachmentTooLarge,
+)
 
-
-MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024
 _LOG = logging.getLogger(__name__)
-
-
-class SourceAttachmentAuthorityError(PermissionError):
-    """Attaching a research source requires an authenticated human owner."""
-
-
-class SourceAttachmentMediaError(ValueError):
-    """The submitted document is outside the PDF attachment profile."""
-
-
-class SourceAttachmentTooLarge(ValueError):
-    """The submitted bytes exceed the bounded PDF profile."""
 
 
 def _owner(principal: TraderPrincipal) -> str:
@@ -115,7 +100,7 @@ class SourceAttachmentService:
             with self._repository.claim(owner, attachment_id, retry=retry) as work:
                 if work is not None:
                     self._index_claimed(owner, work)
-        except psycopg.Error:
+        except SourceAttachmentsUnavailable:
             # A lost store connection leaves the durable command recoverable
             # when the owner's explicit retry reacquires the lease.
             _LOG.warning("Source attachment %s could not update its local status", attachment_id)
@@ -127,11 +112,10 @@ class SourceAttachmentService:
             self._repository.fail(owner, work, "original_unavailable", "The retained PDF could not be reopened.")
             return
         try:
-            select_attachment_knowledge(work.connection)
+            store = work.open_index()
         except KnowledgeStoreError:
             self._repository.fail(owner, work, "indexing_unavailable", "The private attachment index is not installed.")
             return
-        store = PostgresKnowledgeStore.from_connection(work.connection)
         registered = register_source(
             artifact_root=self._root, path=path, title=work.state.title, source_type="method_textbook",
             access_policy="private_console_attachment", allowed_roots=(self._root,), knowledge_store=store,

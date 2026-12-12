@@ -1,22 +1,21 @@
 """Authenticated upload, progress and retry for reusable research PDFs."""
 
-from typing import Annotated
+from typing import Annotated, TYPE_CHECKING
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
-from psycopg import Error as PostgresError
 
 from ..contracts import ApiError, TraderPrincipal
-from ..repositories.source_attachments import SourceAttachmentConflict, SourceAttachmentNotFound
-from ..services.source_attachments import (
-    MAX_ATTACHMENT_BYTES,
-    SourceAttachmentAuthorityError,
-    SourceAttachmentMediaError,
-    SourceAttachmentService,
+from ..source_attachment_contracts import (
+    MAX_ATTACHMENT_BYTES, SourceAttachment, SourceAttachmentAuthorityError, SourceAttachmentConflict,
+    SourceAttachmentMediaError, SourceAttachmentNotFound, SourceAttachments, SourceAttachmentsUnavailable,
     SourceAttachmentTooLarge,
 )
-from ..source_attachment_contracts import SourceAttachment, SourceAttachments
 from .paper_operator_commands import require_operator_principal
+
+
+if TYPE_CHECKING:
+    from ..services.source_attachments import SourceAttachmentService
 
 
 router = APIRouter(prefix="/api/research/source-attachments", tags=["source-attachments"])
@@ -25,11 +24,7 @@ _principal = Annotated[TraderPrincipal, Depends(require_operator_principal)]
 _attachment = Annotated[str, Path(pattern=r"^source_attachment_[0-9a-f]{16}$")]
 
 
-class SourceAttachmentsUnavailable(RuntimeError):
-    """The server has not configured a private research attachment store."""
-
-
-def _service(request: Request) -> SourceAttachmentService:
+def _service(request: Request) -> "SourceAttachmentService":
     service = getattr(request.app.state, "source_attachment_service", None)
     if service is None:
         raise SourceAttachmentsUnavailable()
@@ -49,7 +44,7 @@ def _failure(exc: Exception) -> JSONResponse:
         status, code = 413, "source_attachment_too_large"
     elif isinstance(exc, SourceAttachmentMediaError):
         status, code = 415, "source_attachment_unsupported"
-    elif isinstance(exc, (SourceAttachmentsUnavailable, PostgresError)):
+    elif isinstance(exc, SourceAttachmentsUnavailable):
         status, code = 503, "source_attachments_unavailable"
         message = "The private research attachment store is unavailable."
     elif not isinstance(exc, ValueError):

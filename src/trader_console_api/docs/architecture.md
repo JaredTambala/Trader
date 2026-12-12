@@ -1311,6 +1311,11 @@ human and the configured Console. The repository commits the original bytes, dig
 in one transaction in `console_app.source_attachments`. A replay compares its title, digest and predecessor
 against the original request. Changing any of these requires a new key.
 
+When the originals directory is configured, Console composition binds the owner-scoped repository and
+configured embedding provider to the attachment service. The router translates application failures into
+HTTP statuses. The repository translates lost database connections into the same public unavailability
+result on admission and reads. Losing a connection during indexing leaves a recoverable claim.
+
 The API schedules indexing after returning the receipt. A connection-held PostgreSQL advisory lock gives
 one index attempt ownership until the work finishes or the connection closes. The worker materializes the
 checksum-bound original at a fixed private path, then calls the canonical Research registration and
@@ -1319,8 +1324,8 @@ published generation. A failed successor keeps the previously indexed edition cu
 new source and generation and retires the predecessor in one journal transaction.
 
 The index uses the canonical Knowledge tables in the dedicated `console_attachment_knowledge` schema.
-The worker and the separate evidence-read connection open this exact schema only after confirming its index
-tables exist. Generic Knowledge clients using the same database's ordinary search path cannot search or list
+The worker opens it through the current indexing claim. The evidence reader opens it through a repository
+bound to the authenticated owner and scope. Both verify that the required tables exist. Generic Knowledge clients using the same database's ordinary search path cannot search or list
 these attachments. The conversation host resolves the trusted principal and scope for every evidence call.
 It supplies current uploads to lexical search and can open previously indexed passages by exact source ID.
 Library citation readback resolves this same grant and checks the saved original digest and physical page.

@@ -31,7 +31,7 @@ from trader_console_api.repositories.source_attachments import SourceAttachmentR
 from trader_console_api.repositories.source_attachments_schema import install_source_attachment_schema
 from trader_console_api.repositories.source_documents import book_context
 from trader_console_api.routers.source_attachments import router
-from trader_console_api.services.source_attachment_evidence import attached_component_evidence
+from trader_console_api.source_attachment_composition import attached_component_evidence
 from trader_console_api.services.source_attachments import SourceAttachmentService
 from trader_research.foundation import BookLink
 from trader_research.infrastructure.postgres import PostgresKnowledgeStore
@@ -330,3 +330,29 @@ def test_retry_recovers_interrupted_work_and_rejects_unsupported_bytes(attachmen
                            content=b"Word", headers={"Content-Type": "application/msword"}).status_code == 415
         assert _submit(client, "garbage", b"Not a PDF").status_code == 415
         assert client.get(PREFIX).json() == {"items": [indexed], "next_offset": None}
+
+
+def test_store_loss_returns_a_public_error_and_does_not_advance_queued_work(attachment_database, tmp_path, monkeypatch):
+    """Driver failure becomes a bounded HTTP result and a retry can claim the original bytes."""
+    dsn, scope = attachment_database
+    app, _ = attachment_app(dsn, tmp_path, scope, "alice")
+    service = app.state.source_attachment_service
+    principal = TraderPrincipal(principal_id="human:alice")
+    queued = asyncio.run(service.submit(principal, operation_key="recover", title="Recoverable PDF",
+                                        data=pdf("An independent research note."), replaces=None))
+
+    def disconnect(*args, **kwargs):
+        raise psycopg.OperationalError("private database connection detail")
+
+    with TestClient(app, base_url=ORIGIN) as client:
+        client.auth = ("alice", PASSWORD)
+        with monkeypatch.context() as failure:
+            failure.setattr(psycopg, "connect", disconnect)
+            response = client.get(f"{PREFIX}/{queued.attachment_id}")
+            assert response.status_code == 503
+            assert response.json()["code"] == "source_attachments_unavailable"
+            assert "private database connection detail" not in response.text
+            service.index(principal, queued.attachment_id, retry=False)
+        assert _status(client, queued.attachment_id)["status"] == "queued"
+        assert client.post(f"{PREFIX}/{queued.attachment_id}/retry").status_code == 202
+        assert _status(client, queued.attachment_id)["status"] == "indexed"
