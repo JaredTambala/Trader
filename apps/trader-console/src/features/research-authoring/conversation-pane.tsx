@@ -23,7 +23,8 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
   const [text, setText] = useState("");
   const [ingredients, setIngredients] = useState<{ reference: ExactReference; name: string }[]>([]);
   const [choosingIngredients, setChoosingIngredients] = useState(false);
-  const [intent, setIntent] = useState<"propose" | "explain" | "revise" | "execute" | "check_retained">("propose");
+  const [intent, setIntent] = useState<Schema["PublicIntent"]>("propose");
+  const availableIntent = conversation || intent === "explore" ? intent : "propose";
   const [answer, setAnswer] = useState<Schema["PublicTurn"] | null>(null);
   const [filter, setFilter] = useState("all");
   const after = page ?? Math.max(0, (conversation?.snapshot.last_turn_sequence ?? 0) - 20);
@@ -47,7 +48,7 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
       operation_key: crypto.randomUUID(), expected_revision: conversation?.revision ?? 0, intent: nextIntent, text: message,
       context: { selected_ref: question ? exactReference(answer?.context.selected_ref) : selection,
         evidence_refs: (question ? answer?.context.evidence_refs ?? []
-          : nextIntent === "stop" ? conversation?.context.evidence_refs ?? []
+          : ["stop", "defer", "decline"].includes(nextIntent) ? conversation?.context.evidence_refs ?? []
           : ingredients.map(item => item.reference)).map(value => {
             const reference = exactReference(value);
             if (!reference) throw new Error("The saved context contains an invalid reference. Refresh before continuing.");
@@ -59,7 +60,8 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
   async function submit() {
     if (!text.trim() || busy) return;
     try {
-      if (await run(command(answer ? "answer" : conversation ? intent : "propose", text.trim()))) {
+      if (await run(command(answer ? "answer" : availableIntent, text.trim()))) {
+        if (intent === "defer" || intent === "decline") setIntent("explore");
         setText(""); setAnswer(null); setPage(null); setIngredients([]); setChoosingIngredients(false);
       }
     } catch (cause) {
@@ -103,6 +105,13 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
         return <article className={styles.turn} key={turn.turn_id}>
           <header><strong>{roles[turn.role] ?? turn.role.replaceAll("_", " ")}</strong><time dateTime={turn.created_at}>{new Date(turn.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></header>
           <p>{turn.text}</p>
+          {turn.book_links?.length ? <ul aria-label="Verified readings">
+            {turn.book_links.map(link => <li key={link.source_id + ":" + link.generation_sha256 + ":" + link.page}>
+              {link.title} · PDF page {link.page}
+            </li>)}
+          </ul> : null}
+          {turn.intent === "defer" && <span className={styles.dispatch}>Deferred by you</span>}
+          {turn.intent === "decline" && <span className={styles.dispatch}>Declined by you</span>}
           {dispatch && <span className={styles.dispatch}>{dispatchLabels[dispatch.status]}{dispatch.reason ? ` · ${dispatch.reason}` : ""}</span>}
           {proposals.map((ref, index) => <WorkbenchButton key={`${ref.uri}:${index}`} variant="subtle" onClick={() => reviewDefinition(referenceId(ref))}>Review definition{proposals.length > 1 ? ` ${index + 1}` : ""}</WorkbenchButton>)}
           {reports.map(ref => <TurnFormalReport key={ref.uri + String(ref.metadata?.payload_sha256)} reference={ref} />)}
@@ -127,9 +136,14 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
     <form className={styles.composer} onSubmit={event => { event.preventDefault(); void submit(); }}>
       {answer && <div role="status">Answering {roles[answer.question?.owner_role ?? ""] ?? "specialist"}<WorkbenchButton variant="subtle" onClick={() => setAnswer(null)}>Cancel answer</WorkbenchButton></div>}
       {answerStale && <p role="alert">Selection changed. Reopen the question’s definition or cancel this answer.</p>}
-      {conversation && !answer && <WorkbenchField label="Intent"><select value={intent} onChange={event => setIntent(event.target.value as typeof intent)} disabled={busy}>
-        <option value="propose">Explore an idea</option><option value="explain">Explain this</option><option value="revise">Propose a change</option><option value="execute">Run authorized work</option>
-        {selection && <option value="check_retained">Check saved candidate</option>}
+      {!answer && <WorkbenchField label="Intent"><select value={availableIntent} onChange={event => setIntent(event.target.value as Schema["PublicIntent"])} disabled={busy}>
+        <option value="propose">Propose a definition</option>
+        <option value="explore">Explore books</option>
+        {conversation && <>
+          <option value="defer">Defer the current idea</option><option value="decline">Decline the current idea</option>
+          <option value="explain">Explain this</option><option value="revise">Propose a change</option><option value="execute">Run authorized work</option>
+          {selection && <option value="check_retained">Check saved candidate</option>}
+        </>}
       </select></WorkbenchField>}
       {!answer && <>
         {ingredients.length > 0 && <ol className={styles.ingredients} aria-label="Selected signal ingredients">{ingredients.map((item, index) =>

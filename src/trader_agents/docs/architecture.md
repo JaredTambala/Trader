@@ -507,6 +507,20 @@ The runtime rereads the actual implementation and verifies package source hash a
 terminal reservation. Observed exact implementation/report pins flow through the ordinary specialist-return and
 Coordinator evidence review boundaries. Manual working-state changes invalidate the final ready handoff.
 
+### Book discovery before definition
+
+An Explore books turn receives its own bounded Coordinator attempt. The graph allocates no specialist tool
+while serving it. It exposes exact scoped source and conversation reads, and checks the intent again at tool
+admission. It can read passages in several books in one attempt. Only a small set of excerpts survives between
+model requests in memory. Retained public replies carry verified edition and page bookmarks; the excerpts remain
+untrusted input and are not stored as tool transcripts.
+
+A follow-up starts from recent public exchanges and verified BookLinks, including a previous refusal or deferral.
+The current researcher message can change what should be compared. A declined or deferred turn does not enter
+the execution queue. It cancels pending work and requests cancellation of an active attempt through the existing
+stop path. The researcher can later resume the discussion in the same conversation. Direct proposals and explicit
+selection of an explored idea use the existing Methods handoff and approval controls.
+
 ## Conversation execution host
 
 `ConversationAuthoringWorker` consumes the existing durable conversation ledger. It reserves one bounded attempt,

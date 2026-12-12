@@ -1279,7 +1279,9 @@ authorization, adoption and rejection call the sole Governance decision service;
 state. `/formal-checks` retains actual semantic outcomes, including blocked reports. Generated-code conformance and
 model dispatch remain with the authorized conversational worker and specialist tools, not an HTTP source-code endpoint.
 
-A conversation can begin with an idea alone. Its receipt acknowledges retained public intent, not a model response or
+A conversation can begin with read-only book exploration or a direct proposal. A defer or decline turn stores
+the researcher's decision, cancels pending turns and asks any active attempt to stop using the existing execution
+fence. It schedules no new model call. A conversation can also begin with an idea alone. Its receipt acknowledges retained public intent, not a model response or
 worker start. The history route returns deliberate public turns and their actual dispatch projections; stop cancels
 pending dispatches and records a request for any actual active attempt. Source bundles, private runtime checkpoints
 and provider transcripts are absent. Component GETs read only the current projection and latest selected-version

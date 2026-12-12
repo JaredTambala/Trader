@@ -829,6 +829,14 @@ authorized work. GET the conversation after navigation or restart; request its p
 `/turns?limit=30`, then use `next_after_sequence` to continue. A new turn uses the current revision and a fresh operation
 key. To recover a lost response, resend the exact original command with its original key and revision.
 
+To start from a book instead, choose **Explore books** and ask an open question. Read the first
+shortlist and the verified PDF page numbers beside it. After adding a source, keep the same conversation
+and ask what it corroborates or changes. **Defer the current idea** and **Decline the current idea**
+retain what you decide without starting another worker. When you want a definition, choose
+**Propose a definition** and name the idea. Methods receives the selected hypothesis and its chosen readings.
+The [conversation discovery qualification](../../../tests/trader_agents/application_runtime/test_conversation_book_discovery.py)
+exercises both books and the separate proposal using a scripted provider and real tools.
+
 When Methods or the human has defined a rule, its Library record provides the exact definition and canonical lineage
 root. Open that initial root through `POST /api/research/components/open`; this creates operational working state only
 when absent. An original human rule may instead enter through `POST /api/research/components`, which delegates the

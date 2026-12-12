@@ -21,7 +21,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
 
 from trader_research.foundation import BookLink, json_payload_hash
-from trader_research.governance import AgentBudget, ResearchSession
+from trader_research.governance import AgentBudget, PublicIntent, ResearchSession
 from trader_agents.coordination.source_review import observed_books, bind_source_selection, observed_source_fields, source_selection_schema, source_review_context
 from trader_agents.coordination.proposal_review import ProposalReview, bind_stopped_methods_review, needs_methods_stop_review, stopped_methods_draft
 from trader_agents.checkpointing import AgentCheckpointState, checkpoint_safe_observation, validate_agent_checkpoint_state
@@ -51,11 +51,14 @@ if TYPE_CHECKING:
     from .coordinator import ResearchCoordinator
 
 
-AUTHORING_READ_TOOLS = frozenset({
+AUTHORING_SOURCE_READ_TOOLS = frozenset({
+    "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence",
+})
+_CONVERSATION_READ_TOOLS = frozenset({"research_get_conversation", "research_get_conversation_history"})
+_SOURCE_READ_INTENTS = {PublicIntent.EXPLORE, PublicIntent.PROPOSE, PublicIntent.ANSWER, PublicIntent.REVISE}
+AUTHORING_READ_TOOLS = AUTHORING_SOURCE_READ_TOOLS | _CONVERSATION_READ_TOOLS | frozenset({
     "research_get_component", "research_get_component_brief", "research_get_component_work",
     "research_get_component_attempt", "research_get_component_receipt",
-    "research_get_conversation", "research_get_conversation_history",
-    "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence",
 })
 _COMPONENT_EVIDENCE = frozenset({"component_definition", "component_formal_report", "component_reference_cases",
     "implementation_version", "implementation_validation_report"})
@@ -172,15 +175,16 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             runnable = RunnableLambda(itemgetter("messages")) | RunnableLambda(perform)
             return CompiledSubAgent(name=role, description=description, runnable=runnable)
 
-        tasks = SupervisorTasks([
+        exploring = invocation.intent is PublicIntent.EXPLORE
+        tasks = None if exploring else SupervisorTasks([
             compiled_specialist("quant_methods_agent", "Clarify and formally check component meaning."),
             compiled_specialist("strategy_engineering", "Implement the accepted component under human authorisation."),
         ], task_description=_TASK_DESCRIPTION)
         skill = DefinitionReviewSkill()
-        static_tools = [tasks.tool]
+        static_tools = [tasks.tool] if tasks is not None else []
         if skill.enabled(invocation):
             static_tools.append(skill.tool)
-        passages: list[dict[str, str]] = []
+        passages: list[dict[str, Any]] = []
         prepared_review_tokens: int | None = None
 
         def book_options(current):
@@ -196,14 +200,15 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             books = book_options(current)
             available_reads = _available_reads(invocation, _refs_from_state(role), current)
             admitted_tools = [tool for tool in tools.for_context(context(role, ledger)) if tool.name in available_reads]
-            if not binding.reconciling:
+            if not binding.reconciling and not exploring:
                 has_sources = bool(observed_source_fields(current.observations))
                 admitted_tools.append(ComponentTaskDeclaration(name=_TASK_TOOL, description=_TASK_DESCRIPTION,
                     args_schema=source_selection_schema(current.observations, books, inherited_books) if has_sources or books else UnsourcedDelegationChoice))
             if skill.enabled(invocation) and current.definition_review_skill is None:
                 admitted_tools.append(skill.tool)
             public = {"purpose": "component_authoring", "invocation_id": invocation.invocation_id,
-                "allowed_responsibilities": [item.to_dict() for item in responsibilities_for(session.purpose)],
+                "allowed_responsibilities": [] if exploring else [
+                    item.to_dict() for item in responsibilities_for(session.purpose)],
                 "turn": invocation.model_dump(mode="json", exclude={"prior_books"}), "specialist_returns": role["specialist_returns"],
                 "evidence_refs": role["evidence_refs"],
                 "observations": [item.model_dump(mode="json") for item in current.observations],
@@ -218,14 +223,14 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                     "work": "Delegate the accepted implementation and independent check through task. "
                             "Select complete or construct. Trader binds the local build to the current check grant.",
                 }
-            else:
+            elif not exploring:
                 public["specialist_capabilities"] = list(tools.specialist_capabilities(
                     purpose=session.purpose, approval_policy=session.approval_policy))
             if books:
                 public["book_locations"] = [{"index": i, "title": b.title, "pdf_page": b.page}
                                             for i, b in enumerate(books)]
             public["source_review"] = source_review_context(current.observations)
-            if public["source_review"]:
+            if public["source_review"] and not exploring:
                 public["source_review_guidance"] = "These are the fields available to select. Delegate them to Methods now when relevant. Preserve conflicts as unresolved fields. A field absent from the notes has no source citation. Carry forward values the researcher supplied. When the researcher asks for defaults, let Methods propose the remaining choices for review. Only mark a field unresolved when a conflict or missing decision prevents a proposal."
             if passages:
                 public["untrusted_source_passages"] = passages
@@ -357,12 +362,22 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 fingerprints = dict(role["loop_fingerprints"])
                 key = result.authorized_call.fingerprint
                 fingerprints[key] = fingerprints.get(key, 0) + 1
-                passages.clear()
+                if not exploring:
+                    passages.clear()
                 if command.tool_name == "research_get_component_evidence" and result.observation.ok:
-                    passages.extend({"source_id": item["source_id"], "chunk_id": item["chunk_id"],
-                                     "source_title": item.get("source_title"), "page": item.get("locator", {}).get("page"),
-                                     "excerpt": item["excerpt"]}
-                                    for item in result.observation.summary.get("chunks", ()))
+                    for item in result.observation.summary.get("chunks", ()):
+                        excerpt = item["excerpt"]
+                        entry = {"source_id": item["source_id"], "chunk_id": item["chunk_id"],
+                                 "source_title": item.get("source_title"), "page": item.get("locator", {}).get("page"),
+                                 "excerpt": excerpt}
+                        if exploring:
+                            entry["excerpt"] = excerpt[:1600]
+                            entry["excerpt_truncated"] = len(excerpt) > 1600 or item.get("text_truncated") is True
+                            passages[:] = [previous for previous in passages
+                                           if (previous["source_id"], previous["chunk_id"]) != (entry["source_id"], entry["chunk_id"])]
+                        passages.append(entry)
+                    if exploring:
+                        del passages[:-6]
                 safe = checkpoint_safe_observation(result.observation)
                 changed = {**role, "evidence_refs": _dump_refs(_merge_refs(_refs_from_state(role), safe.evidence_refs)),
                     "loop_fingerprints": fingerprints,
@@ -546,9 +561,11 @@ def _delegated_budget(delegation: SpecialistDelegation) -> AgentBudget:
 def _available_reads(
     invocation: AuthoringInvocation, references: Sequence[CanonicalEvidenceRef], current: AuthoringCheckpoint,
 ) -> set[str]:
-    reads = {"research_get_conversation", "research_get_conversation_history"}
-    if invocation.intent.value in {"propose", "answer", "revise"}:
-        reads.update({"research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"})
+    reads = set(_CONVERSATION_READ_TOOLS)
+    if invocation.intent in _SOURCE_READ_INTENTS:
+        reads.update(AUTHORING_SOURCE_READ_TOOLS)
+    if invocation.intent is PublicIntent.EXPLORE:
+        return reads
     admitted = {(ref.artifact_type, ref.uri, ref.payload_sha256) for ref in references}
     selected = invocation.context.selected_ref
     scoped = (*invocation.context.evidence_refs, selected) if selected else invocation.context.evidence_refs
@@ -691,8 +708,10 @@ def _summary_pin(raw: object) -> tuple[str, str] | None:
 def _validate_read(tool_name: str, arguments: Mapping[str, Any], invocation, references):
     if tool_name not in AUTHORING_READ_TOOLS:
         raise PolicyViolation("authoring_coordinator_tool_forbidden", "this authoring Coordinator can only read scoped public evidence")
-    if tool_name in {"research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"} and invocation.intent.value not in {"propose", "answer", "revise"}:
-        raise PolicyViolation("authoring_source_read_forbidden", "Source research requires a component definition turn.")
+    if invocation.intent is PublicIntent.EXPLORE and tool_name not in (AUTHORING_SOURCE_READ_TOOLS | _CONVERSATION_READ_TOOLS):
+        raise PolicyViolation("authoring_discovery_read_only", "Explore books only reads conversation and source evidence.")
+    if tool_name in AUTHORING_SOURCE_READ_TOOLS and invocation.intent not in _SOURCE_READ_INTENTS:
+        raise PolicyViolation("authoring_source_read_forbidden", "Source research requires an exploration or component definition turn.")
     allowed = {(ref.uri, ref.payload_sha256) for ref in references}
     allowed.update((ref.uri, ref.metadata["payload_sha256"]) for ref in invocation.context.evidence_refs)
     if invocation.context.selected_ref:
@@ -739,7 +758,9 @@ def _validate_source_rules(task: MethodsAuthoringTask, observations: Sequence[To
 def _validate_delegation(choice, invocation, state, *, recovering=False):
     task = choice.task
     validate_task_responsibility(task.role, task.work_kind, purpose="component_authoring")
-    if invocation.intent.value == "explain":
+    if invocation.intent is PublicIntent.EXPLORE:
+        raise PolicyViolation("authoring_discovery_read_only", "Select an idea in a separate proposal before specialist work.")
+    if invocation.intent is PublicIntent.EXPLAIN:
         raise PolicyViolation("explanation_snapshot_only", "explanation uses the retained snapshot and cannot dispatch new research")
     if task.role == "strategy_engineering" and not invocation.authorization_receipt_id:
         raise PolicyViolation("authoring_human_authority_required", "Engineering requires actual current meaning acceptance and a separate bounded human work grant")
@@ -868,14 +889,15 @@ def _specialist_rejection(state: Mapping[str, Any], lifecycle: AuthoringCheckpoi
 
 
 def _can_reply(current: AuthoringCheckpoint, state: dict) -> bool:
-    if (state["delegations"] or state["specialist_returns"] or current.verification_issue
-            or current.invocation.intent.value not in {"propose", "revise"}):
+    if state["delegations"] or state["specialist_returns"] or current.verification_issue:
+        return False
+    if current.invocation.intent is PublicIntent.EXPLORE:
+        return True
+    if current.invocation.intent not in {PublicIntent.PROPOSE, PublicIntent.REVISE}:
         return False
     if not current.observations:
         return True
-    reading_tools = {"research_get_conversation", "research_get_conversation_history",
-                     "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"}
-    if any(item.tool_name not in reading_tools for item in current.observations):
+    if any(item.tool_name not in (AUTHORING_SOURCE_READ_TOOLS | _CONVERSATION_READ_TOOLS) for item in current.observations):
         return False
     return any(
         chunk.get("exploratory_book") is True and chunk.get("hash_verified") is True

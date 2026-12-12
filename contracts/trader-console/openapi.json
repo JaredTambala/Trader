@@ -10520,7 +10520,10 @@
           "check_retained",
           "answer",
           "revise",
-          "stop"
+          "stop",
+          "explore",
+          "defer",
+          "decline"
         ],
         "title": "PublicIntent",
         "type": "string"

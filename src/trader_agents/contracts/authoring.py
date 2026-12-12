@@ -46,6 +46,15 @@ class PriorClarification(StrictPublicModel):
     reply: MethodsQuestionAnswer
 
 
+class PriorExplorationTurn(StrictPublicModel):
+    """One relevant earlier public turn, projected from the same conversation."""
+
+    turn_id: str = Field(min_length=1, max_length=200)
+    speaker: Literal["human", "research_coordinator"]
+    text: str = Field(min_length=1, max_length=1500)
+    intent: PublicIntent | None
+
+
 class AuthoringInvocation(StrictPublicModel):
     """Host-bound public turn, immutable selection and actual authority facts.
 
@@ -67,6 +76,7 @@ class AuthoringInvocation(StrictPublicModel):
     answer: MethodsQuestionAnswer | None = None
     question_text: str | None = Field(default=None, max_length=2000)
     prior_books: tuple[BookLink, ...] = Field(default=(), max_length=32)
+    prior_exploration: tuple[PriorExplorationTurn, ...] = Field(default=(), max_length=6, exclude_if=lambda value: not value)
     prior_clarifications: tuple[PriorClarification, ...] = Field(default=(), max_length=24)
     original_idea: str | None = Field(default=None, max_length=12_000)
     working_id: str | None = Field(default=None, min_length=1, max_length=200)

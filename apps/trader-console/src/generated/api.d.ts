@@ -5872,7 +5872,7 @@ export interface components {
          * @description Explicit human intent; it is never inferred from a phrase matcher.
          * @enum {string}
          */
-        PublicIntent: "explain" | "propose" | "authorize" | "execute" | "check_retained" | "answer" | "revise" | "stop";
+        PublicIntent: "explain" | "propose" | "authorize" | "execute" | "check_retained" | "answer" | "revise" | "stop" | "explore" | "defer" | "decline";
         /**
          * PublicSnapshot
          * @description Bounded explanation basis, labelled with the revision actually observed.

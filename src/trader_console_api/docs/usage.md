@@ -1504,6 +1504,19 @@ The [authenticated HTTP walkthrough](../../../tests/trader_console_api/routers/t
 uses PostgreSQL and two newly generated PDF editions. It exercises retry after a lost worker lease
 and the original document read after replacing an edition.
 
+### Explore books and choose an idea
+
+Start a conversation with `intent=explore` and an open question about the permitted books. The actual
+Coordinator can search and read within the local source grants. Public replies contain the shortlist in
+`text` and verified read locations in `book_links`. A follow-up `explore` can revisit the shortlist when
+another book is available. Use `propose` to name the idea to hand to Methods or to start with your own
+specific proposal. The human turn is the authority for the handoff.
+
+Use `defer` or `decline` on an existing conversation to retain the decision and cancel pending work.
+Both use the ordinary revision, retry and stop behavior. They create no new worker attempt. Keep the
+conversation ID to explore later or select a different idea. The component's meaning acceptance and
+implementation authorization remain separate decisions.
+
 ### Serve research conversations
 
 The signed-in Console saves a human turn before a separate worker picks it up. **Saved · awaiting dispatch**
