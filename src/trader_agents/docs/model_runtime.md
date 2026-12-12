@@ -275,6 +275,11 @@ Methods outcomes in order. Its response has two fields: the outcome and a short 
 the retained delegation and evidence references and publishes the decision question. A new model call does
 not need to reconstruct identifiers that the conversation already owns.
 
+For an Explore books turn, the Coordinator can compare a bounded set of exact passages in one model request.
+Untrusted passage excerpts stay in memory only during the live attempt. Prepared context contains recent public
+turns and actual reading locations. The native tool menu omits the specialist task and the dispatcher rejects
+a specialist command for this intent. A later explicit proposal supplies authority for definition work.
+
 ## Reasoning ownership
 
 Models decide interpretations and next actions inside their role. Code decides whether those outputs are safe and

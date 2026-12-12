@@ -247,6 +247,16 @@ Methods final replies use an object schema supported by native function calling;
 
 Methods exposes host_attributed_fields in its origin policy. The definition schema and instructions require origins only for the other material fields; Trader attaches the verified source origins itself. This avoids requiring the model to supply a source origin that its tool schema forbids.
 
+### Exploration and researcher decisions
+
+The public API accepts `explore` or `propose` at revision zero. `explore` can start a bounded read-only
+source discussion. It exposes source and conversation reads only. The Coordinator's next request can include
+up to six prior public exploration or disposition turns as `prior_exploration` and their existing verified
+book locations. The model reads these as prior context; the current authenticated intent controls the tools.
+Stored public replies use their existing `book_links`. Separate `defer` and `decline` turns retain the user's
+words and cancel outstanding dispatches without starting a new attempt. A subsequent `propose` deliberately
+starts or revises definition work using the ordinary Methods path.
+
 ## Methods request, native tools, and conclusion
 
 `MethodsRequest` is an attributed, bounded semantic input. Its content-derived `request_id` covers the exact delegation,

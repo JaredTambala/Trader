@@ -414,6 +414,33 @@ describe("Actual public dialogue projections", () => {
     expect(screen.queryByRole("button", { name: "Answer question" })).not.toBeInTheDocument();
   });
 
+  it("can start by exploring books without proposing a definition", () => {
+    const run = vi.fn().mockResolvedValue(true);
+    render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={null} selection={null} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Intent"), { target: { value: "explore" } });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "What should we investigate in this book?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(run.mock.calls[0]![0]).toMatchObject({ kind: "conversation", conversationId: null, body: { intent: "explore", expected_revision: 0 } });
+    expect(screen.getByRole("option", { name: "Propose a definition" })).toBeInTheDocument();
+  });
+
+  it("shows exact reading locations and submits an explicit decline", async () => {
+    vi.mocked(loadHistory).mockResolvedValue({ next_after_sequence: null, items: [
+      { ...history.items[0]!, turn: { ...history.items[0]!.turn, book_links: [{
+        conversation_id: conversation.conversation_id, source_id: "book-one", title: "Volume one", page: 17,
+        file_sha256: "a".repeat(64), generation_sha256: "b".repeat(64),
+      }] } },
+    ] });
+    const run = vi.fn().mockResolvedValue(true);
+    render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={conversation} selection={null} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+    expect(await screen.findByRole("list", { name: "Verified readings" })).toHaveTextContent("Volume one · PDF page 17");
+    fireEvent.change(screen.getByLabelText("Intent"), { target: { value: "decline" } });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Decline the unrestricted momentum idea." } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(run.mock.calls[0]![0]).toMatchObject({ conversationId: conversation.conversation_id,
+      body: { intent: "decline", text: "Decline the unrestricted momentum idea.", expected_revision: conversation.revision } });
+  });
+
   it("starts with only a human idea and treats Enter as a newline", () => {
     const run = vi.fn().mockResolvedValue(true);
     render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={null} selection={null} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
