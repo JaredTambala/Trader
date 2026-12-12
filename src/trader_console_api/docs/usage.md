@@ -1476,9 +1476,9 @@ and [canonical decision/recovery contract](../../trader_research/docs/artifacts_
 
 Configure `TRADER_CONSOLE_SOURCE_ATTACHMENT_ROOT` as a private, persistent directory on the
 API and conversation worker. Both use the same Console application database. Before enabling
-uploads, install pgvector in that database, install the `knowledge` extra and run
+uploads, install pgvector in that database's `public` schema, install the `knowledge` extra and run
 `python -m trader_console_api.repositories.source_attachments_schema` against the Console
-configuration. The installer prepares the attachment journal and canonical Knowledge tables.
+configuration. The installer prepares the attachment journal and private canonical Knowledge tables.
 Keep the directory at the same path and retain it with the database so citations can reopen
 the originals. Configure the API's usual `TRADER_RESEARCH_EMBEDDINGS_PROVIDER` and matching
 model settings for indexing. Choose a local embedding endpoint for PDF text that should stay

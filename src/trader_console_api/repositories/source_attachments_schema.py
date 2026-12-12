@@ -1,14 +1,52 @@
 """Explicit installation for the Console's private document attachment journal."""
 
 import psycopg
+from psycopg.rows import dict_row, tuple_row
 
-from trader_research.infrastructure.postgres import PostgresKnowledgeStore
+from trader_research.infrastructure.postgres.knowledge.record_store import PostgresKnowledgeRecordStore
+from trader_research.knowledge.store import KnowledgeStoreError
 
 from ..configuration import ConsoleApiSettings
 
 
+_INDEX_TABLES = (
+    "console_attachment_knowledge.knowledge_sources",
+    "console_attachment_knowledge.knowledge_chunks",
+    "console_attachment_knowledge.knowledge_embedding_indexes",
+    "console_attachment_knowledge.knowledge_embeddings",
+    "console_attachment_knowledge.knowledge_ingestion_runs",
+)
+
+
+def select_attachment_knowledge(connection: psycopg.Connection) -> None:
+    """Use a dedicated attachment connection with no fallback into generic Knowledge."""
+    with connection.cursor(row_factory=tuple_row) as cursor:
+        ready = cursor.execute(
+            "SELECT bool_and(pg_catalog.to_regclass(name) IS NOT NULL) FROM pg_catalog.unnest(%s::text[]) AS tables(name)",
+            (list(_INDEX_TABLES),),
+        ).fetchone()
+    if ready != (True,):
+        raise KnowledgeStoreError("Install the private Console attachment index before using it.")
+    connection.execute("SET search_path TO console_attachment_knowledge, public")
+
+
 def install_source_attachment_schema(connection: psycopg.Connection) -> None:
-    """Install the local attachment journal without rewriting other sources."""
+    """Install the journal and private canonical Knowledge tables together."""
+    vector = connection.execute("""
+        SELECT 1 FROM pg_catalog.pg_extension extension
+        JOIN pg_catalog.pg_namespace namespace ON namespace.oid = extension.extnamespace
+        WHERE extension.extname = 'vector' AND namespace.nspname = 'public'
+    """).fetchone()
+    if not vector:
+        raise KnowledgeStoreError("Install pgvector in the public schema before installing Console attachments.")
+    connection.execute("CREATE SCHEMA IF NOT EXISTS console_attachment_knowledge")
+    connection.execute("SET LOCAL search_path TO console_attachment_knowledge, public")
+    original_row_factory = connection.row_factory
+    connection.row_factory = dict_row
+    try:
+        PostgresKnowledgeRecordStore.from_connection(connection).ensure_schema()
+    finally:
+        connection.row_factory = original_row_factory
     connection.execute("CREATE SCHEMA IF NOT EXISTS console_app")
     connection.execute("""
         CREATE TABLE IF NOT EXISTS console_app.source_attachments (
@@ -53,7 +91,6 @@ def main() -> None:
     if settings.source_attachment_root is None:
         raise SystemExit("Configure TRADER_CONSOLE_SOURCE_ATTACHMENT_ROOT before installing attachments.")
     dsn = settings.database_url.get_secret_value()
-    PostgresKnowledgeStore(dsn=dsn).close()
     with psycopg.connect(dsn, connect_timeout=5) as connection:
         install_source_attachment_schema(connection)
 

@@ -13,6 +13,7 @@ from trader_research.infrastructure.postgres import PostgresKnowledgeStore
 from trader_research.knowledge.component_evidence import ComponentEvidenceService, ComponentSourcePin
 
 from ..repositories.source_attachments import scoped_attachment_pins
+from ..repositories.source_attachments_schema import select_attachment_knowledge
 
 
 class AttachmentEvidence(ComponentEvidenceService):
@@ -106,4 +107,7 @@ def attached_component_evidence(
 ) -> ComponentEvidenceService | None:
     """Resolve the same owner/scope on every tool operation before adding any upload."""
     pins = scoped_attachment_pins(connection, owner, scope)
-    return AttachmentEvidence(connection, owner=owner, scope=scope, pins=pins, library=library) if pins else library
+    if not pins:
+        return library
+    select_attachment_knowledge(connection)
+    return AttachmentEvidence(connection, owner=owner, scope=scope, pins=pins, library=library)

@@ -23,6 +23,7 @@ from trader_research.knowledge.store import KnowledgeStoreError
 
 from ..contracts import TraderPrincipal
 from ..repositories.source_attachments import AttachmentWork, SourceAttachmentConflict, SourceAttachmentRepository
+from ..repositories.source_attachments_schema import select_attachment_knowledge
 from ..repositories.source_documents import read_regular_file
 from ..source_attachment_contracts import SourceAttachment, SourceAttachments
 
@@ -124,6 +125,11 @@ class SourceAttachmentService:
             path = _materialize(self._root, work)
         except (OSError, ValueError):
             self._repository.fail(owner, work, "original_unavailable", "The retained PDF could not be reopened.")
+            return
+        try:
+            select_attachment_knowledge(work.connection)
+        except KnowledgeStoreError:
+            self._repository.fail(owner, work, "indexing_unavailable", "The private attachment index is not installed.")
             return
         store = PostgresKnowledgeStore.from_connection(work.connection)
         registered = register_source(
