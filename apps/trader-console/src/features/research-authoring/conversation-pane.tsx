@@ -4,6 +4,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { TurnFormalReport } from "./turn-formal-report";
 import { AgentActivity, roles } from "./agent-activity";
 import { ChildPicker } from "../component-definition/child-picker";
+import { SourceAttachments } from "./source-attachments";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
 import { exactReference, loadHistory, referenceId, sameReference, type Conversation, type ExactReference, type History, type ResearchCommand, type Schema } from "./client";
 import styles from "./research-authoring.module.css";
@@ -77,6 +78,7 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
   return <section className={styles.dialogue} aria-label="Research dialogue">
     <div className={styles.dialogueToolbar}>
       <select aria-label="Filter this page of conversation" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All turns</option><option value="human">Your turns</option><option value="specialist">Agent turns</option></select>
+      <SourceAttachments />
       <WorkbenchButton variant="subtle" disabled={busy} onClick={refresh}>Refresh</WorkbenchButton>
     </div>
     {conversation && !active && <p className={styles.dispatch}>No agent running</p>}

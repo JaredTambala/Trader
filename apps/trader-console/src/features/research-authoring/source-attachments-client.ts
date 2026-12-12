@@ -1,0 +1,40 @@
+import { client } from "../connection/client";
+import { ResearchRequestError, result, type Schema } from "./client";
+
+export type SourceAttachment = Schema["SourceAttachment"];
+
+export async function listAttachments(q: string, offset: number, signal: AbortSignal) {
+  return result(await client.GET("/api/research/source-attachments", {
+    params: { query: { q: q || undefined, offset, limit: 10 } }, signal,
+  }));
+}
+
+export async function readAttachment(id: string, signal: AbortSignal) {
+  const item = result(await client.GET("/api/research/source-attachments/{attachment_id}", {
+    params: { path: { attachment_id: id } }, signal,
+  }));
+  if (item.attachment_id !== id) throw new Error("The returned attachment does not match the requested source.");
+  return item;
+}
+
+export async function retryAttachment(id: string) {
+  return result(await client.POST("/api/research/source-attachments/{attachment_id}/retry", {
+    params: { path: { attachment_id: id } },
+  }));
+}
+
+/** Send the original PDF bytes; the JSON client's serializer would change the file. */
+export async function attachPdf(file: File, title: string, key: string, replaces?: string): Promise<SourceAttachment> {
+  const query = new URLSearchParams({ title, operation_key: key });
+  if (replaces) query.set("replaces_attachment_id", replaces);
+  const response = await fetch(`/api/research/source-attachments?${query}`, {
+    method: "POST", headers: { "Content-Type": "application/pdf" }, body: file,
+    credentials: "same-origin", cache: "no-store",
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ResearchRequestError(payload?.message ?? `The PDF request failed (HTTP ${response.status}).`, response.status);
+  }
+  if (typeof payload?.attachment_id !== "string") throw new Error("The server did not confirm the attachment.");
+  return payload;
+}

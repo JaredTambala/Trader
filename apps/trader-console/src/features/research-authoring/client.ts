@@ -13,7 +13,7 @@ export class ResearchRequestError extends Error {
 }
 
 /** Preserve transport uncertainty: a missing reply is not a rejected command. */
-function result<T>(response: { data?: T; error?: unknown; response: Response }): T {
+export function result<T>(response: { data?: T; error?: unknown; response: Response }): T {
   if (response.data !== undefined) return response.data;
   const error = response.error;
   const message = error && typeof error === "object" && "message" in error && typeof error.message === "string"
