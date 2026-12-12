@@ -7,12 +7,14 @@ import asyncio
 import json
 import os
 from pathlib import Path
+from typing import cast
 
 from trader.runtime.operator_control import is_human_operator_principal
 from trader_agents import checkpoint_dsn_from_env, open_postgres_checkpointer
 from trader_agents.checkpointing.session_writer import SessionWriterBusyError
 from trader_agents.contracts.authoring import AuthoringHostPolicy
 from trader_mcp.catalogue.policy import load_local_environment
+from trader_research.experiments.implementations.bundles import NUMERICAL_PACKAGES, capture_python_environment
 from trader_research.governance import AgentBudget, ConversationBusy, ConversationConflict
 from trader_research.infrastructure.postgres import (
     PostgresComponentDecisionStore, PostgresConversationStore, PostgresResearchArtifactStore,
@@ -70,7 +72,17 @@ async def show_pending(policy: AuthoringHostPolicy, held: tuple[str, ...]) -> No
         queue = ConversationWorkRepository(connection, requested_by=owner, scope_id=settings.scope.scope_id)
         candidates = queue.pending(held=held)
         more = len(candidates) == 100 and bool(queue.pending(after=candidates[-1], held=held, limit=1))
-    print(json.dumps({"owner": owner, "scope": settings.scope.scope_id, "model_profile_id": policy.model_profile_id,
+    try:
+        captured = await asyncio.to_thread(capture_python_environment)
+        versions = cast(dict[str, str], captured["distributions"])
+        numerical_environment = {
+            "available": True,
+            "packages": {name: versions[name] for name in NUMERICAL_PACKAGES},
+            "trader_code_digest": captured["trader_code_digest"],
+        }
+    except ValueError as error:
+        numerical_environment = {"available": False, "reason": str(error)}
+    print(json.dumps({"numerical_environment": numerical_environment, "owner": owner, "scope": settings.scope.scope_id, "model_profile_id": policy.model_profile_id,
                       "turn_budget": policy.budget.to_dict(), "eligible": candidates,
                       "more_eligible": more, "held": held}, indent=2))
 

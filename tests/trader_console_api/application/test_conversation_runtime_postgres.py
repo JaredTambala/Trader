@@ -560,10 +560,24 @@ def test_explicit_setup_and_once_host_consume_only_owned_ledger_work(authoring_h
         await entrypoint.show_pending(policy, held=(first.conversation_id,))
         preview = json.loads(capsys.readouterr().out)
         assert preview["held"] == [first.conversation_id] and preview["eligible"] == []
+        numerical = preview["numerical_environment"]
+        assert numerical["available"] and set(numerical["packages"]) == {"numpy", "pandas", "scipy"}
+        assert all(numerical["packages"].values()) and len(numerical["trader_code_digest"]) == 64
         await entrypoint.show_pending(policy, held=())
         preview = json.loads(capsys.readouterr().out)
         assert preview["eligible"] == [first.conversation_id] and not preview["more_eligible"]
         assert preview["model_profile_id"] == policy.model_profile_id and preview["turn_budget"] == policy.budget.to_dict()
+        with monkeypatch.context() as missing_environment:
+            def missing_scipy():
+                raise ValueError("Qualified numerical environment unavailable: missing scipy")
+
+            missing_environment.setattr(entrypoint, "capture_python_environment", missing_scipy)
+            await entrypoint.show_pending(policy, held=())
+            unavailable = json.loads(capsys.readouterr().out)
+            assert unavailable["numerical_environment"] == {
+                "available": False, "reason": "Qualified numerical environment unavailable: missing scipy",
+            }
+            assert unavailable["eligible"] == [first.conversation_id]
         assert not script.requests
         assert host.conversations.read(first.conversation_id) == first
         await entrypoint.run_worker(policy=policy, env_path=Path("env.template"), once=True)
