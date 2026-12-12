@@ -39,7 +39,7 @@ from trader_agents.checkpointing.budget import ExecutionReservation, add_usage, 
 from trader_agents.checkpointing.postgres import SessionPostgresSaver
 from trader_agents.checkpointing.session_writer import SessionWriterLostError, check_session_writer, current_session_writer
 from trader_agents.contracts.authoring import AuthoringDecision, AuthoringDelegationChoice
-from trader_agents.contracts.domain import BudgetUsage, PublicIssue
+from trader_agents.contracts.domain import BudgetUsage, CoordinatorDecision, PublicIssue
 from trader_agents.model_runtime.schema_diagnostics import DelegationSchemaViolation, schema_field_path
 from trader_agents.mcp.policy import BudgetLedger, PolicyViolation, execution_budget_limit
 from trader_agents.observability.emitter import AgentEventEmitter
@@ -54,6 +54,7 @@ from .native_state import (
 )
 from .profiles import AgentProgram, ModelProfile
 from .providers import response_format_for
+from .public_output import NonPublicModelOutput, require_public_payload, without_inline_deliberation
 from .request_budget import context_breakdown, prepared_request_body, prepared_request_bound, request_token_allowance
 
 
@@ -63,6 +64,7 @@ _RENEW_MESSAGE = "trader-tool-reservation-renewal"
 _COMPLETED_MESSAGE = "trader-completed-tool-call"
 _INTERACTION_ARGUMENT_BYTES = 4_096
 _START_MESSAGE = "Follow the active research role and use its scoped tools."
+_PRIVATE_OUTPUT_REJECTION = "The model response could not be admitted as public research content."
 _PYDANTIC_ERROR_TYPES = frozenset(get_args(ErrorType))
 _PUBLIC_VALIDATOR_CODES = {
     "Value error, Methods final requires exactly one question or conclusion": "exactly_one_result",
@@ -545,12 +547,13 @@ class ResearchAgentMiddleware(AgentMiddleware[ResearchAgentState]):
                                   **_failure(account_error or guard_error or exc, code, message)})
 
     def _validate_model_result(self, response, ai, request, role_state, settled) -> ExtendedModelResponse:
+        public_prose, final = _project_model_output(ai, response.structured_response)
         if any(call["name"].startswith("broker_") for call in ai.tool_calls):
             raise _NativeToolSchemaError("Research agents have no broker authority.", structural=False)
         if any(call["name"] in self.lifecycle.host_only_tools for call in ai.tool_calls):
             raise _NativeToolSchemaError("Only Trader may issue this command.", structural=False)
-        provider_final = self.profile.response_strategy == "provider_strategy" and response.structured_response is not None
-        if (not provider_final and response.structured_response is None
+        provider_final = self.profile.response_strategy == "provider_strategy" and final is not None
+        if (not provider_final and final is None
                 and not ai.invalid_tool_calls and len(ai.tool_calls) > 1):
             if len(ai.tool_calls) > 8:
                 raise ValueError("native tool proposal batch exceeds its bounded allowance")
@@ -559,16 +562,16 @@ class ResearchAgentMiddleware(AgentMiddleware[ResearchAgentState]):
                 raise _unavailable_tool_choice(request.tools)
             for call in ai.tool_calls:
                 _validate_tool_arguments(offered[call["name"]], call["args"])
-        final_count_invalid = response.structured_response is not None and len(ai.tool_calls) != int(not provider_final)
+        final_count_invalid = final is not None and len(ai.tool_calls) != int(not provider_final)
         if (self.lifecycle.public_reply and self._final_schema is not None
                 and self.profile.response_strategy == "tool_strategy_auto" and not ai.invalid_tool_calls
-                and response.structured_response is None and not ai.tool_calls):
-            public_text = str(ai.text).strip()
-            final = self.lifecycle.public_reply(public_text, role_state)
-            if final is not None:
-                self.lifecycle.validate_final(final, role_state)
-                return _model_update(settled, final=final)
-            if len(public_text) > 1500:
+                and final is None and not ai.tool_calls):
+            public_prose = public_prose.strip()
+            reply = self.lifecycle.public_reply(public_prose, role_state)
+            if reply is not None:
+                self.lifecycle.validate_final(reply, role_state)
+                return _model_update(settled, final=reply)
+            if len(public_prose) > 1500:
                 raise _NativeToolSchemaError(
                     "The public answer exceeds 1,500 characters. Give the essential finding, citation and "
                     "next question in a shorter answer. Do not repeat tool calls.", structural=True)
@@ -577,12 +580,9 @@ class ResearchAgentMiddleware(AgentMiddleware[ResearchAgentState]):
                 "to deliver a public answer, or select one currently offered tool for research work.",
                 structural=True,
             )
-        if ai.invalid_tool_calls or final_count_invalid or (response.structured_response is None and not ai.tool_calls):
+        if ai.invalid_tool_calls or final_count_invalid or (final is None and not ai.tool_calls):
             raise ValueError("native model output must contain exactly one structured choice")
-        if response.structured_response is not None:
-            final = response.structured_response
-            if not isinstance(final, BaseModel):
-                raise ValueError("native final response must be a typed public contract")
+        if final is not None:
             bounded_payload(final.model_dump(mode="json"), max_bytes=32_000)
             self.lifecycle.validate_final(final, role_state)
             return _model_update(settled, final=final)
@@ -874,6 +874,34 @@ def _schema_diagnostic(error: ValidationError, schema: type[BaseModel], prefix: 
     return prefix + ", ".join(details) + "."
 
 
+def _project_model_output(ai: AIMessage, final: object) -> tuple[str, BaseModel | None]:
+    try:
+        public_prose = without_inline_deliberation(str(ai.text))
+        if final is None:
+            for call in ai.tool_calls:
+                require_public_payload((call["name"], call["args"]))
+            return public_prose, None
+        if not isinstance(final, BaseModel):
+            raise ValueError("native final response must be a typed public contract")
+        # Only the Coordinator's deliberate summary is projected into public
+        # prose here. Findings, evidence, code and commands keep exact semantics.
+        payload = final.model_dump(mode="json")
+        if isinstance(final, CoordinatorDecision):
+            summary = without_inline_deliberation(final.summary)
+            if summary != final.summary:
+                if not summary.strip():
+                    raise NonPublicModelOutput
+                payload["summary"] = summary.strip()
+                final = type(final).model_validate(payload)
+        require_public_payload(payload)
+        return public_prose, final
+    except (NonPublicModelOutput, ValidationError):
+        raise PolicyViolation(
+            "model_private_output_rejected",
+            _PRIVATE_OUTPUT_REJECTION,
+        ) from None
+
+
 def _single_native_message(response: ModelResponse) -> AIMessage:
     messages = [message for message in response.result if isinstance(message, AIMessage)]
     if len(messages) != 1:
@@ -1046,6 +1074,7 @@ def _failure(exc: Exception, code: str, message: str) -> dict[str, Any]:
                 "Required definition, authority and current evidence do not fit this request. "
                 "Review the context allowance; no required meaning was omitted."
             ),
+            "model_private_output_rejected": _PRIVATE_OUTPUT_REJECTION,
             "low_information_loop": "The same tool and arguments were proposed again after the repeat allowance was used.",
             "authoring_selected_kind_changed": "The proposed assignment changed the type of the selected component.",
             "authoring_checked_evidence_required": "Cite the checked implementation and its validation report.",

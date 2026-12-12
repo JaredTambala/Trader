@@ -6,7 +6,9 @@ Collaborators: Actual PostgreSQL stores/checkpoints, Governance services and
     initialized MCP SDK memory transport; explicitly scripted model choices.
 Guarantees: Genuine formal proposals survive fresh host startup without repeat
     effects; scoped polling, stop/replacement and exact evidence fence tool work.
+    Private marked text cannot enter native checkpoints or tool effects.
 Non-goals: Model judgment, actual inference, source admission and release qualification.
+Cohesion: Cases share the private Console host, guarded Postgres and native worker composition.
 """
 
 import asyncio
@@ -19,6 +21,7 @@ from dataclasses import asdict, replace
 from uuid import uuid4
 
 import httpx
+from langchain_core.messages import AIMessage
 import psycopg
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
@@ -31,6 +34,7 @@ from trader_agents.contracts.authoring import AuthoringHostPolicy, AuthoringInvo
 from trader_agents.contracts.domain import AgentPhase, AgentRole, build_delegation
 from trader_agents.mcp.policy import BudgetLedger, PolicyContext
 from trader_agents.mcp.runtime import McpDispatchError, invoke_role_tool, load_role_tools
+from trader_agents.model_runtime.profiles import HY4_FLASH_EVALUATION_MODEL_PROFILE_ID
 from trader_agents.observability.tracing import TraceCorrelation
 from trader_console_api.configuration import ConsoleApiSettings
 from trader_console_api.conversation_runtime import PostgresAuthoringHost, _services, open_conversation_runtime
@@ -49,8 +53,8 @@ from trader_research.methodology import ComponentServices
 from trader_research.methodology.component_reference import component_validator_digest
 from tests.cross_package.qualification.support.development_postgres import assert_selected_development_connection
 from tests.trader_research.methodology.component_fixtures import definition_payload
-from tests.trader_agents.application_runtime.support.conversation import ask_operator, delegate, proposal_sequence, question
-from tests.trader_agents.support.native_model import ScriptedChatModel
+from tests.trader_agents.application_runtime.support.conversation import ask_operator, delegate, proposal_sequence, propose, question
+from tests.trader_agents.support.native_model import ScriptedChatModel, native_final
 from tests.trader_agents.support.runtime_contracts import _session, _task
 from tests.trader_console_api.routers.test_research_authoring_router_postgres import app_for
 
@@ -338,6 +342,98 @@ def test_actual_worker_publishes_formal_proposal_and_fresh_process_does_not_repe
         "conversation_sha256": json_payload_hash(completed.model_dump(mode="json")),
         "decision_receipt_uri": decision_uri, "model_calls": 0, "sdk_connections": 0,
     }
+
+
+@pytest.mark.parametrize("output", [
+    "plain", "typed", "unclosed", "invalid-schema", "exact-tool", "methods-final",
+])
+def test_worker_admits_only_public_model_output(authoring_host, output, capsys):
+    """Remove only marked prose and reject contaminated exact state before persistence or effects."""
+    host, artifacts = authoring_host
+    marker = "INERT_PRIVATE_MODEL_MARKER_957"
+    public = "Accept x < y and [r_t > 0]. Leave a <threshold> literal intact."
+    marked = f"<THINK>inactive <analysis>{marker}</analysis> outer</THINK>"
+    profiles, programs = development_model_profiles(), first_slice_programs()
+    # The injected model exercises the auto-response branch without opening a provider.
+    if output == "plain":
+        programs = first_slice_programs(model_profile_id=HY4_FLASH_EVALUATION_MODEL_PROFILE_ID)
+    profile = profiles.get(programs.for_role(AgentRole.RESEARCH_COORDINATOR).model_profile_id)
+    budget = AgentBudget(max_model_calls=12, max_tool_calls=24, max_tokens=100_000,
+        max_duration_seconds=360, max_mutations=12, max_revisions=2, concurrency_limit=1)
+    policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, validator_sha256=component_validator_digest(),
+                                python_quality_guide="src/trader_research/coding/component_authoring.md", budget=budget)
+
+    def exact_tool(public_context):
+        choice = propose(public_context)
+        choice.tool_calls[0]["args"]["definition"]["purpose"] += marked
+        return choice
+
+    def methods_final(public_context):
+        return native_final("MethodsFinal", {"conclusion": {"status": "blocked",
+            "blockers": [{"code": "fixture", "message": public + marked}]}})
+
+    def review_stop(public_context):
+        returns = public_context["specialist_returns"]
+        assert [issue["code"] for issue in returns[0]["blockers"]] == ["model_private_output_rejected"]
+        return native_final("AuthoringDecision", {"action": "stop_fail_closed", "summary": public,
+            "reviewed_delegation_ids": [item["delegation_id"] for item in returns],
+            "criteria_applied": ["Observed exact specialist stop"],
+            "blockers": [{"code": "model_private_output_rejected", "message": "The output was not public."}]})
+
+    clean_final = native_final("AuthoringDecision", {
+        "action": "reply", "summary": public, "criteria_applied": ["Answered"],
+    })
+    steps = {
+        "plain": [AIMessage(content=f"{marked}\n{public}",
+            usage_metadata={"input_tokens": 300, "output_tokens": 30, "total_tokens": 330})],
+        "typed": [native_final("AuthoringDecision", {"action": "reply", "summary": marked + public,
+            "criteria_applied": ["Answered"]}).model_copy(update={"content": marked})],
+        "unclosed": [AIMessage(content=f"{public}<reasoning>{marker}",
+            usage_metadata={"input_tokens": 300, "output_tokens": 30, "total_tokens": 330})],
+        "invalid-schema": [native_final("AuthoringDecision", {"action": "reply", "summary": {"value": marked},
+            "criteria_applied": ["Answered"]}), clean_final],
+        "exact-tool": [lambda context: delegate(context, mutation=True), exact_tool, review_stop],
+        "methods-final": [lambda context: delegate(context, mutation=True), methods_final, review_stop],
+    }[output]
+    specialist = output in {"exact-tool", "methods-final"}
+    script = _scripted_model(profile, steps)
+    dsn = host.settings.database_url.get_secret_value()
+    state, _ = host.conversations.start(TurnCommand(operation_key=f"public-output-{output}", expected_revision=0,
+        intent=PublicIntent.PROPOSE if specialist else PublicIntent.EXPLORE,
+        text="Investigate a completed-session momentum rule." if specialist else "Explain this notation."))
+
+    async def exercise():
+        async with open_postgres_checkpointer(dsn=dsn, setup=True):
+            pass
+        async with open_conversation_runtime(settings=host.settings, requested_by=OWNER, environment=host.environment,
+                policy=policy, checkpoint_dsn=dsn, model_environment={}, model=script, programs=programs,
+                model_profiles=profiles) as worker:
+            return await worker.run_pending(state.conversation_id)
+
+    completed = asyncio.run(exercise())
+    assert len(script.requests) == len(steps)
+    assert all(marker not in repr(request.messages) for request in script.requests)
+    logs = capsys.readouterr()
+    assert marker not in logs.out + logs.err
+    assert marker not in completed.model_dump_json()
+    assert not artifacts.list_artifacts(artifact_type="component_definition")
+    assert not artifacts.list_artifacts(artifact_type="component_formal_report")
+    if output in {"plain", "typed", "invalid-schema"}:
+        assert completed.attempts[0].status is AttemptStatus.SUCCEEDED
+        assert completed.turns[-1].text == public
+    else:
+        assert any("model_private_output_rejected" in turn.text
+                   or "could not be admitted as public research content" in turn.text
+                   or "The output was not public." in turn.text for turn in completed.turns)
+    with psycopg.connect(dsn) as connection:
+        records = connection.execute("SELECT checkpoint, metadata FROM checkpoints").fetchall()
+        blobs = connection.execute("SELECT blob FROM checkpoint_blobs UNION ALL "
+                                   "SELECT blob FROM checkpoint_writes").fetchall()
+    assert records and blobs
+    assert marker not in repr(records)
+    assert all(marker.encode() not in blob for (blob,) in blobs if blob is not None)
+    if output in {"plain", "typed", "invalid-schema"}:
+        assert any(public.encode() in blob for (blob,) in blobs if blob is not None)
 
 
 def test_lost_semantic_acknowledgement_reopens_in_a_fresh_console_process(authoring_host, monkeypatch):
