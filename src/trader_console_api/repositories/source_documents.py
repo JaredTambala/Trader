@@ -25,6 +25,7 @@ from trader_research.knowledge.store import KnowledgeStoreError
 
 from ..component_library_contracts import ComponentSourceCheck, SourceCitation, SourcePassage
 from .source_attachments import scoped_attachment_pins
+from .source_attachments_schema import select_attachment_knowledge
 
 
 class _Location(BaseModel):
@@ -195,6 +196,7 @@ def _registered_path(dsn: SecretStr, link: BookLink, *, attachment_owner: tuple[
             pin = ComponentSourcePin(link.source_id, link.file_sha256, link.generation_sha256)
             if pin not in scoped_attachment_pins(db, owner, scope, source_id=link.source_id):
                 return None
+            select_attachment_knowledge(db)
         source = PostgresKnowledgeStore.from_connection(db).load_source(link.source_id)
     if (source is None or source.status not in {"registered", "approved"}
             or source.source_type != "method_textbook" or source.file_hash != link.file_sha256

@@ -1314,8 +1314,11 @@ ingestion services. If the server stops, explicit retry reopens the saved bytes 
 published generation. A failed successor keeps the previously indexed edition current. Success publishes the
 new source and generation and retires the predecessor in one journal transaction.
 
-The conversation host resolves the trusted principal and scope for each evidence call. It supplies current
-uploaded generations to ordinary lexical search and can open previously indexed generations by exact source ID.
+The index uses the canonical Knowledge tables in the dedicated `console_attachment_knowledge` schema.
+The worker and the separate evidence-read connection open this exact schema only after confirming its index
+tables exist. Generic Knowledge clients using the same database's ordinary search path cannot search or list
+these attachments. The conversation host resolves the trusted principal and scope for every evidence call.
+It supplies current uploads to lexical search and can open previously indexed passages by exact source ID.
 Library citation readback resolves this same grant and checks the saved original digest and physical page.
 Uploaded passages enter exploratory context and cannot bind a formal component field. The attachment journal
 installation is explicit and independent of ordinary API startup. See [attachment usage](usage.md#attach-a-pdf-for-research).

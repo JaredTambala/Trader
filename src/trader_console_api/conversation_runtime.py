@@ -212,6 +212,13 @@ class PostgresAuthoringHost:
                 return (PostgresKnowledgeStore.from_connection(library),
                         build_embedding_provider_from_env(self.environment.embeddings_env()))
 
+            @lru_cache(maxsize=1)
+            def open_attachment_index():
+                return library_resources.enter_context(psycopg.connect(
+                    self.settings.database_url.get_secret_value(), connect_timeout=5, row_factory=dict_row,
+                    options=f"-c default_transaction_read_only=on -c statement_timeout={self.settings.statement_timeout_ms}",
+                    autocommit=True))
+
             artifacts, decisions, conversations = _services(connection, self.settings, self.requested_by,
                                                             actor=context.actor)
             source_root = self.settings.research_editor_source_root
@@ -248,7 +255,7 @@ class PostgresAuthoringHost:
                     return configured
                 from .services.source_attachment_evidence import attached_component_evidence
 
-                return attached_component_evidence(connection, owner=active.requested_by,
+                return attached_component_evidence(open_attachment_index(), owner=active.requested_by,
                                                    scope=active.scope_id, library=configured)
 
             provider = build_authoring_service_provider(artifact_store_provider=lambda: artifacts,

@@ -5,7 +5,7 @@ Level: HTTP and PostgreSQL integration.
 Collaborators: Real local Basic authentication, attachment journal, knowledge
     registration and PDF ingestion. Embeddings use a deterministic local fake.
 Guarantees: Replays, recovery, immutable editions, publication and owner/scope
-    checks hold across fresh application and knowledge-service instances.
+    checks hold across fresh applications and a new real conversation channel.
 Non-goals: External embedding quality, browser rendering and scientific support.
 """
 
@@ -79,7 +79,7 @@ def attachment_app(dsn: str, root: Path, scope: str, username: str) -> tuple[Fas
 
 
 @pytest.fixture
-def attachment_database(development_postgres_settings):
+def attachment_database(development_postgres_settings, tmp_path):
     """Provision only a private test corpus and clean it on the verified worktree database."""
     pytest.importorskip("pypdf")
     settings = development_postgres_settings
@@ -99,7 +99,78 @@ def attachment_database(development_postgres_settings):
         with psycopg.connect(**settings) as db:
             assert_selected_development_connection(db)
             db.execute("DELETE FROM console_app.source_attachments WHERE scope_id = %s", (scope,))
+            originals = str(tmp_path) + "/"
+            entries = db.execute("""
+                SELECT source_id FROM console_attachment_knowledge.knowledge_sources
+                WHERE starts_with(path, %s)
+            """, (originals,)).fetchall()
+            sources = [entry[0] for entry in entries]
+            db.execute("""
+                DELETE FROM console_attachment_knowledge.knowledge_embedding_indexes
+                WHERE embedding_manifest_id IN (
+                    SELECT embedding_manifest_id FROM console_attachment_knowledge.knowledge_ingestion_runs
+                    WHERE source_ids && %s::text[]
+                )
+            """, (sources,))
+            db.execute("""
+                DELETE FROM console_attachment_knowledge.knowledge_ingestion_runs WHERE source_ids && %s::text[]
+            """, (sources,))
+            db.execute("""
+                DELETE FROM console_attachment_knowledge.knowledge_sources WHERE source_id = ANY(%s)
+            """, (sources,))
             db.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+async def _fresh_conversation_read(dsn, scope, root, *, old_source, old_chunk):
+    from trader_agents import AgentRole
+    from trader_agents.application.authoring_binding import tool_context
+    from trader_agents.contracts.authoring import AuthoringInvocation
+    from trader_console_api.configuration import ConsoleApiSettings
+    from trader_console_api.conversation_runtime import PostgresAuthoringHost, _services
+    from trader_mcp.catalogue.policy import load_local_environment
+    from trader_research.governance import PublicIntent, TurnCommand
+    from trader_research.infrastructure.postgres import (
+        PostgresComponentDecisionStore, PostgresConversationStore, PostgresResearchArtifactStore,
+    )
+    from trader_research.methodology.component_reference import component_validator_digest
+
+    owner = "human:alice"
+    settings = ConsoleApiSettings.from_environment({
+        "TRADER_CONSOLE_DATABASE_URL": dsn, "TRADER_CONSOLE_SCOPE_ID": scope,
+        "TRADER_CONSOLE_SCOPE_ENVIRONMENT": "backtest", "TRADER_CONSOLE_SOURCE_ATTACHMENT_ROOT": str(root),
+    })
+    PostgresResearchArtifactStore(dsn=dsn).close()
+    with psycopg.connect(dsn, autocommit=True, row_factory=dict_row) as db:
+        PostgresComponentDecisionStore(db).ensure_schema()
+        PostgresConversationStore(db).ensure_schema()
+        artifacts, decisions, conversations = _services(db, settings, owner, actor="conversation_host")
+        state, receipt = conversations.start(TurnCommand(operation_key="fresh-attachment", expected_revision=0,
+            intent=PublicIntent.PROPOSE, text="Find the paper's exact momentum passage."))
+        attempt = conversations.reserve_attempt(state.conversation_id, turn_id=receipt.turn_id,
+            writer_id="attachment-fixture-host", expected_revision=state.revision)
+        invocation = AuthoringInvocation(conversation_id=state.conversation_id, scope_id=scope,
+            turn_id=receipt.turn_id, turn_revision=receipt.revision, attempt_id=attempt.attempt_id,
+            writer_id=attempt.writer_id, intent=PublicIntent.PROPOSE, text=state.turns[0].text,
+            context=state.context, definition_work_authorized=True, validator_sha256=component_validator_digest())
+        search_tool, read_tool = "research_search_component_evidence", "research_get_component_evidence"
+        context = tool_context(invocation, requested_by=owner, role=AgentRole.RESEARCH_COORDINATOR)
+
+        async def reconciliation_ready(invocation):
+            return False
+
+        host = PostgresAuthoringHost(settings, owner, load_local_environment("env.template"),
+            conversations, decisions, 30, reconciliation_ready)
+        try:
+            async with host.open_mcp(context, invocation) as binding:
+                searched = (await binding.session.call_tool(search_tool, {"query": "momentum"})).structuredContent
+                exact = (await binding.session.call_tool(read_tool, {
+                    "source_id": old_source, "chunk_ids": [old_chunk],
+                })).structuredContent
+        finally:
+            artifacts.close()
+    assert searched["ok"], searched["errors"]
+    assert exact["ok"], exact["errors"]
+    return searched["data"]["evidence_retrieval_report"], exact["data"]["chunks"]
 
 
 def _submit(client, operation, data, *, title="Synthetic reference", replaces=None):
@@ -177,6 +248,19 @@ def test_owned_replacement_remains_searchable_and_original_citation_survives(att
         assert reopened.read(old_id, [old_chunk]).data["chunks"] == [old]
         assert attached_component_evidence(db, owner="human:bob", scope=scope, library=None) is None
         assert attached_component_evidence(db, owner="human:alice", scope="foreign", library=None) is None
+    report, archived = asyncio.run(_fresh_conversation_read(
+        dsn, scope, tmp_path, old_source=old_id, old_chunk=old_chunk,
+    ))
+    assert report["embedding_calls"] == 0
+    assert {hit["source_id"] for hit in report["results"]} == {new["source_id"]}
+    assert archived == [old]
+    generic = PostgresKnowledgeStore(dsn=dsn, ensure_schema=False)
+    try:
+        assert generic.list_sources(status="registered") == ()
+        assert generic.load_source(old_id) is None and generic.load_source(new["source_id"]) is None
+        assert generic.search_lexical("momentum", approved_only=False) == ()
+    finally:
+        generic.close()
     link = BookLink(
         conversation_id="conversation_0123456789abcdef", source_id=old_id, title=initial["title"],
         file_sha256=old["file_sha256"], generation_sha256=old["generation_sha256"],
