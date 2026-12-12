@@ -1,5 +1,5 @@
 import { client } from "../connection/client";
-import { ResearchRequestError, result, type Schema } from "./client";
+import { ResearchRequestError, result, verifiedPdf, type Schema } from "./client";
 
 export type SourceAttachment = Schema["SourceAttachment"];
 
@@ -15,6 +15,13 @@ export async function readAttachment(id: string, signal: AbortSignal) {
   }));
   if (item.attachment_id !== id) throw new Error("The returned attachment does not match the requested source.");
   return item;
+}
+
+export async function loadAttachmentDocument(id: string, edition: string, signal: AbortSignal) {
+  const data = result(await client.GET("/api/research/source-attachments/{attachment_id}/document", {
+    params: { path: { attachment_id: id } }, parseAs: "arrayBuffer", signal,
+  }));
+  return verifiedPdf(data, edition);
 }
 
 export async function retryAttachment(id: string) {

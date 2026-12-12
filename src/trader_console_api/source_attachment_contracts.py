@@ -27,6 +27,12 @@ class SourceAttachment(BaseModel):
     failure_message: str | None
 
 
+class SourceAttachmentInspection(SourceAttachment):
+    """Exact receipt with physical PDF pages the retained extraction could not read."""
+
+    pages_without_text: tuple[int, ...] | None = None
+
+
 class SourceAttachments(BaseModel):
     """One bounded page of attachments visible to the authenticated researcher."""
 

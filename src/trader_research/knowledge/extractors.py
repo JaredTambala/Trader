@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from io import BytesIO, TextIOWrapper
 from pathlib import Path
+import re
 
 
 @dataclass(frozen=True)
@@ -169,6 +170,21 @@ def _extract_markdown(path: Path, text: str) -> ExtractedDocument:
     return ExtractedDocument(sections=tuple(sections), warnings=warnings)
 
 
+def _pdf_empty_page_warning(page: int) -> str:
+    return f"page {page} has no extractable text; OCR is disabled"
+
+
+def pdf_pages_without_text(warnings: tuple[str, ...]) -> tuple[int, ...] | None:
+    """Read physical page numbers from an archived PDF extraction, or report unknown coverage."""
+    pages = []
+    for warning in warnings:
+        match = re.match(r"page ([1-9][0-9]{0,8}) ", warning)
+        if not match or warning != _pdf_empty_page_warning(int(match[1])):
+            return None
+        pages.append(int(match[1]))
+    return tuple(pages)
+
+
 def _extract_pdf(path: Path, expected_file_hash: str | None) -> ExtractedDocument:
     try:
         from pypdf import PdfReader
@@ -184,7 +200,7 @@ def _extract_pdf(path: Path, expected_file_hash: str | None) -> ExtractedDocumen
         page_text = page.extract_text() or ""
         cleaned = page_text.strip()
         if not cleaned:
-            warnings.append(f"page {page_index} has no extractable text; OCR is disabled")
+            warnings.append(_pdf_empty_page_warning(page_index))
             continue
         sections.append(
             ExtractedSection(

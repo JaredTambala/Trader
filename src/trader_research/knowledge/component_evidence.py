@@ -49,7 +49,12 @@ class ComponentSourcePin:
 
 def component_generation_digest(chunks: Sequence[KnowledgeChunk]) -> str:
     """Identify the complete active chunk generation without retaining its text."""
-    return json_payload_hash({"chunks": sorted((chunk.chunk_id, chunk.text_hash, chunk.chunker_version) for chunk in chunks)})
+    return chunk_identity_digest([(chunk.chunk_id, chunk.text_hash, chunk.chunker_version) for chunk in chunks])
+
+
+def chunk_identity_digest(identities: Sequence[tuple[str, str, str]]) -> str:
+    """Hash the recorded chunk IDs, text digests and chunker versions without loading passage text."""
+    return json_payload_hash({"chunks": sorted(identities)})
 
 
 class ComponentEvidenceService:

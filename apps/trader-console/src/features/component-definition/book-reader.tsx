@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFViewer } from "pdfjs-dist/legacy/web/pdf_viewer.mjs";
 import "pdfjs-dist/web/pdf_viewer.css";
 import { loadSourceDocument, type Schema } from "../research-authoring/client";
@@ -10,6 +10,14 @@ import styles from "./source-check.module.css";
 /** Read a complete authorised edition. The bookmark stays fixed while the reader scrolls. */
 export function BookReader({ id, citation, start, back }: {
   id: string; citation: Schema["SourceCitation"]; start: number; back(): void;
+}) {
+  const load = useCallback((signal: AbortSignal) => loadSourceDocument(id, citation, signal), [id, citation]);
+  return <PdfEditionReader title={citation.title} start={start} startLabel="Cited page" load={load} back={back} />;
+}
+
+/** Read verified PDF bytes at a physical starting page with local page navigation. */
+export function PdfEditionReader({ title, start, startLabel, load, back }: {
+  title: string; start: number; startLabel: string; load(signal: AbortSignal): Promise<Uint8Array>; back(): void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const reader = useRef<PDFViewer | null>(null);
@@ -28,13 +36,13 @@ export function BookReader({ id, citation, start, back }: {
       const { EventBus, PDFViewer } = await import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
       if (signal.aborted) return;
       pdf.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).href;
-      const data = await loadSourceDocument(id, citation, signal);
+      const data = await load(signal);
       if (signal.aborted) return;
       const task = pdf.getDocument({ data, disableWorkerRendering: true, enableXfa: false, useWasm: false });
       signal.addEventListener("abort", () => { void task.destroy(); }, { once: true });
       const doc = await task.promise;
       if (signal.aborted) return;
-      if (start < 1 || start > doc.numPages) throw new Error("The cited page is outside this document.");
+      if (start < 1 || start > doc.numPages) throw new Error("The requested page is outside this document.");
       const eventBus = new EventBus();
       const options = { container: element, eventBus, abortSignal: signal,
         annotationMode: pdf.AnnotationMode.DISABLE, annotationEditorMode: pdf.AnnotationEditorType.DISABLE };
@@ -60,7 +68,7 @@ export function BookReader({ id, citation, start, back }: {
       reader.current = null;
       controller.abort();
     };
-  }, [id, citation, start]);
+  }, [load, start]);
 
   function go(n: number) {
     if (reader.current && Number.isInteger(n) && n >= 1 && n <= count)
@@ -70,7 +78,7 @@ export function BookReader({ id, citation, start, back }: {
   return <section>
     <div className={styles.bookTitle}>
       <WorkbenchButton onClick={back}>Back to sources</WorkbenchButton>
-      <strong>{citation.title}</strong>
+      <strong>{title}</strong>
     </div>
     {error ? <p role="alert">{error}</p> : !count ? <p role="status">Loading the full document…</p> :
       <div className={styles.readerControls}>
@@ -84,7 +92,7 @@ export function BookReader({ id, citation, start, back }: {
           <WorkbenchButton type="submit">Go</WorkbenchButton>
         </form>
         <WorkbenchButton disabled={number === count} onClick={() => go(number + 1)}>Next</WorkbenchButton>
-        <WorkbenchButton onClick={() => go(start)}>Cited page {start}</WorkbenchButton>
+        <WorkbenchButton onClick={() => go(start)}>{startLabel} {start}</WorkbenchButton>
         <WorkbenchButton aria-pressed={zoom} onClick={() => {
           const viewer = reader.current!;
           if (zoom) viewer.currentScaleValue = "page-width";

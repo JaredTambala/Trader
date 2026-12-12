@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PdfEditionReader } from "../component-definition/book-reader";
+import { loadAttachmentDocument } from "./source-attachments-client";
 import { createPortal } from "react-dom";
 import { JourneyDialog } from "../shell/journey-dialog";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
@@ -91,6 +93,9 @@ function Receipt({ id, replace, back, reload }: {
 }) {
   const load = useCallback((signal: AbortSignal) => readAttachment(id, signal), [id]);
   const { value, error } = useSourceRead(load, pending);
+  const [reading, setReading] = useState(false);
+  const edition = value?.content_sha256;
+  const document = useCallback((signal: AbortSignal) => loadAttachmentDocument(id, edition!, signal), [id, edition]);
   const [retrying, setRetrying] = useState(false);
   const [failure, setFailure] = useState("");
   async function retry() {
@@ -99,6 +104,8 @@ function Receipt({ id, replace, back, reload }: {
     catch (cause) { setFailure(message(cause)); }
     finally { setRetrying(false); }
   }
+  if (reading && value) return <PdfEditionReader title={value.title} start={value.pages_without_text?.[0] ?? 1}
+    startLabel="Starting page" load={document} back={() => setReading(false)} />;
   return <section className={styles.receipt}>
     <WorkbenchButton variant="subtle" onClick={back}>Back to saved sources</WorkbenchButton>
     {error ? <div role="alert"><p>{error}</p><WorkbenchButton onClick={reload}>Refresh source</WorkbenchButton></div>
@@ -106,6 +113,10 @@ function Receipt({ id, replace, back, reload }: {
       <h3>{value.title}</h3>
       <p role="status"><Status item={value} /></p>
       {value.failure_message && <p>{value.failure_message}</p>}
+      {value.status === "indexed" && (value.pages_without_text == null
+        ? <p>Page-level text extraction could not be verified for this edition.</p>
+        : value.pages_without_text.length > 0 && <p>PDF pages with no extractable text: {value.pages_without_text.join(", ")}.</p>)}
+      <WorkbenchButton onClick={() => setReading(true)}>Open original PDF</WorkbenchButton>
       <dl className={styles.identity}><dt>Edition SHA-256</dt><dd>{value.content_sha256}</dd>
         {value.source_id && <><dt>Indexed source ID</dt><dd>{value.source_id}</dd></>}
       </dl>

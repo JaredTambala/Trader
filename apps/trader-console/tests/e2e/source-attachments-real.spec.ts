@@ -15,7 +15,7 @@ function readCredentials(directory: string) {
 const credentials = runtime ? readCredentials(runtime) : undefined;
 test.use({ httpCredentials: credentials, trace: "off" });
 
-async function makePdf(page: Page, text: string, scanned = false) {
+async function makePdf(page: Page, text: string, scanned = false, mixed = false) {
   const sheet = await page.context().newPage();
   try {
     if (scanned) {
@@ -28,6 +28,14 @@ async function makePdf(page: Page, text: string, scanned = false) {
     } else {
       await sheet.setContent("<p></p>");
       await sheet.locator("p").evaluate((paragraph, value) => { paragraph.textContent = value; }, text);
+    }
+    if (mixed) {
+      await sheet.locator("body").evaluate(body => {
+        const canvas = document.createElement("canvas");
+        canvas.style.cssText = "display:block;break-before:page";
+        canvas.getContext("2d")!.fillText("Only visible on the original second page", 10, 30);
+        body.append(canvas);
+      });
     }
     const buffer = await sheet.pdf();
     return { file: { name: "source.pdf", mimeType: "application/pdf", buffer }, sha: createHash("sha256").update(buffer).digest("hex") };
@@ -47,7 +55,7 @@ test("a researcher indexes, reopens, replaces and retries their own PDFs across 
   test.skip(!runtime, "Requires the disposable signed-in source attachment runtime.");
   test.setTimeout(120_000);
   const title = `Source trial ${randomUUID()}`;
-  const first = await makePdf(page, "Rank sectors by their trailing month return.");
+  const first = await makePdf(page, "Rank sectors by their trailing month return.", false, true);
   const revised = await makePdf(page, "Rank sectors by trailing returns and rebalance each Friday.");
   const scan = await makePdf(page, "Scanned equation", true);
   const sources = await openSources(page);
@@ -61,6 +69,11 @@ test("a researcher indexes, reopens, replaces and retries their own PDFs across 
   const { attachment_id } = await accepted.json() as { attachment_id: string };
   await expect(sources.getByText("Indexed", { exact: true })).toBeVisible({ timeout: 25_000 });
   await expect(sources.getByText(first.sha)).toBeVisible();
+  await expect(sources.getByText("PDF pages with no extractable text: 2.")).toBeVisible();
+  await sources.getByRole("button", { name: "Open original PDF" }).click();
+  await expect(sources.getByRole("spinbutton", { name: "Page" })).toHaveValue("2");
+  await expect(sources.getByRole("region", { name: "PDF document" }).locator('[data-page-number="2"] canvas')).toBeVisible();
+  await sources.getByRole("button", { name: "Back to sources" }).click();
   const oldSource = await sources.locator("dd").last().innerText();
   await expect(sources.getByText("Indexed source ID")).toBeVisible();
   await page.keyboard.press("Escape");

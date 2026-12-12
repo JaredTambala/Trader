@@ -22,7 +22,7 @@ from ..contracts import TraderPrincipal
 from ..repositories.source_attachments import AttachmentWork, SourceAttachmentRepository
 from ..repositories.source_documents import read_regular_file
 from ..source_attachment_contracts import (
-    MAX_ATTACHMENT_BYTES, SourceAttachment, SourceAttachmentAuthorityError, SourceAttachmentConflict, SourceAttachmentMediaError,
+    MAX_ATTACHMENT_BYTES, SourceAttachment, SourceAttachmentAuthorityError, SourceAttachmentConflict, SourceAttachmentInspection, SourceAttachmentMediaError,
     SourceAttachments, SourceAttachmentsUnavailable, SourceAttachmentTooLarge,
 )
 
@@ -87,6 +87,14 @@ class SourceAttachmentService:
     async def get(self, principal: TraderPrincipal, attachment_id: str) -> SourceAttachment:
         """Read one exact command in the authenticated researcher's scope."""
         return await asyncio.to_thread(self._repository.get, _owner(principal), attachment_id)
+
+    async def inspect(self, principal: TraderPrincipal, attachment_id: str) -> SourceAttachmentInspection:
+        """Read the receipt and page extraction evidence for this owner."""
+        return await asyncio.to_thread(self._repository.inspect, _owner(principal), attachment_id)
+
+    async def original(self, principal: TraderPrincipal, attachment_id: str) -> bytes:
+        """Reopen the exact original even when indexing failed or a successor exists."""
+        return await asyncio.to_thread(self._repository.original, _owner(principal), attachment_id)
 
     async def list(self, principal: TraderPrincipal, *, query: str, offset: int, limit: int) -> SourceAttachments:
         """Find historical and current attachments by title without revealing other owners."""

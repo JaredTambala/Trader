@@ -76,6 +76,8 @@ The handoff proposes a question about subsequent returns. Select the historical 
 
 ### Attach and find a source
 
+Open the saved edition’s receipt to check page coverage. If the indexer found no text on a physical PDF page, the receipt lists that page. **Open original PDF** starts at the first such page. Use the reader’s page control to inspect others. Pages with searchable text remain available for research. If extraction coverage is unavailable, the receipt says so and the original still opens.
+
 Open **Source attachments** in the Research dialogue, choose **Attach a PDF**, select a nonempty PDF up to 32 MiB and enter its title. **Upload PDF** opens the receipt. It shows whether the edition is queued, indexing, indexed or failed. An indexed edition shows its source ID and file digest. If indexing fails, read the reason before choosing **Retry indexing**.
 
 In another signed-in session, open **Source attachments** and search by title. Choose a result to inspect its edition. **Replace edition** submits a new PDF against the selected current edition. The previous edition stays available for earlier citations after its replacement is indexed. Use **Source check** on a saved definition to see which passage or researcher choice supports a particular rule.

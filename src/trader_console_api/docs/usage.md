@@ -1488,7 +1488,8 @@ conversations.
 | Authenticated request | Result |
 | --- | --- |
 | `POST /api/research/source-attachments?operation_key=…&title=…` with a raw `application/pdf` body | HTTP 202 and a receipt for a PDF up to 32 MiB. Retain the operation key and resend the same request if the response is lost. |
-| `GET /api/research/source-attachments/{attachment_id}` | The current status, exact original SHA-256 and the registered `source_id` after indexing. |
+| `GET /api/research/source-attachments/{attachment_id}` | The current status, original SHA-256 and indexed source ID. On an indexed edition, `pages_without_text` lists one-based physical PDF pages from the matching extraction report. An empty list means no such warnings were recorded. A null value means the coverage could not be verified. |
+| `GET /api/research/source-attachments/{attachment_id}/document` | The authenticated owner’s exact original PDF, checked against its receipt digest. Available for failed and previous editions as well. |
 | `GET /api/research/source-attachments?q=…&offset=0&limit=50` | The same owner's receipts, filtered by a literal title substring. Follow `next_offset` while present. |
 | `POST /api/research/source-attachments/{attachment_id}/retry` | HTTP 202 for recovery of the same saved bytes. Poll the same receipt. |
 | Upload with a new key and `replaces_attachment_id` | Prepare a successor to the specified current edition. Discovery switches on successful indexing. Archived citations keep the original edition. |

@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from hashlib import sha256
 from threading import BoundedSemaphore
 from typing import Any
 
@@ -10,10 +11,13 @@ import psycopg
 from psycopg.rows import dict_row
 
 from trader_research.infrastructure.postgres import PostgresKnowledgeStore
-from trader_research.knowledge.component_evidence import ComponentSourcePin
+from trader_research.knowledge.component_evidence import ComponentSourcePin, chunk_identity_digest
+from trader_research.knowledge.extractors import pdf_pages_without_text
+from trader_research.knowledge.ingestion import ingestion_report_id
+from trader_research.knowledge.store import KnowledgeStoreError
 
 from ..source_attachment_contracts import (
-    SourceAttachment, SourceAttachmentConflict, SourceAttachmentNotFound, SourceAttachments, SourceAttachmentsUnavailable,
+    SourceAttachment, SourceAttachmentConflict, SourceAttachmentInspection, SourceAttachmentNotFound, SourceAttachments, SourceAttachmentsUnavailable,
 )
 from .source_attachments_schema import select_attachment_knowledge
 
@@ -99,6 +103,39 @@ class SourceAttachmentRepository:
             raise SourceAttachmentNotFound("The attachment is unavailable.")
         return SourceAttachment.model_validate(row)
 
+    def inspect(self, owner: str, attachment_id: str) -> SourceAttachmentInspection:
+        """Reopen a scoped receipt and the extraction report for its exact published generation."""
+        with self._connect() as db:
+            row = db.execute(
+                f"SELECT {_PUBLIC}, generation_sha256 FROM console_app.source_attachments WHERE {_EXACT}",
+                (owner, self.scope_id, attachment_id),
+            ).fetchone()
+            if row is None:
+                raise SourceAttachmentNotFound("The attachment is unavailable.")
+            generation = row.pop("generation_sha256")
+            pages = None
+            if row["status"] == "indexed":
+                try:
+                    pages = _archived_pages(db, row["source_id"], row["content_sha256"], generation)
+                except KnowledgeStoreError:
+                    # Earlier installations may retain the original and receipt without its searchable index.
+                    pass
+            return SourceAttachmentInspection(**row, pages_without_text=pages)
+
+    def original(self, owner: str, attachment_id: str) -> bytes:
+        """Return only the authenticated edition's retained, digest-checked PDF."""
+        with self._connect() as db:
+            row = db.execute(
+                f"SELECT content_sha256, original_bytes FROM console_app.source_attachments WHERE {_EXACT}",
+                (owner, self.scope_id, attachment_id),
+            ).fetchone()
+        if row is None:
+            raise SourceAttachmentNotFound("The attachment is unavailable.")
+        data = bytes(row["original_bytes"])
+        if sha256(data).hexdigest() != row["content_sha256"]:
+            raise SourceAttachmentConflict("The retained PDF does not match this edition.")
+        return data
+
     def list(self, owner: str, *, query: str, offset: int, limit: int) -> SourceAttachments:
         """Read bounded owner history, optionally narrowed by literal title text."""
         with self._connect() as db:
@@ -165,6 +202,31 @@ class SourceAttachmentRepository:
                 WHERE {_EXACT} AND status='indexing'""",
             (code, message, owner, self.scope_id, work.state.attachment_id),
         )
+
+
+def _archived_pages(db: psycopg.Connection[dict[str, Any]], source_id: str, file_sha: str,
+                    generation: str) -> tuple[int, ...] | None:
+    store = _open_index(db)
+    source = store.load_source(source_id)
+    if source is None or source.file_hash != file_sha:
+        return None
+    rows = db.execute(
+        """SELECT chunk_id, text_hash, chunker_version FROM console_attachment_knowledge.knowledge_chunks
+           WHERE source_id = %s AND active ORDER BY ordinal, chunk_id LIMIT 8193""", (source_id,),
+    ).fetchall()
+    if not 1 <= len(rows) <= 8192:
+        return None
+    identities = [(row["chunk_id"], row["text_hash"], row["chunker_version"]) for row in rows]
+    if chunk_identity_digest(identities) != generation:
+        return None
+    key = ingestion_report_id((source_id,), [row["chunk_id"] for row in rows], force=False)
+    reports = store.list_ingestion_reports(run_id=key, source_ids=(source_id,))
+    if len(reports) != 1:
+        return None
+    report = reports[0]
+    if report.status != "indexed" or report.source_ids != (source_id,) or report.chunks_indexed != len(rows):
+        return None
+    return pdf_pages_without_text(report.warnings)
 
 
 def _open_index(connection: psycopg.Connection[dict[str, Any]]) -> PostgresKnowledgeStore:

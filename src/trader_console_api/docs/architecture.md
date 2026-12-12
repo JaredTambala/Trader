@@ -1329,6 +1329,8 @@ bound to the authenticated owner and scope. Both verify that the required tables
 these attachments. The conversation host resolves the trusted principal and scope for every evidence call.
 It supplies current uploads to lexical search and can open previously indexed passages by exact source ID.
 Library citation readback resolves this same grant and checks the saved original digest and physical page.
+Opening an indexed attachment receipt resolves the archived single-source ingestion report against its file digest and active chunk generation in the private index. Its extraction warnings identify physical PDF pages that yielded no text. An absent or unverifiable report leaves coverage unknown. Opening the original checks the owner, scope and digest of the journal bytes independently of the index. Neither read reruns extraction.
+
 Uploaded passages enter exploratory context and cannot bind a formal component field. The attachment journal
 installation is explicit and independent of ordinary API startup. See [attachment usage](usage.md#attach-a-pdf-for-research).
 

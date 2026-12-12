@@ -59,9 +59,14 @@ export async function loadSourceDocument(definitionId: string, citation: Schema[
     params: { path: { definition_id: definitionId, citation_id: citation.citation_id } },
     parseAs: "arrayBuffer", signal,
   }));
+  return verifiedPdf(data, citation.edition);
+}
+
+/** Verify the retained bytes before passing the edition to the PDF renderer. */
+export async function verifiedPdf(data: ArrayBuffer, edition: string | null) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
   const hash = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
-  if (hash !== citation.edition) throw new Error("The document does not match the cited edition.");
+  if (hash !== edition) throw new Error("The document does not match the cited edition.");
   return new Uint8Array(data);
 }
 

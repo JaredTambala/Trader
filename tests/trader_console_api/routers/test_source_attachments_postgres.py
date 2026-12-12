@@ -189,6 +189,10 @@ def _submit(client, operation, data, *, title="Synthetic reference", replaces=No
     return client.post(PREFIX, params=params, content=data, headers={"Content-Type": "application/pdf"})
 
 
+def _summary(inspection):
+    return {key: value for key, value in inspection.items() if key != "pages_without_text"}
+
+
 def _status(client, identity):
     response = client.get(f"{PREFIX}/{identity}")
     assert response.status_code == 200, response.text
@@ -213,7 +217,7 @@ def test_owned_replacement_remains_searchable_and_original_citation_survives(att
         initial = _status(client, queued["attachment_id"])
         assert initial["status"] == "indexed", initial
         assert initial["is_current"] and initial["content_sha256"] == sha256(original).hexdigest()
-        assert _submit(client, "original", original).json() == initial
+        assert _submit(client, "original", original).json() == _summary(initial)
         assert _submit(client, "original", replacement).status_code == 409
         with psycopg.connect(dsn, row_factory=dict_row) as db:
             evidence = attached_component_evidence(db, owner="human:alice", scope=scope, library=None)
@@ -243,7 +247,7 @@ def test_owned_replacement_remains_searchable_and_original_citation_survives(att
         assert new["is_current"] and new["source_id"] != old_id
         assert not _status(client, initial["attachment_id"])["is_current"]
         page = client.get(PREFIX, params={"q": "synthetic reference", "limit": 1}).json()
-        assert page == {"items": [new], "next_offset": 1}
+        assert page == {"items": [_summary(new)], "next_offset": 1}
         assert client.get(PREFIX, params={"q": "unknown"}).json() == {"items": [], "next_offset": None}
         assert _submit(client, "stale", original, replaces=initial["attachment_id"]).status_code == 409
     with psycopg.connect(dsn, row_factory=dict_row) as db:
@@ -325,11 +329,11 @@ def test_retry_recovers_interrupted_work_and_rejects_unsupported_bytes(attachmen
         assert client.post(f"{PREFIX}/{queued.attachment_id}/retry").status_code == 202
         indexed = _status(client, queued.attachment_id)
         assert indexed["status"] == "indexed", indexed
-        assert client.post(f"{PREFIX}/{queued.attachment_id}/retry").json() == indexed
+        assert client.post(f"{PREFIX}/{queued.attachment_id}/retry").json() == _summary(indexed)
         assert client.post(PREFIX, params={"operation_key": "word", "title": "Word"},
                            content=b"Word", headers={"Content-Type": "application/msword"}).status_code == 415
         assert _submit(client, "garbage", b"Not a PDF").status_code == 415
-        assert client.get(PREFIX).json() == {"items": [indexed], "next_offset": None}
+        assert client.get(PREFIX).json() == {"items": [_summary(indexed)], "next_offset": None}
 
 
 def test_store_loss_returns_a_public_error_and_does_not_advance_queued_work(attachment_database, tmp_path, monkeypatch):
@@ -356,3 +360,54 @@ def test_store_loss_returns_a_public_error_and_does_not_advance_queued_work(atta
         assert _status(client, queued.attachment_id)["status"] == "queued"
         assert client.post(f"{PREFIX}/{queued.attachment_id}/retry").status_code == 202
         assert _status(client, queued.attachment_id)["status"] == "indexed"
+
+
+def test_mixed_pdf_receipt_names_missing_pages_and_reopens_exact_owned_bytes(attachment_database, tmp_path):
+    """A mixed edition exposes archived physical gaps, including a trailing one, with an honest missing-report state."""
+    from pypdf import PdfWriter
+
+    dsn, scope = attachment_database
+    writer = PdfWriter()
+    for text in ("Indexed evidence.", None, "Another readable page.", None):
+        writer.append(BytesIO(pdf(text)))
+    stream = BytesIO()
+    writer.write(stream)
+    original = stream.getvalue()
+    app, _ = attachment_app(dsn, tmp_path, scope, "alice")
+    with TestClient(app, base_url=ORIGIN) as client:
+        client.auth = ("alice", PASSWORD)
+        queued = _submit(client, "mixed", original).json()
+        identity = queued["attachment_id"]
+        receipt = _status(client, identity)
+        assert receipt["status"] == "indexed" and receipt["pages_without_text"] == [2, 4]
+        url = f"{PREFIX}/{identity}/document"
+        opened = client.get(url)
+        assert opened.content == original and opened.headers["cache-control"] == "no-store"
+        assert opened.headers["content-type"] == "application/pdf"
+        other = _submit(client, "complete", pdf("Replacement evidence."), replaces=identity).json()
+        assert _status(client, other["attachment_id"])["pages_without_text"] == []
+        assert _status(client, identity)["pages_without_text"] == [2, 4] and client.get(url).content == original
+        with psycopg.connect(dsn) as db:
+            row = db.execute("SELECT generation_sha256 FROM console_app.source_attachments WHERE attachment_id = %s",
+                             (identity,)).fetchone()
+            db.execute("UPDATE console_app.source_attachments SET generation_sha256 = %s WHERE attachment_id = %s",
+                       ("0" * 64, identity))
+        assert _status(client, identity)["pages_without_text"] is None
+        with psycopg.connect(dsn) as db:
+            db.execute("UPDATE console_app.source_attachments SET generation_sha256 = %s WHERE attachment_id = %s",
+                       (row[0], identity))
+            db.execute("DELETE FROM console_attachment_knowledge.knowledge_ingestion_runs WHERE source_ids = %s",
+                       ([receipt["source_id"]],))
+        assert _status(client, identity)["pages_without_text"] is None and client.get(url).content == original
+        with psycopg.connect(dsn) as db:
+            db.execute("UPDATE console_app.source_attachments SET original_bytes = %s WHERE attachment_id = %s",
+                       (pdf("Different document."), identity))
+        assert client.get(url).status_code == 409
+        client.auth = None
+        assert client.get(url).status_code == 401
+    for other_owner, other_scope in (("bob", scope), ("alice", scope + "-foreign")):
+        foreign, _ = attachment_app(dsn, tmp_path, other_scope, other_owner)
+        with TestClient(foreign, base_url=ORIGIN) as client:
+            client.auth = (other_owner, PASSWORD)
+            assert client.get(url).status_code == 404
+            assert client.get(f"{PREFIX}/{identity}").status_code == 404

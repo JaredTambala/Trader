@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from ..contracts import ApiError, TraderPrincipal
 from ..source_attachment_contracts import (
     MAX_ATTACHMENT_BYTES, SourceAttachment, SourceAttachmentAuthorityError, SourceAttachmentConflict,
-    SourceAttachmentMediaError, SourceAttachmentNotFound, SourceAttachments, SourceAttachmentsUnavailable,
+    SourceAttachmentInspection, SourceAttachmentMediaError, SourceAttachmentNotFound, SourceAttachments, SourceAttachmentsUnavailable,
     SourceAttachmentTooLarge,
 )
 from .paper_operator_commands import require_operator_principal
@@ -108,17 +108,32 @@ async def source_attachment_history(
     return page
 
 
-@router.get("/{attachment_id}", response_model=SourceAttachment, responses=_errors)
+@router.get("/{attachment_id}", response_model=SourceAttachmentInspection, responses=_errors)
 async def source_attachment_status(
     request: Request, response: Response, principal: _principal, attachment_id: _attachment,
-) -> SourceAttachment | JSONResponse:
-    """Read a single owned edition without reopening the indexing process."""
+) -> SourceAttachmentInspection | JSONResponse:
+    """Read one owned edition and any page-level extraction evidence."""
     try:
-        attachment = await _service(request).get(principal, attachment_id)
+        attachment = await _service(request).inspect(principal, attachment_id)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"
     return attachment
+
+
+@router.get("/{attachment_id}/document", response_class=Response, responses={
+    **_errors, 200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}},
+})
+async def source_attachment_document(request: Request, principal: _principal, attachment_id: _attachment) -> Response:
+    """Read the exact uploaded PDF under the same owner and scope as its receipt."""
+    try:
+        data = await _service(request).original(principal, attachment_id)
+    except Exception as exc:
+        return _failure(exc)
+    return Response(data, media_type="application/pdf", headers={
+        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": "attachment", "Content-Security-Policy": "sandbox; default-src 'none'",
+    })
 
 
 @router.post("/{attachment_id}/retry", response_model=SourceAttachment, status_code=202, responses=_errors)

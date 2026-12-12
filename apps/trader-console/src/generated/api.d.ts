@@ -1328,9 +1328,29 @@ export interface paths {
         };
         /**
          * Source Attachment Status
-         * @description Read a single owned edition without reopening the indexing process.
+         * @description Read one owned edition and any page-level extraction evidence.
          */
         get: operations["source_attachment_status_api_research_source_attachments__attachment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/source-attachments/{attachment_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Source Attachment Document
+         * @description Read the exact uploaded PDF under the same owner and scope as its receipt.
+         */
+        get: operations["source_attachment_document_api_research_source_attachments__attachment_id__document_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6725,6 +6745,35 @@ export interface components {
             failure_message: string | null;
             /** Is Current */
             is_current: boolean;
+            /** Replaces Attachment Id */
+            replaces_attachment_id: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "indexing" | "indexed" | "failed";
+            /** Title */
+            title: string;
+        };
+        /**
+         * SourceAttachmentInspection
+         * @description Exact receipt with physical PDF pages the retained extraction could not read.
+         */
+        SourceAttachmentInspection: {
+            /** Attachment Id */
+            attachment_id: string;
+            /** Content Sha256 */
+            content_sha256: string;
+            /** Failure Code */
+            failure_code: string | null;
+            /** Failure Message */
+            failure_message: string | null;
+            /** Is Current */
+            is_current: boolean;
+            /** Pages Without Text */
+            pages_without_text?: number[] | null;
             /** Replaces Attachment Id */
             replaces_attachment_id: string | null;
             /** Source Id */
@@ -12316,7 +12365,101 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SourceAttachment"];
+                    "application/json": components["schemas"]["SourceAttachmentInspection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    source_attachment_document_api_research_source_attachments__attachment_id__document_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Unauthorized */

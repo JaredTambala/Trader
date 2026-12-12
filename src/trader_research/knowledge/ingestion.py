@@ -27,6 +27,13 @@ KNOWLEDGE_INGEST_DOCUMENTS = "knowledge_ingest_documents"
 KNOWLEDGE_GET_INGESTION_STATUS = "knowledge_get_ingestion_status"
 
 
+def ingestion_report_id(source_ids: Sequence[str], chunk_ids: Sequence[str], *, force: bool) -> str:
+    """Identify the publication report for an ordered ingestion request and its output chunks."""
+    return stable_research_id("knowledge_ingestion", {
+        "source_ids": list(source_ids), "chunk_ids": list(chunk_ids), "force": force,
+    })
+
+
 def ingest_documents(
     *,
     artifact_root: str | Path,
@@ -126,14 +133,7 @@ def ingest_documents(
             data={"knowledge_ingestion_report": report.to_dict()},
         )
     report = KnowledgeIngestionReport(
-        ingestion_id=stable_research_id(
-            "knowledge_ingestion",
-            {
-                "source_ids": list(source_ids),
-                "chunk_ids": [chunk.chunk_id for chunk in all_chunks],
-                "force": force,
-            },
-        ),
+        ingestion_id=ingestion_report_id(source_ids, [chunk.chunk_id for chunk in all_chunks], force=force),
         source_ids=tuple(ingested_source_ids),
         status="blocked" if blockers else "indexed",
         chunks_created=len(all_chunks),

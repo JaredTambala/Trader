@@ -24,6 +24,7 @@ const config: NextConfig = {
       "/api/research/components/:working_id/attempts",
       "/api/research/source-attachments",
       "/api/research/source-attachments/:attachment_id",
+      "/api/research/source-attachments/:attachment_id/document",
       "/api/research/source-attachments/:attachment_id/retry",
       "/api/research/conversations",
       "/api/research/conversations/:conversation_id",
