@@ -17,7 +17,7 @@ from trader_research.methodology import (
     MATERIAL_FIELDS, NAMED_CASE_VALIDATOR, NUMERICAL_SIGNAL_OPERATION, BarRule, NumericalReview, ReviewValue,
 )
 
-from trader_research.methodology.bar_signal import BarExample
+from trader_research.methodology import BarExample
 
 from .domain import (
     CanonicalEvidenceRef, SpecialistConclusion, SpecialistDelegation,
