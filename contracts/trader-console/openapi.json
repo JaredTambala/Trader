@@ -228,6 +228,17 @@
             "title": "Requested By",
             "type": "string"
           },
+          "result_request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Request Id"
+          },
           "session_id": {
             "title": "Session Id",
             "type": "string"
@@ -333,6 +344,19 @@
               }
             ],
             "title": "Reason"
+          },
+          "result_request_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Request Id"
           }
         },
         "required": [
@@ -845,6 +869,14 @@
             "minLength": 1,
             "title": "Requested Action",
             "type": "string"
+          },
+          "result_request_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Result Request Ids",
+            "type": "array"
           }
         },
         "required": [

@@ -57,6 +57,7 @@ class _Runtime:
     async def resume(self, _session: Any, _request: Any) -> None:
         """Satisfy the runtime protocol for command-boundary coverage."""
         self.calls.append("resume")
+        self.result_request_id = _request.result_request_id
 
     async def cancel(self, _session: Any, _request: Any) -> None:
         """Satisfy the runtime protocol for command-boundary coverage."""
@@ -134,6 +135,30 @@ def test_worker_applies_interrupt_and_retains_public_state() -> None:
     assert runtime.calls == ["interrupt", "inspect"]
     assert session.public_state == {"status": "awaiting_operator", "next_sequence": 2, "checkpoint_sequence": 1}
     assert session.finished == [("completed", "runtime_applied", "worker-1")]
+
+
+def test_worker_passes_the_selected_result_from_the_claimed_command() -> None:
+    """A delivery retains the original selection even when runtime state has advanced."""
+    import asyncio
+
+    command = _command("resume").model_copy(update={
+        "approved": True, "operator_answer": "Check this gap.", "result_request_id": "exact-result",
+    })
+    session = _Session(
+        command, SimpleNamespace(session_id="session-1", operator_id="human:jared", session_digest="a" * 64),
+    )
+    runtime = _Runtime()
+
+    @asynccontextmanager
+    async def runtime_factory():
+        yield runtime
+
+    worker = AgentSessionCommandWorker(
+        cast(AgentSessionWorkerRepository, _Repository(session)), runtime_factory, worker_id="worker-1",
+    )
+    assert asyncio.run(worker.run_once()) is True
+    assert runtime.calls == ["resume", "inspect"]
+    assert runtime.result_request_id == "exact-result"
 
 
 def test_worker_marks_lost_runtime_response_ambiguous() -> None:

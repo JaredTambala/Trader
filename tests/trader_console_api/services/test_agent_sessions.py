@@ -473,6 +473,7 @@ class _Session:
             status="requested",
             reason=request.reason,
             operator_answer=request.operator_answer,
+            result_request_id=request.result_request_id,
             requested_at=datetime.now(timezone.utc),
         )
 
@@ -502,6 +503,30 @@ def test_non_human_and_non_owner_cannot_read_or_command() -> None:
         asyncio.run(
             service.get("session-1", TraderPrincipal(principal_id="human:other"))
         )
+
+
+def test_resume_binds_an_offered_result_even_for_a_single_choice() -> None:
+    """An approved answer selects the offered request, never an inferred or stale result."""
+    import asyncio
+
+    source = _inspected_source("awaiting_operator", pending=True)
+    assert source.public_state
+    source.public_state["public_state"]["pending_interrupt"]["resume_schema"] = {
+        "properties": {"result_request_id": {"enum": ["reviewed-result"]}}
+    }
+    service = AgentSessionService(cast(AgentSessionRepository, _Repository(source)))
+    owner = TraderPrincipal(principal_id="human:jared")
+    request = AgentSessionCommandRequest(
+        command="resume", idempotency_key="continue-1", operator_answer="Investigate the gap.",
+        approved=True, result_request_id="reviewed-result",
+    )
+    for unavailable in (None, "another-result"):
+        with pytest.raises(AgentSessionCommandConflict):
+            asyncio.run(service.command("session-1", request.model_copy(
+                update={"result_request_id": unavailable}
+            ), owner))
+    receipt = asyncio.run(service.command("session-1", request, owner))
+    assert receipt.result_request_id == "reviewed-result"
 
 
 def test_human_owner_can_submit_an_interrupt_intent() -> None:

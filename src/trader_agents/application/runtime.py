@@ -228,6 +228,13 @@ class AgenticResearchRuntime:
             if not response.approved or receipt["answer"] != response.answer.strip():
                 raise ValueError("A newer request already continued the selected specialist result")
             return _outcome(session.session_id, receipt)
+        pending = snapshot.values.get("pending_interrupt") or {}
+        offered = pending.get("resume_schema", {}).get("properties", {}).get("result_request_id", {}).get("enum", ())
+        if response.result_request_id is not None:
+            if not response.approved or response.result_request_id not in offered:
+                raise ValueError("Select a specialist result from the review presented to this operator")
+        elif response.approved and offered:
+            raise ValueError("Choose one reviewed specialist result to continue")
         self._emit_checkpoint(AgentEventName.CHECKPOINT_RECOVERED, snapshot.values)
         self.event_emitter.emit(
             name=AgentEventName.SESSION_RESUMED,

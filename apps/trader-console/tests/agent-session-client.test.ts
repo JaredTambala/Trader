@@ -37,10 +37,11 @@ async function requestBody(fetchMock: ReturnType<typeof vi.fn>) {
 it("sends an explicit approval decision when resuming a session", async () => {
   const { fetchMock, submitAgentSessionCommand } = await withCommandResponse();
 
-  await submitAgentSessionCommand("session-1", "resume", "reviewed", "continue", true);
+  await submitAgentSessionCommand("session-1", "resume", "reviewed", "continue", true, "reviewed-result");
 
   await expect(requestBody(fetchMock)).resolves.toMatchObject({
     command: "resume",
+    result_request_id: "reviewed-result",
     operator_answer: "continue",
     approved: true,
   });

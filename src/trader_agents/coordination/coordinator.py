@@ -641,7 +641,7 @@ class ResearchCoordinator:
                         "all_specialist_returns": [
                             item.model_dump(mode="json") for item in returns
                         ],
-                        "verified_artifacts": verified,
+                        "verified_artifacts": [_review_evidence(item) for item in verified],
                         "operator_response": dict(state.get("operator_response", {})),
                         "decision_constraints": {
                             "reviewed_delegation_ids_must_equal": (
@@ -794,16 +794,15 @@ class ResearchCoordinator:
                 "answer": str(raw_response.get("answer") or "").strip(),
                 "operator_id": str(raw_response.get("operator_id") or "").strip(),
             }
-            reviewed = state.get("decision", {}).get("reviewed_delegation_ids", ())
+            reviewed = (state.get("decision", {}).get("reviewed_delegation_ids", ())
+                        if pending["kind"] == "operator_clarification_required" else ())
             result_id = raw_response.get("result_request_id")
-            if result_id is None and len(reviewed) > 1 and response["approved"]:
+            if reviewed and response["approved"] and not result_id:
                 raise ValueError("Choose one reviewed specialist result to continue")
-            if result_id is None and len(reviewed) == 1 and response["approved"]:
-                result_id = reviewed[0]
             if result_id and not response["approved"]:
                 raise ValueError("Continuing a selected result requires an approved operator response")
             if result_id:
-                if result_id not in state.get("decision", {}).get("reviewed_delegation_ids", ()):
+                if result_id not in reviewed:
                     raise ValueError("Select a specialist result from the review presented to this operator")
                 selected_result(state, result_id)
                 response["result_request_id"] = result_id
@@ -1453,6 +1452,12 @@ def _mutation_keys_for_task(
 _DATA_REVIEW_TYPES = frozenset({"dataset_manifest", "data_quality_report"})
 
 
+def _review_evidence(record: Mapping[str, Any]) -> dict[str, Any]:
+    """Expose checked evidence to the Coordinator without internal tool or actor identities."""
+    fields = ("reference", "status", "stored_status", "payload_hash", "source_hash", "payload")
+    return {key: record[key] for key in fields if key in record}
+
+
 def _verified_canonical_read(
     reference: CanonicalEvidenceRef,
     observation: ToolObservation,
@@ -1750,6 +1755,14 @@ def _apply_decision(
     """Apply one validated model decision as deterministic graph state."""
     updates: dict[str, Any] = {"phase": AgentPhase.REVIEW.value}
     if decision.action is CoordinatorAction.ASK_OPERATOR:
+        schema: dict[str, Any] = {"type": "object", "required": ["approved", "answer", "operator_id"]}
+        if decision.reviewed_delegation_ids:
+            schema["properties"] = {
+                "result_request_id": {"type": "string", "enum": list(decision.reviewed_delegation_ids)}
+            }
+            schema["if"] = {"properties": {"approved": {"const": True}}}
+            schema["then"] = {"required": ["result_request_id"]}
+            schema["else"] = {"not": {"required": ["result_request_id"]}}
         updates.update(
             {
                 "status": "awaiting_operator",
@@ -1758,10 +1771,7 @@ def _apply_decision(
                     "kind": "operator_clarification_required",
                     "question": decision.operator_question,
                     "requested_action": "answer_or_decline",
-                    "resume_schema": {
-                        "type": "object",
-                        "required": ["approved", "answer", "operator_id"],
-                    },
+                    "resume_schema": schema,
                 },
             }
         )

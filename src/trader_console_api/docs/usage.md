@@ -1220,6 +1220,10 @@ automatically; inspect the session before taking a new action. `resume` requires
 `operator_answer`, and all commands re-check the immutable owner. Agent/MCP principals, non-owners, terminal-session
 mutations, and material idempotency replays fail closed.
 
+For an approved `resume` with `pending_interrupt.result_request_ids`, send the selected `result_request_id`
+from that list, even for one result. Omit it for a decline or an ordinary clarification. Repeat the same
+selection on delivery retries. A different selection requires a new command for the current review.
+
 Persisted specialist handoffs display their exact payload SHA-256 and optional
 source hash, with `reused`, `adapted`, `authored` or `failed_admission` construction
 mode when the canonical receipt publishes it. These labels describe the producer's

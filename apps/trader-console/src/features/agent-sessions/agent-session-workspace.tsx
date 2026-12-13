@@ -32,6 +32,9 @@ export function AgentSessionWorkspace({ sessionId }: { sessionId: string }) {
   const [reason, setReason] = useState("");
   const [answer, setAnswer] = useState("");
   const [approved, setApproved] = useState(true);
+  const [selectedResult, setSelectedResult] = useState("");
+  const results = session?.pending_interrupt?.result_request_ids ?? [];
+  const needsSelection = approved && results.length > 0 && !results.includes(selectedResult);
   const [loading, setLoading] = useState(true);
   const [commandLoading, setCommandLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +44,11 @@ export function AgentSessionWorkspace({ sessionId }: { sessionId: string }) {
     setLoading(true);
     setError(null);
     void loadAgentSession(sessionId, controller.signal)
-      .then(setSession)
+      .then((current) => {
+        setSelectedResult("");
+        setAnswer("");
+        setSession(current);
+      })
       .catch((cause: unknown) => {
         if (cause instanceof DOMException && cause.name === "AbortError") return;
         setSession(null);
@@ -53,14 +60,15 @@ export function AgentSessionWorkspace({ sessionId }: { sessionId: string }) {
 
   const issue = useCallback((requestedCommand: AgentSessionCommand) => {
     if (!session?.available_commands.includes(requestedCommand)) return;
+    if (requestedCommand === "resume" && needsSelection) return;
     const controller = new AbortController();
     setCommandLoading(true);
     setError(null);
-    void submitAgentSessionCommand(sessionId, requestedCommand, reason.trim(), answer.trim(), approved, controller.signal)
+    void submitAgentSessionCommand(sessionId, requestedCommand, reason.trim(), answer.trim(), approved, selectedResult || undefined, controller.signal)
       .then(setCommand)
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Agent session command could not be queued."))
       .finally(() => setCommandLoading(false));
-  }, [answer, approved, reason, session, sessionId]);
+  }, [answer, approved, needsSelection, reason, selectedResult, session, sessionId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => refresh(), 0);
@@ -98,7 +106,21 @@ export function AgentSessionWorkspace({ sessionId }: { sessionId: string }) {
             <section className={styles.card}><h2>Specialist progress</h2><ul className={styles.list}>{session.delegations.length === 0 && <li className={styles.item}><small>No specialist progress has been published.</small></li>}{session.delegations.map((item) => <li className={styles.item} key={`${item.branch_id}-${item.sequence}`}><strong>{item.role} · {item.branch_id}:{item.sequence}</strong><span className={statusClass(item.specialist_status)}>{item.specialist_status}</span><small>{item.summary}</small>{item.handoff && <>{item.handoff.construction_mode && <small>Construction: {item.handoff.construction_mode.replaceAll("_", " ")}</small>}<small>Handoff owner: {item.handoff.owner} · {item.handoff.digest ? `digest ${item.handoff.digest}` : "digest unavailable"}</small><ul className={styles.references}>{item.handoff.artifact_refs.length === 0 && <li>No artifact handoff.</li>}{item.handoff.artifact_refs.map((ref) => <li key={`${ref.uri}-${ref.revision ?? "none"}`}><span className={statusClass(ref.status)}>{ref.status}</span> <code>{artifactLabel(ref)}</code><small>{ref.uri}{ref.producer_status ? ` · producer ${ref.producer_status}` : ""}{ref.payload_sha256 ? ` · payload ${ref.payload_sha256}` : ""}{ref.source_hash ? ` · source ${ref.source_hash}` : ""}</small></li>)}</ul></>}{item.evidence_refs.filter((ref) => !item.handoff?.artifact_refs.some((handoffRef) => handoffRef.uri === ref.uri)).map((ref) => <small key={ref.uri}>Evidence: <code>{artifactLabel(ref)}</code></small>)}{item.blockers.map((blocker) => <small key={blocker}>Blocker: {blocker}</small>)}</li>)}</ul></section>
             <section className={styles.card}><h2>Terminal lineage</h2>{session.terminal_decision ? <dl className={styles.facts}><dt>Outcome</dt><dd>{session.terminal_decision.status}</dd><dt>Decision</dt><dd>{session.terminal_decision.action}: {session.terminal_decision.summary}</dd><dt>Branch / sequence</dt><dd>{session.terminal_decision.branch_id}:{session.terminal_decision.sequence}</dd><dt>Evidence</dt><dd>{session.terminal_decision.evidence_refs.map((ref) => ref.uri).join(", ") || "None cited"}</dd><dt>Blockers</dt><dd>{session.terminal_decision.blockers.join(", ") || "None"}</dd></dl> : <p>No terminal decision has been published.</p>}</section>
             <section className={`${styles.card} ${styles.wide}`}><h2>Public trajectory</h2><ul className={styles.list}>{session.events.length === 0 && <li className={styles.item}><small>No public transitions have been published.</small></li>}{session.events.map((item) => <li className={styles.item} key={item.event_id}><strong>{item.event_type} · {item.status} · {item.branch_id}:{item.sequence}</strong><small>{item.summary} · {format(item.recorded_at)}</small>{item.blockers.map((blocker) => <small key={blocker}>Blocker: {blocker}</small>)}</li>)}</ul></section>
-            <section className={`${styles.card} ${styles.wide}`}><h2>Human controls</h2><p>Commands are durable intents consumed by the agent runtime. They do not grant the Console model or MCP authority.</p><label className={styles.label} htmlFor="agent-command-reason">Reason (optional)<input className={styles.input} id="agent-command-reason" value={reason} onChange={(event) => setReason(event.target.value)} /></label>{session.available_commands.includes("resume") && <><label className={styles.label} htmlFor="agent-command-answer">Answer to pending interrupt (required for resume)<input className={styles.input} id="agent-command-answer" value={answer} onChange={(event) => setAnswer(event.target.value)} /></label><label className={styles.label} htmlFor="agent-command-approved">Resume decision<select className={styles.input} id="agent-command-approved" aria-label="Resume decision" value={approved ? "true" : "false"} onChange={(event) => setApproved(event.target.value === "true")}><option value="true">Approve and continue</option><option value="false">Decline and continue</option></select></label></>}<div className={styles.controls}>{(["inspect", "interrupt", "resume", "cancel"] as AgentSessionCommand[]).map((requestedCommand) => <button className={styles.button} type="button" key={requestedCommand} disabled={commandLoading || !session.available_commands.includes(requestedCommand) || (requestedCommand === "resume" && !answer.trim())} onClick={() => issue(requestedCommand)}>{requestedCommand === "interrupt" ? "Pause" : requestedCommand}</button>)}</div>{command && <p role="status">Command {command.command} is <strong>{command.status}</strong>.</p>}</section>
+            <section className={`${styles.card} ${styles.wide}`}><h2>Human controls</h2><p>Commands are durable intents consumed by the agent runtime. They do not grant the Console model or MCP authority.</p><label className={styles.label} htmlFor="agent-command-reason">Reason (optional)<input className={styles.input} id="agent-command-reason" value={reason} onChange={(event) => setReason(event.target.value)} /></label>{session.available_commands.includes("resume") && <><label className={styles.label} htmlFor="agent-command-answer">Answer to pending interrupt (required for resume)<input className={styles.input} id="agent-command-answer" value={answer} onChange={(event) => setAnswer(event.target.value)} /></label><label className={styles.label} htmlFor="agent-command-approved">Resume decision<select className={styles.input} id="agent-command-approved" aria-label="Resume decision" value={approved ? "true" : "false"} onChange={(event) => setApproved(event.target.value === "true")}><option value="true">Approve and continue</option><option value="false">Decline and continue</option></select></label>
+              {approved && results.length > 0 && (
+                <label className={styles.label} htmlFor="agent-command-result">
+                  Which specialist result should continue?
+                  <select id="agent-command-result" className={styles.input}
+                    value={selectedResult} onChange={(event) => setSelectedResult(event.target.value)}>
+                    <option value="">Choose a reviewed result</option>
+                    {results.map((id) => {
+                      const result = session.delegations.find((item) => item.delegation_id === id);
+                      return <option key={id} value={id}>{result ? `${result.summary} (${id})` : id}</option>;
+                    })}
+                  </select>
+                </label>
+              )}
+            </>}<div className={styles.controls}>{(["inspect", "interrupt", "resume", "cancel"] as AgentSessionCommand[]).map((requestedCommand) => <button className={styles.button} type="button" key={requestedCommand} disabled={commandLoading || !session.available_commands.includes(requestedCommand) || (requestedCommand === "resume" && (!answer.trim() || needsSelection))} onClick={() => issue(requestedCommand)}>{requestedCommand === "interrupt" ? "Pause" : requestedCommand}</button>)}</div>{command && <p role="status">Command {command.command} is <strong>{command.status}</strong>.</p>}</section>
           </div>
         </>}
       </main>

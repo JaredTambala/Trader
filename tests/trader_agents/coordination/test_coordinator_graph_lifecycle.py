@@ -68,6 +68,7 @@ def test_coordinator_graph_parallel_joins_verifies_and_concludes() -> None:
         assert public["authority_facts"]["data_evidence_retention"]["authorized"] is True
         assert {artifact["reference"]["uri"] for artifact in public["verified_artifacts"]} == {ref.uri for ref in refs}
         for artifact in public["verified_artifacts"]:
+            assert "producer_tool" not in artifact
             assert ("payload" in artifact) is (artifact["reference"]["domain_owner"] == "Data")
         assert {item["delegation_id"] for item in public["all_specialist_returns"]} == set(delegates.values())
         return native_final("CoordinatorDecision", {

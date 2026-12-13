@@ -44,6 +44,7 @@ COMMAND_COLUMNS = {
     "status": "text",
     "reason": "text",
     "operator_answer": "text",
+    "result_request_id": "text",
     "approved": "bool",
     "outcome_code": "text",
     "outcome_message": "text",
@@ -100,6 +101,7 @@ CREATE TABLE IF NOT EXISTS console_app.agent_session_commands (
     completed_at TIMESTAMPTZ,
     UNIQUE (scope_id, idempotency_key)
 );
+ALTER TABLE console_app.agent_session_commands ADD COLUMN IF NOT EXISTS result_request_id TEXT;
 """
 
 INSTALL_PUBLIC_STATE_SQL = """

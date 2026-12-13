@@ -495,7 +495,10 @@ def _build_projection(source: AgentSessionSource) -> AgentSessionProjection:
         pending_interrupt = None
         if isinstance(pending_value, Mapping) and pending_value:
             try:
+                schema = pending_value.get("resume_schema", {})
+                offered = schema.get("properties", {}).get("result_request_id", {}).get("enum", ())
                 pending_from_runtime = AgentSessionInterrupt(
+                    result_request_ids=offered,
                     kind=_text(pending_value.get("kind"), "interrupt kind", maximum=100),
                     question=_text(pending_value.get("question"), "interrupt question", maximum=800),
                     requested_action=_text(pending_value.get("requested_action"), "interrupt action", maximum=200),
@@ -580,6 +583,10 @@ class AgentSessionService:
             raise AgentSessionCommandConflict(
                 f"{request.command} is not available in the inspected agent session state"
             )
+        if request.command == "resume" and request.approved and projection.pending_interrupt:
+            offered = projection.pending_interrupt.result_request_ids
+            if (offered or request.result_request_id is not None) and request.result_request_id not in offered:
+                raise AgentSessionCommandConflict("Choose a result from the pending specialist review")
         async with self._repository.session(write=True) as session:
             await session.require_storage()
             result = await session.create_command(

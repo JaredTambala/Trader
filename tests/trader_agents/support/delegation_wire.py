@@ -106,24 +106,24 @@ class WirePeer:
                     "validated_specialist_return": returned,
                 }
             )
+        specialist_tools = set()
+        coordinator_requests = []
         for event in self.exchanges:
-            messages = event["request"]["messages"]
+            request = event["request"]
             public = json.loads(
-                next(m["content"] for m in reversed(messages) if m["role"] == "user")
+                next(m["content"] for m in reversed(request["messages"]) if m["role"] == "user")
             )
-            if "assignment" not in public:
-                declarations = {
-                    tool["function"]["name"] for tool in event["request"]["tools"]
-                }
-                assert not declarations.intersection(
-                    {
-                        "research_define_component",
-                        "research_get_component_evidence",
-                        "data_get_inventory",
-                        "data_create_research_snapshot",
-                    }
-                )
+            if "assignment" in public:
+                specialist_tools.update(tool["function"]["name"] for tool in request["tools"])
+            else:
                 assert "specialist_capabilities" not in public
+                coordinator_requests.append(request)
+        assert specialist_tools and coordinator_requests
+        for request in coordinator_requests:
+            # A specialist identifier can leak through a prompt or evidence metadata as well as tools.
+            serialized = json.dumps(request)
+            assert not {tool for tool in specialist_tools if tool in serialized}
+            assert "producer_tool" not in serialized
         first, follow = [row["handoff"] for row in history]
         assert (
             set(first) == set(follow)

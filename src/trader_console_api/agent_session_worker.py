@@ -121,6 +121,7 @@ class AgentSessionCommandWorker:
                         reason=command.reason,
                         operator_answer=command.operator_answer,
                         approved=command.approved,
+                        result_request_id=command.result_request_id,
                     )
             finally:
                 heartbeat_task.cancel()

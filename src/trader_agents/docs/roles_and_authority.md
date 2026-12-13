@@ -97,6 +97,11 @@ operational state; the workflow executor propagates the workflow ID and `workflo
 Missing identity is represented as null, never inferred from the MCP allowlist label. Requesting a tool does not transfer
 artifact authority.
 
+When the Coordinator reviews a specialist result, the host verifies the canonical record before presenting the
+reference, status, hashes and any authorised data payload. The host retains the producer identity to distinguish,
+for example, a saved Methods draft from a validation report. The Coordinator model receives neither the producer
+tool name nor the specialist’s response schema in that review.
+
 ## Session evidence ownership
 
 The Data domain owns `session_observation_grid` producer artifacts. Their library service does not add an agent tool or permission: agents must continue to use registered MCP tools and cannot call PostgreSQL retention or artifact adapters directly. A captured grid is evidence of derived observations, not authority to approve an experiment or trade.

@@ -27,6 +27,7 @@ export async function submitAgentSessionCommand(
   reason: string,
   operatorAnswer: string,
   approved: boolean,
+  resultRequestId?: string,
   signal?: AbortSignal,
 ) {
   const result = await client.POST("/api/agent-sessions/{session_id}/commands", {
@@ -37,6 +38,7 @@ export async function submitAgentSessionCommand(
       reason: reason || null,
       operator_answer: operatorAnswer || null,
       approved: command === "resume" ? approved : undefined,
+      result_request_id: command === "resume" && approved ? resultRequestId : undefined,
     },
     signal,
   });

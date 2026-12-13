@@ -204,6 +204,7 @@ class AgentSessionInterrupt(BaseModel):
     kind: str = Field(min_length=1, max_length=100)
     question: str = Field(min_length=1, max_length=800)
     requested_action: str = Field(min_length=1, max_length=200)
+    result_request_ids: tuple[str, ...] = ()
 
 
 class AgentSessionTerminalDecision(BaseModel):
@@ -262,11 +263,14 @@ class AgentSessionCommandRequest(BaseModel):
     idempotency_key: str = Field(min_length=1, max_length=200)
     reason: str | None = Field(default=None, max_length=1000)
     operator_answer: str | None = Field(default=None, max_length=2000)
+    result_request_id: str | None = Field(default=None, min_length=1, max_length=200)
     approved: bool | None = None
 
     @model_validator(mode="after")
     def validate_resume_approval(self) -> "AgentSessionCommandRequest":
         """Require an explicit approval decision for operator resume."""
+        if self.result_request_id is not None and (self.command != "resume" or not self.approved):
+            raise ValueError("A result selection requires an approved resume")
         if self.command == "resume":
             if self.approved is None:
                 raise ValueError("resume requires an explicit approved value")
@@ -290,6 +294,7 @@ class AgentSessionCommandRecord(BaseModel):
     status: AgentSessionCommandStatus
     reason: str | None = None
     operator_answer: str | None = None
+    result_request_id: str | None = None
     approved: bool | None = None
     outcome_code: str | None = None
     outcome_message: str | None = None

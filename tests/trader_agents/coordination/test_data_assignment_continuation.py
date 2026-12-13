@@ -9,6 +9,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 
 import anyio
+import pytest
 import httpx
 from langgraph.checkpoint.memory import InMemorySaver
 
@@ -33,12 +34,13 @@ from tests.trader_agents.support.native_model import native_final
 from tests.trader_agents.support.runtime_contracts import _task
 
 
-def test_data_continues_the_reviewed_coverage_result(tmp_path):
+@pytest.mark.parametrize("ask_again", [False, True])
+def test_data_continues_the_reviewed_coverage_result(tmp_path, ask_again):
     """A read-only answer cites the original dataset and quality report and replays without a new operation."""
-    anyio.run(_exercise, tmp_path)
+    anyio.run(_exercise, tmp_path, ask_again)
 
 
-async def _exercise(tmp_path):
+async def _exercise(tmp_path, ask_again):
     profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
     initial = "Report hourly coverage for the approved SPY and QQQ dataset."
     follow = "For that dataset, which hourly observation is missing for QQQ?"
@@ -128,7 +130,7 @@ async def _exercise(tmp_path):
 
     def review(public):
         returned = public["all_specialist_returns"][-1]
-        done = len(public["all_specialist_returns"]) > 1
+        done = len(public["all_specialist_returns"]) > 1 and not ask_again
         return native_final(
             "CoordinatorDecision",
             {
@@ -177,7 +179,7 @@ async def _exercise(tmp_path):
                 session, [], checkpointer=saver, data=data
             ) as runtime:
                 runtime.coordinator.model = model
-                await runtime.start(session)
+                prompt = await runtime.start(session)
                 peer.save(tmp_path, "data")
                 config = coordinator_thread_config(session.session_id)
 
@@ -191,17 +193,23 @@ async def _exercise(tmp_path):
                     first["findings"][-1] == finding
                     and len(first["evidence_refs"]) == 2
                 )
+                (request_id,) = prompt.resume_schema["properties"]["result_request_id"]["enum"]
+                assert request_id == first["delegation_id"]
                 response = OperatorResponse(
                     approved=True,
                     answer=follow,
                     operator_id=session.operator_id,
-                    result_request_id=first["delegation_id"],
+                    result_request_id=request_id,
                 )
                 count = len(calls)
-                await runtime.resume(session, response)
+                before = len(peer.exchanges)
+                with pytest.raises(ValueError, match="Choose one reviewed"):
+                    await runtime.resume(session, response.model_copy(update={"result_request_id": None}))
+                assert len(peer.exchanges) == before
+                outcome = await runtime.resume(session, response)
                 peer.save(tmp_path, "data")
                 state = await checkpoint()
-                assert state["decision"]["action"] == "conclude", state["decision"]
+                assert state["decision"]["action"] == ("ask_operator" if ask_again else "conclude")
                 assert len(state["specialist_returns"]) == 2, state.get("decision")
                 second = state["specialist_returns"][-1]
                 assert (
@@ -216,8 +224,14 @@ async def _exercise(tmp_path):
                 assert count == len(calls)
                 before = len(peer.exchanges)
                 replay = await runtime.resume(session, response)
-                assert (
-                    replay.status == "completed"
-                    and replay.data_return.delegation_id == second["delegation_id"]
-                )
+                assert replay == outcome
+                if ask_again:
+                    offered = replay.resume_schema["properties"]["result_request_id"]["enum"]
+                    assert offered == [second["delegation_id"]] and request_id not in offered
+                    with pytest.raises(ValueError, match="Choose one reviewed"):
+                        await runtime.resume(session, response.model_copy(update={"result_request_id": None}))
+                    assert (await checkpoint())["specialist_returns"] == state["specialist_returns"]
+                else:
+                    assert replay.status == "completed"
+                    assert replay.data_return.delegation_id == second["delegation_id"]
                 assert len(peer.exchanges) == before and len(calls) == count

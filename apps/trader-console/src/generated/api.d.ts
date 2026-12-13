@@ -1767,6 +1767,8 @@ export interface components {
             requested_at: string;
             /** Requested By */
             requested_by: string;
+            /** Result Request Id */
+            result_request_id?: string | null;
             /** Session Id */
             session_id: string;
             /** Started At */
@@ -1797,6 +1799,8 @@ export interface components {
             operator_answer?: string | null;
             /** Reason */
             reason?: string | null;
+            /** Result Request Id */
+            result_request_id?: string | null;
         };
         /**
          * AgentSessionCommandsResponse
@@ -1972,6 +1976,11 @@ export interface components {
             question: string;
             /** Requested Action */
             requested_action: string;
+            /**
+             * Result Request Ids
+             * @default []
+             */
+            result_request_ids: string[];
         };
         /**
          * AgentSessionProjection

@@ -216,6 +216,7 @@ def test_canonical_reread_rejects_owner_identity_and_digest_drift() -> None:
     verified = _verified_canonical_read(reference, observation(metadata=record))
     assert verified["reference"] == reference.model_dump(mode="json")
     assert verified["payload_hash"] == reference.payload_sha256
+    assert verified["producer_tool"] == record["producer_tool"]
     assert verified["payload"] == {"complete": True}
     for changed, message in (
         ({**record, "artifact_id": "other-revision"}, "identity"),

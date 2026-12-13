@@ -154,6 +154,7 @@ class AgentSessionRepositorySession:
                 or stored.command != request.command
                 or stored.reason != request.reason
                 or stored.operator_answer != request.operator_answer
+                or stored.result_request_id != request.result_request_id
                 or stored.approved != request.approved
                 or stored.requested_by != requested_by
             ):
@@ -164,8 +165,8 @@ class AgentSessionRepositorySession:
         cursor = await self._connection.execute(
             "INSERT INTO console_app.agent_session_commands ("
             "scope_id, command_id, session_id, command, idempotency_key, requested_by, "
-            "status, reason, operator_answer, approved"
-            ") VALUES (%s, %s, %s, %s, %s, %s, 'requested', %s, %s, %s) RETURNING *",
+            "status, reason, operator_answer, approved, result_request_id"
+            ") VALUES (%s, %s, %s, %s, %s, %s, 'requested', %s, %s, %s, %s) RETURNING *",
             [
                 self._scope_id,
                 command_id or uuid4(),
@@ -176,6 +177,7 @@ class AgentSessionRepositorySession:
                 request.reason,
                 request.operator_answer,
                 request.approved,
+                request.result_request_id,
             ],
         )
         rows = _row_dicts(cursor, await cursor.fetchall())

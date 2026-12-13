@@ -315,9 +315,6 @@ Changing the glossary changes programme instructions, so older model results do 
 and the next decision. Private reasoning is the model's hidden working process. A provider transcript is the raw
 message exchange with an inference service. Neither private reasoning nor raw transcripts belong in product state.
 
-**Structured final answer.** This is the operation's prescribed completion record, not an MCP side effect.
-`StrategyResearchAgenda` returns a plan or material questions; `CoordinatorDecision` returns a review decision;
-`AuthoringDecision` returns the user-facing authoring outcome; `SnapshotExplanation` explains saved state;
-`MethodsFinal` returns a Methods question or conclusion. `SpecialistConclusion` returns the Data or Engineering
-result, with findings, evidence and unresolved work. Actions during research are native tool calls; the final answer
-does not execute a tool or grant permission. Exact fields and permitted choices come from the supplied schemas.
+**Structured final answer.** Use the completion schema supplied for the current operation. It specifies
+the permitted fields for a plan, a question, a finding or a review decision. Include the supporting evidence
+and unresolved work requested by that schema. Returning an answer does not execute a tool or grant permission.

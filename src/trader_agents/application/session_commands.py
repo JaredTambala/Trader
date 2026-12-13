@@ -43,6 +43,7 @@ async def apply_session_command(
     reason: str | None,
     operator_answer: str | None,
     approved: bool | None,
+    result_request_id: str | None = None,
 ) -> dict[str, Any]:
     """Apply one validated human command and return a fresh public state.
 
@@ -72,6 +73,7 @@ async def apply_session_command(
             OperatorResponse(
                 approved=approved,
                 answer=operator_answer,
+                result_request_id=result_request_id,
                 operator_id=operator_id,
             ),
         )

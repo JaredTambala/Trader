@@ -83,6 +83,7 @@ async def _run_command(
                 OperatorResponse(
                     approved=args.approved == "true",
                     answer=args.answer,
+                    result_request_id=args.result_request_id,
                     operator_id=args.operator_id,
                 ),
             )
@@ -161,6 +162,7 @@ def _parser() -> argparse.ArgumentParser:
     resume.add_argument("--session", type=Path, required=True)
     resume.add_argument("--approved", choices=("true", "false"), required=True)
     resume.add_argument("--answer", required=True)
+    resume.add_argument("--result-request-id", help="Reviewed result ID from the interrupt when continuing specialist work")
     resume.add_argument("--operator-id", required=True)
     resume.add_argument("--setup-checkpoint-schema", action="store_true")
     cancel = subparsers.add_parser(
