@@ -75,6 +75,28 @@ def _stored_command(record: Mapping[str, Any]) -> AgentSessionCommandRecord:
     return AgentSessionCommandRecord.model_validate(payload)
 
 
+def require_matching_receipt(
+    stored: AgentSessionCommandRecord,
+    session_id: str,
+    request: AgentSessionCommandRequest,
+    requested_by: str,
+) -> AgentSessionCommandRecord:
+    """Return only the command bound to this exact owner, session and intent."""
+    if (
+        stored.session_id != session_id
+        or stored.command != request.command
+        or stored.reason != request.reason
+        or stored.operator_answer != request.operator_answer
+        or stored.result_request_id != request.result_request_id
+        or stored.approved != request.approved
+        or stored.requested_by != requested_by
+    ):
+        raise AgentSessionCommandConflict(
+            "idempotency key is already bound to different command content"
+        )
+    return stored
+
+
 class AgentSessionRepositorySession:
     """One transaction bound to one Console scope."""
 
@@ -141,32 +163,12 @@ class AgentSessionRepositorySession:
         command_id: UUID | None = None,
     ) -> AgentSessionCommandRecord:
         """Append one human command intent or return its exact idempotent replay."""
-        existing_cursor = await self._connection.execute(
-            "SELECT * FROM console_app.agent_session_commands "
-            "WHERE scope_id = %s AND idempotency_key = %s LIMIT 1",
-            [self._scope_id, request.idempotency_key],
-        )
-        existing = _row_dicts(existing_cursor, await existing_cursor.fetchall())
-        if existing:
-            stored = _stored_command(existing[0])
-            if (
-                stored.session_id != session_id
-                or stored.command != request.command
-                or stored.reason != request.reason
-                or stored.operator_answer != request.operator_answer
-                or stored.result_request_id != request.result_request_id
-                or stored.approved != request.approved
-                or stored.requested_by != requested_by
-            ):
-                raise AgentSessionCommandConflict(
-                    "idempotency key is already bound to different command content"
-                )
-            return stored
         cursor = await self._connection.execute(
             "INSERT INTO console_app.agent_session_commands ("
             "scope_id, command_id, session_id, command, idempotency_key, requested_by, "
             "status, reason, operator_answer, approved, result_request_id"
-            ") VALUES (%s, %s, %s, %s, %s, %s, 'requested', %s, %s, %s, %s) RETURNING *",
+            ") VALUES (%s, %s, %s, %s, %s, %s, 'requested', %s, %s, %s, %s)"
+            " ON CONFLICT (scope_id, idempotency_key) DO NOTHING RETURNING *",
             [
                 self._scope_id,
                 command_id or uuid4(),
@@ -181,9 +183,18 @@ class AgentSessionRepositorySession:
             ],
         )
         rows = _row_dicts(cursor, await cursor.fetchall())
-        if not rows:
+        if rows:
+            return _stored_command(rows[0])
+        # A concurrent submission may have committed since admission.
+        existing_cursor = await self._connection.execute(
+            "SELECT * FROM console_app.agent_session_commands "
+            "WHERE scope_id = %s AND idempotency_key = %s LIMIT 1",
+            [self._scope_id, request.idempotency_key],
+        )
+        existing = _row_dicts(existing_cursor, await existing_cursor.fetchall())
+        if not existing:
             raise AgentSessionCommandConflict("agent session command could not be stored")
-        return _stored_command(rows[0])
+        return require_matching_receipt(_stored_command(existing[0]), session_id, request, requested_by)
 
     async def get_command(self, command_id: UUID) -> AgentSessionCommandRecord | None:
         """Read one exact command receipt inside this Console scope."""

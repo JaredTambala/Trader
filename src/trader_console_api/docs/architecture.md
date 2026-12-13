@@ -991,7 +991,8 @@ cancel; a pending operator boundary admits resume and cancel; blocked and termin
 runtime revalidates the checkpoint when applying an admitted intent, covering state changes after the Console read.
 
 An approved specialist continuation binds the operator’s selected result ID to the command receipt.
-The worker forwards that exact ID even if another question has since appeared. Reapply the command
+The owner can retry the identical command and retrieve its recorded status after another question appears.
+A new command must match the current question. The worker forwards the selected ID unchanged. Reapply the command
 table installer to add the nullable `result_request_id` column. Existing rows retain their original content.
 An older command without an ID cannot select a specialist result from a later review.
 

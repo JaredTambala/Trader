@@ -472,6 +472,7 @@ class _Session:
             requested_by=requested_by,
             status="requested",
             reason=request.reason,
+            approved=request.approved,
             operator_answer=request.operator_answer,
             result_request_id=request.result_request_id,
             requested_at=datetime.now(timezone.utc),
@@ -527,6 +528,18 @@ def test_resume_binds_an_offered_result_even_for_a_single_choice() -> None:
             ), owner))
     receipt = asyncio.run(service.command("session-1", request, owner))
     assert receipt.result_request_id == "reviewed-result"
+
+    # An exact retry retrieves its receipt even after a different question is pending.
+    source.public_state["public_state"]["pending_interrupt"]["resume_schema"] = {
+        "properties": {"result_request_id": {"enum": ["next-result"]}}
+    }
+    completed = receipt.model_copy(update={"status": "completed"})
+    later = AgentSessionService(cast(AgentSessionRepository, _Repository(replace(source, commands=(completed,)))))
+    assert asyncio.run(later.command("session-1", request, owner)) == completed
+    for change in ({"idempotency_key": "new-key"}, {"result_request_id": "next-result"},
+                   {"operator_answer": "A different instruction."}):
+        with pytest.raises(AgentSessionCommandConflict):
+            asyncio.run(later.command("session-1", request.model_copy(update=change), owner))
 
 
 def test_human_owner_can_submit_an_interrupt_intent() -> None:

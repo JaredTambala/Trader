@@ -35,6 +35,7 @@ from ..repositories.agent_sessions import (
     AgentSessionNotFound,
     AgentSessionRepository,
     AgentSessionSource,
+    require_matching_receipt,
 )
 from ..repositories.agent_sessions_schema import AgentSessionStorageUnavailable
 from ..contracts import ConsoleDatabaseUnavailable
@@ -560,6 +561,13 @@ class AgentSessionService:
 
     async def get(self, session_id: str, principal: TraderPrincipal) -> AgentSessionProjection:
         """Return one exact redacted session projection to its human owner."""
+        projection, _ = await self._owned_session(session_id, principal)
+        return projection
+
+    async def _owned_session(
+        self, session_id: str, principal: TraderPrincipal
+    ) -> tuple[AgentSessionProjection, AgentSessionSource]:
+        """Check the session owner before exposing a projection or replaying a command."""
         self._require_human(principal)
         async with self._repository.session() as session:
             await session.require_storage()
@@ -568,7 +576,7 @@ class AgentSessionService:
             raise AgentSessionNotFound("agent session not found")
         projection = _build_projection(source)
         self._require_owner(projection, principal)
-        return projection
+        return projection, source
 
     async def command(
         self,
@@ -577,8 +585,10 @@ class AgentSessionService:
         principal: TraderPrincipal,
     ) -> AgentSessionCommandRecord:
         """Persist one human-owned command intent for runtime consumption."""
-        self._require_human(principal)
-        projection = await self.get(session_id, principal)
+        projection, source = await self._owned_session(session_id, principal)
+        for receipt in source.commands:
+            if receipt.idempotency_key == request.idempotency_key:
+                return require_matching_receipt(receipt, session_id, request, principal.principal_id)
         if request.command not in projection.available_commands:
             raise AgentSessionCommandConflict(
                 f"{request.command} is not available in the inspected agent session state"
