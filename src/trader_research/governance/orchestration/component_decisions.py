@@ -279,6 +279,9 @@ class ComponentEvidenceResolver(Protocol):
     def get_definition(self, reference: ArtifactReference) -> ComponentMeaning:
         """Resolve owned canonical meaning and exact predecessor identity."""
 
+    def get_formal_report(self, reference: ArtifactReference) -> Mapping:
+        """Read the retained formal verdict for this owner, scope and exact digest."""
+
     def get_brief(self, definition_ref: ArtifactReference, formal_report_ref: ArtifactReference) -> ComponentBrief:
         """Resolve a currently valid exact meaning/formal/case projection."""
 

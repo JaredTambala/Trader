@@ -19,6 +19,7 @@ from trader_agents.mcp.policy import PolicyContext, PolicyViolation, ToolPolicy
 METHODS_TOOLS = frozenset({
     "research_define_component", "research_validate_component", "research_get_component",
     "research_get_component_brief", "research_get_component_work", "research_get_component_receipt",
+    "research_search_component_evidence", "research_get_component_evidence",
 })
 
 
@@ -116,7 +117,24 @@ class MethodsToolPolicy(ToolPolicy):
                     raise PolicyViolation("methods_resource_not_admitted", "exact resource was neither delegated nor observed")
             if proposal.tool_name == "research_validate_component" and not self.request.authority.definition_work_authorized:
                 raise PolicyViolation("methods_definition_authority_required", "retaining formal evidence requires definition-work authority")
+        elif proposal.tool_name in {"research_search_component_evidence", "research_get_component_evidence"}:
+            if definition.side_effect.value != "read_only":
+                raise PolicyViolation("methods_source_read_only", "Source investigation is read-only")
         elif self.request.authority.working_id is None:
             raise PolicyViolation("methods_working_context_required", "this idea has no selected working receipt ledger")
         if definition.side_effect.value != "read_only" and not proposal.mutation_reason:
             raise PolicyViolation("mutation_reason_required", "semantic writes require a bounded public reason")
+
+
+def corpus_search_tool(tool):
+    """Search the owner-selected corpus without asking the model to invent source IDs."""
+    if tool.name != "research_search_component_evidence":
+        return tool
+    from copy import deepcopy
+
+    schema = deepcopy(tool.args_schema)
+    schema["properties"].pop("source_ids", None)
+    schema["required"] = [name for name in schema.get("required", []) if name != "source_ids"]
+    return tool.model_copy(update={"args_schema": schema, "description":
+        "Search the approved notes by keyword. Start with one distinctive term; combining terms can hide relevant passages. "
+        "If there are no matches, simplify or change the query. Read relevant hits with research_get_component_evidence."})

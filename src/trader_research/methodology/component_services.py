@@ -168,6 +168,10 @@ class ComponentServices:
         except (ValueError, ResearchArtifactStoreError) as exc:
             return self._failure(operation, exc)
 
+    def get_formal_report(self, reference: ArtifactReference) -> Mapping[str, Any]:
+        """Read a passed or blocked formal report by its exact owned content pin."""
+        return self._resolve(reference, COMPONENT_FORMAL_REPORT).payload
+
     def get_brief(self, definition_ref: ArtifactReference,
                   formal_report_ref: ArtifactReference) -> ApplicationResult:
         """Project exact meaning and formal evidence for human semantic review.

@@ -15,7 +15,6 @@ from trader_agents.contracts.responsibilities import responsibilities_for
 from trader_agents.mcp.catalogue import ToolCatalogue
 from trader_agents.mcp.client import McpSessionBinding
 from trader_agents.mcp.policy import BudgetLedger, PolicyViolation
-from trader_agents.mcp.runtime import load_role_tools
 from trader_agents.model_runtime.middleware import AgentLifecycle, ModelTurn, ResearchAgentMiddleware
 from trader_agents.model_runtime.supervisor_harness import create_supervisor_agent
 from trader_agents.model_runtime.native_state import AgentInvocationPins, initial_agent_state
@@ -87,7 +86,8 @@ async def propose_coordinator_agenda(
         if not isinstance(final, StrategyResearchAgenda):
             raise ValueError("Supervisor requires a typed strategy agenda")
         try:
-            _validate_first_slice_agenda(final, data_scope=data_scope)
+            _validate_first_slice_agenda(final, data_scope=data_scope,
+                                         selected_result_id=(operator_response or {}).get("result_request_id"))
         except ValueError:
             raise PolicyViolation(
                 "coordinator_agenda_rejected", "The Supervisor agenda violated its task or scope requirements.",
@@ -149,12 +149,8 @@ async def judge_coordinator_evidence[Final: BaseModel](
     )
 
     async def prepare(_state: Mapping[str, Any], admitted: BudgetLedger) -> ModelTurn:
-        discovered = await load_role_tools(mcp_binding, catalogue=catalogue, ledger=admitted)
-        capabilities = discovered.specialist_capabilities(
-            purpose=session.purpose, approval_policy=session.approval_policy,
-        )
         return ModelTurn(
-            public_context={**public_context, "specialist_capabilities": list(capabilities)},
+            public_context=public_context,
             instruction=instruction,
         )
 

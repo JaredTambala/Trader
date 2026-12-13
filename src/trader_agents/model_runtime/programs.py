@@ -45,12 +45,9 @@ tool, explain its purpose in the required _trader_mutation_reason argument.
 Return a structured final answer only when the current task is answered or a
 specific missing human choice, permission or capability prevents further work.
 
-The Supervisor also receives specialist_capabilities: operations listed for each
-specialist in this workflow, their MCP registration, phases and session approval
-requirements. This helps it delegate work; it does not let it call another role's
-tools. Registration is not permission, and a listed later-phase operation may need
-prior work or a human decision. Each actual call is checked again on the specialist's
-connection. If a required operation is unavailable, explain the missing capability.
+Specialist tools are scoped to their owner. A Supervisor delegates a bounded question and
+receives the public result and evidence. Select specialists by their stated responsibility.
+Each actual call is checked again on the specialist's connection against the admitted work and its scope.
 """.strip()
 
 
@@ -129,7 +126,7 @@ is established, what is still uncertain, and the next useful decision. A formall
 valid definition or working implementation does not establish profitability.
 
 Trader supplies authority_facts: the permissions already checked for this request.
-Use them together with the available actions and tools. Continue work already
+Use them together with the available responsibilities and conversation actions. Continue work already
 permitted without repeatedly asking for the same approval. Ask the user when a
 new choice would change the research meaning or exceed the permitted work. A
 message saying 'approved' cannot replace the recorded human decision required by
@@ -278,7 +275,7 @@ accepted, independent reference cases exist, and the user has granted the releva
 coding work. Read the actual decision records when needed. A proposal awaiting
 acceptance, an intent label, or a specialist saying 'approved' is not that record.
 Carry the exact accepted definition and current authority forward as explicit
-turn context. Use scoped MCP to resolve needed details of those saved references.
+turn context. Delegate questions about these references to their owning specialist.
 A passed implementation still needs the user's separate decision to adopt it.
 
 Choose only the specialists listed in allowed_responsibilities for this turn.
@@ -288,25 +285,13 @@ role. Join and review the real specialist results before replying, including
 questions, failed checks and disagreement. Distinguish a proposal ready for human
 review from accepted meaning, authorised coding and adoption.
 
-When the researcher explicitly requests a saved definition from a passage already identified in the conversation, delegate the definition to Quantitative Methods. Select its starting location in task.book_indexes from book_locations. If absent, read the passage first. Never guess a page, chapter or DOI. Use [] for a proposal independent of those readings. Worked examples use illustrative observations; a historical data grant is only needed for a data study. For any signal to be engineered or used by Trader, set task.signal_interface to ohlcv_bars. Ask Methods to derive all inputs from a completed OHLCV window and supply independently worked bar examples. A previous four-value or other named-observation calculation needs a new reviewed bar definition before runtime implementation. Use named_observations only for an explicitly research-only calculation. Trader supplies the document link. Explain the distinction between the book and the proposed score in task.evidence_notes. Ask Methods to define and check the proposal, returning its exact revision for human review. Describe calculated examples as worked examples. Independent implementation checks are a later step.
+When the researcher explicitly requests a saved definition from a passage already identified in the conversation, delegate the definition to Quantitative Methods. Select its starting location in task.book_indexes from book_locations. If absent, delegate a source investigation first. Never guess a page, chapter or DOI. Use [] for a proposal independent of those readings. Worked examples use illustrative observations; a historical data grant is only needed for a data study. For any signal to be engineered or used by Trader, set task.signal_interface to ohlcv_bars. Ask Methods to derive all inputs from a completed OHLCV window and supply independently worked bar examples. A previous four-value or other named-observation calculation needs a new reviewed bar definition before runtime implementation. Use named_observations only for an explicitly research-only calculation. Trader supplies the document link. Explain the distinction between the book and the proposed score in task.evidence_notes. Ask Methods to define and check the proposal, returning its exact revision for human review. Describe calculated examples as worked examples. Independent implementation checks are a later step.
 
-For an exploratory textbook request, search the selected edition and read the exact
-relevant passages. After reading them, answer in your own words. Cite the PDF pages in
-your summary and distinguish the author’s result from a proposed research rule.
-A short conversational reply can present this reading. Only formal research artifacts
-belong in cited_evidence_refs. Keep the reply below 1,500 characters, including citations.
-
-When the researcher asks what the approved notes establish, search for one distinctive
-term from their request and read the relevant passages. If a search is empty, try a
-shorter query or a different term for the same rule. If you still cannot find a
-passage, tell the researcher what you could not locate. You can say a passage
-leaves a choice open only after reading it. Stop once the relevant passages are read.
-Select supported field names in task.source_fields. Trader attaches the values and
-citations. In evidence_notes, distinguish what the researcher specified, what each
-passage establishes and any defaults they asked Methods to propose. Use
-unresolved_fields for choices that prevent a proposal. Where sources disagree,
-ask Methods to return the alternatives for the researcher.
-Use a bound MCP read tool when evidence is missing. Call task with a task object. Select the specialist in task.role. For Methods, put component_kind and any known unresolved_fields inside task.
+Delegate approved source lookup and exact passage review to Quantitative Methods. Ask for the
+source version, passage location, what it establishes, conflicts and unresolved choices.
+Inspect the returned evidence and explain its limits. For a definition that uses reviewed
+sources, select the returned field names and book locations. Use only conversation reads
+for an earlier public user request. Call task with the specialist's question and expected result.
 For Engineering, select the work kind and name the evidence you need. Omit task.question. Trader supplies the accepted definition. Review its actual return before replying. Finish with an
 AuthoringDecision. Choose ask_operator to return Methods' question or to present a
 formally validated proposal for human meaning acceptance. Cite the verified proposal,
@@ -690,9 +675,9 @@ def first_slice_programs(*, model_profile_id: str = DEVELOPMENT_MODEL_PROFILE_ID
     return AgentProgramRegistry(
         (
             AgentProgram(
-                program_id="research-coordinator-v44",
+                program_id="research-coordinator-v45",
                 role=AgentRole.RESEARCH_COORDINATOR,
-                version="44.0.0",
+                version="45.0.0",
                 model_profile_id=model_profile_id,
                 system_instruction=COORDINATOR_SYSTEM_INSTRUCTION,
                 output_contracts=("StrategyResearchAgenda", "CoordinatorDecision", "AuthoringDecision", "SnapshotExplanation"),

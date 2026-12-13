@@ -9,22 +9,18 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 import json
-from operator import itemgetter
-import re
 from typing import Any, Literal, Protocol, TypedDict, TYPE_CHECKING
 
-from deepagents.middleware.subagents import CompiledSubAgent
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
-from langchain_core.runnables import RunnableConfig, RunnableLambda
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import Command
 
 from trader_research.foundation import json_payload_hash
 from trader_research.governance import AgentBudget, ResearchSession
-from trader_agents.coordination.source_review import observed_books, bind_source_selection, observed_source_fields, source_selection_schema, source_review_context, corpus_search_tool
+from trader_agents.coordination.source_review import observed_books, bind_source_selection, observed_source_fields, source_selection_schema, source_review_context
 from trader_agents.coordination.proposal_review import ProposalReview, bind_stopped_methods_review, methods_stopped_for_budget, stopped_methods_draft
-from trader_agents.checkpointing import AgentCheckpointState, checkpoint_safe_observation, validate_agent_checkpoint_state
+from trader_agents.checkpointing import AgentCheckpointState, specialist_thread_config, checkpoint_safe_observation, validate_agent_checkpoint_state
 from trader_agents.checkpointing.budget import ReservedNode, add_usage, delegation_allowance, settle_delegation
 from trader_agents.contracts.authoring import AuthoringCheckpoint, AuthoringDecision, AuthoringDelegationChoice, AuthoringInvocation, MethodsAuthoringTask, UnsourcedDelegationChoice
 from trader_agents.contracts.domain import (
@@ -42,7 +38,7 @@ from trader_agents.model_runtime.middleware import (
 from trader_agents.model_runtime.native_state import (
     AgentInvocationPins, PendingCommand, ToolOutcome, initial_agent_state, native_agent_step_limit,
 )
-from trader_agents.model_runtime.supervisor_harness import ComponentTaskDeclaration, SupervisorTasks, create_supervisor_agent
+from trader_agents.model_runtime.supervisor_harness import ComponentTaskDeclaration, SupervisorTasks, create_supervisor_agent, assignment_call, assignment_return, assignment_worker
 from trader_agents.model_runtime.providers import capture_model_response
 from trader_agents.model_runtime.request_budget import prepared_request_bound
 from trader_agents.observability.events import AgentErrorCategory, AgentEventError, AgentEventName
@@ -51,12 +47,7 @@ if TYPE_CHECKING:
     from .coordinator import ResearchCoordinator
 
 
-AUTHORING_READ_TOOLS = frozenset({
-    "research_get_component", "research_get_component_brief", "research_get_component_work",
-    "research_get_component_attempt", "research_get_component_receipt",
-    "research_get_conversation", "research_get_conversation_history",
-    "research_search_component_evidence", "research_get_component_evidence",
-})
+AUTHORING_READ_TOOLS = frozenset({"research_get_conversation", "research_get_conversation_history"})
 _COMPONENT_EVIDENCE = frozenset({"component_definition", "component_formal_report", "component_reference_cases",
     "implementation_version", "implementation_validation_report"})
 _TASK_TOOL = "task"
@@ -145,36 +136,22 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             model_profile_id=profile.profile_id, model_profile_digest=profile.profile_digest,
             tool_catalog_id=coordinator.tool_catalogue.catalogue_id)
 
-        def compiled_specialist(role: str, description: str) -> CompiledSubAgent:
-            async def perform(messages: list):
-                message, = messages
-                if not isinstance(message, HumanMessage) or not isinstance(message.content, str):
-                    raise ValueError("specialist requires the sealed host brief")
-                payload = json.loads(message.content)
-                choice = AuthoringDelegationChoice.model_validate(payload["choice"])
-                delegation = SpecialistDelegation.model_validate(payload["delegation"])
-                if (choice.task.role != role
-                        or choice.agenda_task().model_dump(mode="json") != delegation.task.model_dump(mode="json")):
-                    raise ValueError("specialist selection differs from its authorised task")
-                await binding.guard()
-                returned = await binding.run_specialist(session=session, choice=choice, delegation=delegation,
-                    remaining=_delegated_budget(delegation), checkpointer=checkpointer)
-                return {"messages": [AIMessage(content=returned.model_dump_json())]}
-
-            # The SDK forwards parent state to its runnable. Project only the single
-            # host-replaced message into the specialist. Its real graph owns persistence.
-            runnable = RunnableLambda(itemgetter("messages")) | RunnableLambda(perform)
-            return CompiledSubAgent(name=role, description=description, runnable=runnable)
+        async def perform(grant: SpecialistDelegation, payload: dict) -> SpecialistReturn:
+            choice = AuthoringDelegationChoice.model_validate(payload["choice"])
+            if choice.agenda_task().model_dump(mode="json") != grant.task.model_dump(mode="json"):
+                raise ValueError("Specialist selection differs from its authorised task")
+            await binding.guard()
+            return await binding.run_specialist(session=session, choice=choice, delegation=grant,
+                remaining=_delegated_budget(grant), checkpointer=checkpointer)
 
         tasks = SupervisorTasks([
-            compiled_specialist("quant_methods_agent", "Clarify and formally check component meaning."),
-            compiled_specialist("strategy_engineering", "Implement the accepted component under human authorisation."),
+            assignment_worker("quant_methods_agent", "Clarify and formally check component meaning.", perform),
+            assignment_worker("strategy_engineering", "Implement the accepted component under human authorisation.", perform),
         ], task_description=_TASK_DESCRIPTION)
         skill = DefinitionReviewSkill()
         static_tools = [tasks.tool]
         if skill.enabled(invocation):
             static_tools.append(skill.tool)
-        passages: list[dict[str, str]] = []
         prepared_review_tokens: int | None = None
 
         def book_options(current):
@@ -188,8 +165,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             if current.verification_issue is not None:
                 raise PolicyViolation(current.verification_issue.code, current.verification_issue.message)
             books = book_options(current)
-            available_reads = _available_reads(invocation, _refs_from_state(role), current)
-            admitted_tools = [corpus_search_tool(tool) for tool in tools.for_context(context(role, ledger)) if tool.name in available_reads]
+            admitted_tools = [tool for tool in tools.for_context(context(role, ledger)) if tool.name in AUTHORING_READ_TOOLS]
             if not binding.reconciling:
                 has_sources = bool(observed_source_fields(current.observations))
                 admitted_tools.append(ComponentTaskDeclaration(name=_TASK_TOOL, description=_TASK_DESCRIPTION,
@@ -200,7 +176,8 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 "allowed_responsibilities": [item.to_dict() for item in responsibilities_for(session.purpose)],
                 "turn": invocation.model_dump(mode="json", exclude={"prior_books"}), "specialist_returns": role["specialist_returns"],
                 "evidence_refs": role["evidence_refs"],
-                "observations": [item.model_dump(mode="json") for item in current.observations],
+                "observations": [item.model_dump(mode="json") for item in current.observations
+                                 if item.tool_name in AUTHORING_READ_TOOLS],
                 "budget_used": ledger.usage.model_dump(mode="json"),
                 "authority_facts": {"definition_work_authorized": invocation.definition_work_authorized,
                     "human_meaning_receipt_id": invocation.meaning_receipt_id,
@@ -212,17 +189,12 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                     "work": "Delegate the accepted implementation and independent check through task. "
                             "Select complete or construct. Trader binds the local build to the current check grant.",
                 }
-            else:
-                public["specialist_capabilities"] = list(tools.specialist_capabilities(
-                    purpose=session.purpose, approval_policy=session.approval_policy))
             if books:
                 public["book_locations"] = [{"index": i, "title": b.title, "pdf_page": b.page}
                                             for i, b in enumerate(books)]
             public["source_review"] = source_review_context(current.observations)
             if public["source_review"]:
                 public["source_review_guidance"] = "These are the fields available to select. Delegate them to Methods now when relevant. Preserve conflicts as unresolved fields. A field absent from the notes has no source citation. Carry forward values the researcher supplied. When the researcher asks for defaults, let Methods propose the remaining choices for review. Only mark a field unresolved when a conflict or missing decision prevents a proposal."
-            if passages:
-                public["untrusted_source_passages"] = passages
             system = program.system_instruction_for("component_turn")
             if guide := skill.prompt(invocation, current.definition_review_skill):
                 system += "\n\n" + guide
@@ -230,6 +202,10 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             review_public = {key: public[key] for key in (
                 "purpose", "turn", "specialist_returns", "evidence_refs", "authority_facts", "budget_used",
             )}
+            if public["source_review"]:
+                review_public["source_review"] = public["source_review"]
+            if books:
+                review_public["book_locations"] = public["book_locations"]
             review_public["verified_delegation_ids"] = list(current.verified_delegation_ids)
             proposal = ProposalReview.from_checkpoint(role)
             if proposal:
@@ -273,7 +249,8 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             if name == DEFINITION_REVIEW_TOOL:
                 return skill.seal(call_id, arguments, invocation, lifecycle(role).definition_review_skill)
             if name != _TASK_TOOL:
-                _validate_read(name, arguments, invocation, _refs_from_state(role))
+                if name not in AUTHORING_READ_TOOLS:
+                    raise PolicyViolation("authoring_coordinator_tool_forbidden", "Delegate this research operation to its specialist.")
                 return PendingCommand.seal(name, call_id, arguments, recovery="replay")
             try:
                 return seal_delegation(call_id, arguments, role, ledger)
@@ -314,7 +291,8 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             try:
                 delegation = build_delegation(session_id=session.session_id,
                     branch_id=_branch_id(session.session_id, choice.task.task_id), task=choice.agenda_task(),
-                    required_input_refs=references,
+                    required_input_refs=references, previous_result=invocation.previous_result,
+                    researcher_instruction=invocation.text,
                     permitted_side_effects=["read_only", "local_mutating"] if choice.task.mutation_requested else ["read_only"],
                     reserved_model_calls=remaining.max_model_calls, reserved_tool_calls=remaining.max_tool_calls,
                     reserved_tokens=remaining.max_tokens, reserved_duration_ms=duration,
@@ -339,7 +317,8 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 return ToolOutcome(pin.model_dump(mode="json"), {**role, "authoring": checkpoint.model_dump(mode="json")})
             if command.tool_name != _TASK_TOOL:
                 tools = await coordinator._native_tools(ledger)
-                _validate_read(command.tool_name, command.arguments, invocation, _refs_from_state(role))
+                if command.tool_name not in AUTHORING_READ_TOOLS:
+                    raise PolicyViolation("authoring_coordinator_tool_forbidden", "Delegate this research operation to its specialist.")
                 result = await authorize_tool_call(request, handler, role_tools=tools, context=context(role, ledger),
                     ledger=ledger, correlation=correlation(role), trace_sink=coordinator.trace_sink,
                     event_emitter=coordinator.event_emitter)
@@ -348,34 +327,18 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 fingerprints = dict(role["loop_fingerprints"])
                 key = result.authorized_call.fingerprint
                 fingerprints[key] = fingerprints.get(key, 0) + 1
-                passages.clear()
-                if command.tool_name == "research_get_component_evidence" and result.observation.ok:
-                    passages.extend({"source_id": item["source_id"], "chunk_id": item["chunk_id"],
-                                     "source_title": item.get("source_title"), "page": item.get("locator", {}).get("page"),
-                                     "excerpt": item["excerpt"]}
-                                    for item in result.observation.summary.get("chunks", ()))
                 safe = checkpoint_safe_observation(result.observation)
                 changed = {**role, "evidence_refs": _dump_refs(_merge_refs(_refs_from_state(role), safe.evidence_refs)),
                     "loop_fingerprints": fingerprints,
                     "authoring": current.model_copy(update={"observations": (*current.observations, safe)[-8:]}).model_dump(mode="json")}
                 return ToolOutcome(safe.model_dump(mode="json"), changed, ok=safe.ok, share_interaction=True)
-            passages.clear()
             choice = AuthoringDelegationChoice.model_validate(command.arguments["choice"])
             delegation = SpecialistDelegation.model_validate(command.arguments["delegation"])
             _validate_delegation(choice, invocation, role)
             await binding.validate_evidence(delegation.required_input_refs)
-            result = await handler(request.override(tool_call={**request.tool_call, "args": {
-                "subagent_type": delegation.task.role,
-                "description": json.dumps({"choice": command.arguments["choice"],
-                                           "delegation": command.arguments["delegation"]}, separators=(",", ":")),
-            }}))
-            if not isinstance(result, Command) or not isinstance(result.update, dict) or set(result.update) != {"messages"}:
-                raise ValueError("specialist task returned unexpected state")
-            message, = result.update["messages"]
-            if (not isinstance(message, ToolMessage) or message.tool_call_id != command.call_id
-                    or not isinstance(message.content, str)):
-                raise ValueError("specialist task returned no matching typed result")
-            returned = SpecialistReturn.model_validate_json(message.content)
+            arguments = assignment_call(delegation, choice=command.arguments["choice"])
+            result = await handler(request.override(tool_call={**request.tool_call, "args": arguments}))
+            returned = assignment_return(result, command.call_id)
             tasks = CoordinatorAgenda.model_validate(role["agenda"]).tasks if role["agenda"] else []
             joined = {**role,
                 "agenda": CoordinatorAgenda(objective_summary=session.objective, tasks=[*tasks, delegation.task]).model_dump(mode="json"),
@@ -417,8 +380,17 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 return ToolOutcome({"specialist_return": returned.model_dump(mode="json"), "evidence_verified": False}, joined, ok=False)
             await binding.guard(publishing=True)
             current = lifecycle(joined)
+            observations = current.observations
+            if delegation.task.role == AgentRole.QUANTITATIVE_METHODS.value and checkpointer is not None:
+                config = specialist_thread_config(session_id=session.session_id, delegation_id=delegation.delegation_id)
+                saved = await checkpointer.aget_tuple(config)
+                if saved:
+                    role_state = saved.checkpoint["channel_values"]["role_state"]
+                    sources = [ToolObservation.model_validate(row) for row in role_state["observations"]
+                               if row.get("ok") and row["tool_name"] == "research_get_component_evidence"]
+                    observations = (*observations, *sources)[-8:]
             stopped_review = stopped_methods_draft(delegation, returned, records) if methods_budget_stop else None
-            joined["authoring"] = current.model_copy(update={"methods_stop_review": stopped_review, "verified_delegation_ids": (
+            joined["authoring"] = current.model_copy(update={"observations": observations, "methods_stop_review": stopped_review, "verified_delegation_ids": (
                 *current.verified_delegation_ids, returned.delegation_id)}).model_dump(mode="json")
             return ToolOutcome({"specialist_return": returned.model_dump(mode="json"), "evidence_verified": True}, joined)
 
@@ -434,6 +406,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             if not 0 < len(answer) <= 1500 or answer.startswith(("{", "[", "<", "```")):
                 return None
             return AuthoringDecision(action=CoordinatorAction.REPLY, summary=answer,
+                                     reviewed_delegation_ids=list(current.verified_delegation_ids),
                                      criteria_applied=["Answered the researcher's current question"])
 
         def allowance(command, role):
@@ -532,172 +505,6 @@ def _delegated_budget(delegation: SpecialistDelegation) -> AgentBudget:
     return AgentBudget(max_model_calls=delegation.reserved_model_calls, max_tool_calls=delegation.reserved_tool_calls,
         max_tokens=delegation.reserved_tokens, max_duration_seconds=(delegation.reserved_duration_ms + 999) // 1000,
         max_mutations=delegation.reserved_mutations, max_revisions=delegation.reserved_revisions, concurrency_limit=1)
-
-
-def _available_reads(
-    invocation: AuthoringInvocation, references: Sequence[CanonicalEvidenceRef], current: AuthoringCheckpoint,
-) -> set[str]:
-    reads = {"research_get_conversation", "research_get_conversation_history"}
-    if invocation.intent.value in {"propose", "answer", "revise"}:
-        reads.update({"research_search_component_evidence", "research_get_component_evidence"})
-    admitted = {(ref.artifact_type, ref.uri, ref.payload_sha256) for ref in references}
-    selected = invocation.context.selected_ref
-    scoped = (*invocation.context.evidence_refs, selected) if selected else invocation.context.evidence_refs
-    for ref in scoped:
-        if not ref.uri:
-            raise ValueError("A scoped evidence read requires an exact URI.")
-        admitted.add((ref.artifact_type, ref.uri, ref.metadata["payload_sha256"]))
-    definitions = {(uri, digest) for kind, uri, digest in admitted if kind == "component_definition"}
-    reports = {(uri, digest) for kind, uri, digest in admitted if kind == "component_formal_report"}
-    seen_definitions, brief_definitions, brief_reports = _retained_component_reads(
-        current.observations, validator_sha256=invocation.validator_sha256,
-    )
-    if definitions - seen_definitions:
-        reads.add("research_get_component")
-    if definitions and reports and (definitions - brief_definitions or reports - brief_reports):
-        reads.add("research_get_component_brief")
-    if invocation.working_id is None:
-        return reads
-
-    reads.add("research_get_component_work")
-    if invocation.meaning_receipt_id or invocation.authorization_receipt_id:
-        reads.add("research_get_component_receipt")
-    for observation in current.observations:
-        if not observation.ok or observation.tool_name != "research_get_component_work":
-            continue
-        working = observation.summary.get("working")
-        if not isinstance(working, Mapping) or working.get("working_id") != invocation.working_id:
-            continue
-        latest = working.get("latest_attempt")
-        if isinstance(latest, Mapping) and (latest.get("reservation_id") or latest.get("operation_key")):
-            reads.add("research_get_component_attempt")
-        if any(working.get(name) for name in ("meaning_receipt_id", "authorization_receipt_id", "adoption_receipt_id")):
-            reads.add("research_get_component_receipt")
-    return reads
-
-
-def _retained_component_reads(observations: Sequence[ToolObservation], *, validator_sha256: str) -> tuple[
-    set[tuple[str, str]], set[tuple[str, str]], set[tuple[str, str]],
-]:
-    definitions: set[tuple[str, str]] = set()
-    brief_definitions: set[tuple[str, str]] = set()
-    brief_reports: set[tuple[str, str]] = set()
-    for observation in observations:
-        if not observation.ok or observation.tool_name not in {"research_get_component", "research_get_component_brief"}:
-            continue
-        summary = observation.summary
-        definition = _complete_payload_pin(summary.get("definition"), observation, "component_definition")
-        if definition is None:
-            continue
-        definitions.add(definition)
-        if observation.tool_name == "research_get_component_brief":
-            report = _complete_brief_report_pin(observation, definition, validator_sha256=validator_sha256)
-            if report is not None:
-                brief_definitions.add(definition)
-                brief_reports.add(report)
-    return definitions, brief_definitions, brief_reports
-
-
-def _complete_payload_pin(
-    payload: object, observation: ToolObservation, artifact_type: str,
-) -> tuple[str, str] | None:
-    if not isinstance(payload, dict):
-        return None
-    digest = json_payload_hash(payload)
-    matches = {(ref.uri, ref.payload_sha256) for ref in observation.evidence_refs
-               if ref.artifact_type == artifact_type and ref.payload_sha256 == digest}
-    return next(iter(matches)) if len(matches) == 1 else None
-
-
-def _complete_brief_report_pin(
-    observation: ToolObservation, definition: tuple[str, str], *, validator_sha256: str,
-) -> tuple[str, str] | None:
-    report = observation.summary.get("formal_report")
-    report_pin = _complete_payload_pin(report, observation, "component_formal_report")
-    if (report_pin is None or not isinstance(report, dict) or report.get("valid") is not True
-            or report.get("validator_sha256") != validator_sha256):
-        return None
-    if _summary_pin(report.get("definition")) != definition:
-        return None
-    case_pin = _summary_pin(report.get("reference_cases"))
-    if case_pin not in {(ref.uri, ref.payload_sha256) for ref in observation.evidence_refs
-                        if ref.artifact_type == "component_reference_cases"}:
-        return None
-    cases = observation.summary.get("reference_cases")
-    if not isinstance(cases, Mapping) or cases.get("definition_digest") != definition[1]:
-        return None
-    meaning = observation.summary.get("operation_meaning")
-    if (not isinstance(meaning, Mapping)
-            or meaning.get("operation") != observation.summary["definition"].get("operation")
-            or not all(isinstance(meaning.get(key), str) and meaning[key].strip()
-                       for key in ("calculation", "tie_handling", "missing_inputs", "numeric_policy"))):
-        return None
-    # MCP's complete brief delivers a bounded case projection, plus exact pins.
-    if (observation.summary.get("authoring_allowed") is not False
-            or cases.get("validator_sha256") != report.get("validator_sha256")
-            or not _complete_case_projection(cases)):
-        return None
-    return report_pin
-
-
-def _complete_case_projection(cases: Mapping[str, Any]) -> bool:
-    examples, names = cases.get("representative_cases"), cases.get("required_case_names")
-    count, rejections = cases.get("case_count"), cases.get("rejection_count")
-    outcomes, errors = cases.get("case_outcomes"), cases.get("rejection_outcomes")
-    if (type(count) is not int or count <= 0 or type(rejections) is not int or rejections < 0
-            or not isinstance(names, list) or len(names) != count + rejections
-            or not isinstance(examples, list) or len(examples) != min(count, 3)
-            or not isinstance(outcomes, list) or len(outcomes) != count
-            or not isinstance(errors, list) or len(errors) != rejections):
-        return False
-    if not all(isinstance(name, str) and name for name in names):
-        return False
-    return all(
-        isinstance(example, Mapping) and example.get("name") == name
-        and (isinstance(example.get("expected"), Mapping)
-             or all(isinstance(example.get(key), str) for key in ("input_digest", "expected_digest")))
-        for name, example in zip(names, examples)
-    ) and all(
-        isinstance(outcome, Mapping) and outcome.get("name") == name
-        and outcome.get("status") in ("available", "unavailable", "invalid", "infeasible")
-        and isinstance(reasons := outcome.get("reasons"), list)
-        and all(isinstance(reason, str) and reason.strip() for reason in reasons)
-        and isinstance(digest := outcome.get("expected_digest"), str) and re.fullmatch(r"[0-9a-f]{64}", digest)
-        for name, outcome in zip(names[:count], outcomes, strict=True)
-    ) and all(
-        isinstance(rejection, Mapping) and rejection.get("name") == name
-        and isinstance(error := rejection.get("expected_error"), str) and error.strip()
-        for name, rejection in zip(names[count:], errors, strict=True)
-    )
-
-
-def _summary_pin(raw: object) -> tuple[str, str] | None:
-    if isinstance(raw, Mapping) and isinstance(metadata := raw.get("metadata"), Mapping):
-        uri, digest = raw.get("uri"), metadata.get("payload_sha256")
-        if isinstance(uri, str) and isinstance(digest, str):
-            return uri, digest
-    return None
-
-
-def _validate_read(tool_name: str, arguments: Mapping[str, Any], invocation, references):
-    if tool_name not in AUTHORING_READ_TOOLS:
-        raise PolicyViolation("authoring_coordinator_tool_forbidden", "this authoring Coordinator can only read scoped public evidence")
-    if tool_name in {"research_search_component_evidence", "research_get_component_evidence"} and invocation.intent.value not in {"propose", "answer", "revise"}:
-        raise PolicyViolation("authoring_source_read_forbidden", "Source research requires a component definition turn.")
-    allowed = {(ref.uri, ref.payload_sha256) for ref in references}
-    allowed.update((ref.uri, ref.metadata["payload_sha256"]) for ref in invocation.context.evidence_refs)
-    if invocation.context.selected_ref:
-        ref = invocation.context.selected_ref
-        allowed.add((ref.uri, ref.metadata["payload_sha256"]))
-    for name in ("definition_ref", "formal_report_ref"):
-        if name in arguments:
-            value = arguments[name]
-            if not isinstance(value, Mapping) or not isinstance(value.get("metadata"), Mapping):
-                raise PolicyViolation("authoring_invalid_reference", "Read requires a canonical URI and complete payload hash.")
-            if (value.get("uri"), value.get("metadata", {}).get("payload_sha256")) not in allowed:
-                raise PolicyViolation("authoring_unadmitted_reference", "read names neither selected nor observed exact evidence")
-    if invocation.working_id is None and tool_name in {"research_get_component_work", "research_get_component_attempt", "research_get_component_receipt"}:
-        raise PolicyViolation("authoring_no_working_item", "this idea has no selected working record")
 
 
 def _validate_source_rules(task: MethodsAuthoringTask, observations: Sequence[ToolObservation]) -> None:
@@ -854,21 +661,17 @@ def _specialist_rejection(state: Mapping[str, Any], lifecycle: AuthoringCheckpoi
 
 
 def _can_reply(current: AuthoringCheckpoint, state: dict) -> bool:
-    if (state["delegations"] or state["specialist_returns"] or current.verification_issue
-            or current.invocation.intent.value not in {"propose", "revise"}):
+    if current.verification_issue or current.invocation.intent.value not in {"propose", "revise"}:
         return False
-    if not current.observations:
-        return True
-    reading_tools = {"research_get_conversation", "research_get_conversation_history",
-                     "research_search_component_evidence", "research_get_component_evidence"}
-    if any(item.tool_name not in reading_tools for item in current.observations):
+    if not state["delegations"]:
+        return all(item.tool_name in AUTHORING_READ_TOOLS for item in current.observations)
+    grants = [SpecialistDelegation.model_validate(row) for row in state["delegations"]]
+    if any(grant.task.work_kind != "investigate" or grant.task.mutation_requested for grant in grants):
         return False
-    return any(
-        chunk.get("exploratory_book") is True and chunk.get("hash_verified") is True
-        and chunk.get("locator", {}).get("page")
-        for item in current.observations if item.tool_name == "research_get_component_evidence" and item.ok
-        for chunk in item.summary.get("chunks", ())
-    )
+    returns = [SpecialistReturn.model_validate(row) for row in state["specialist_returns"]]
+    return bool(returns and {r.delegation_id for r in returns} == {g.delegation_id for g in grants}
+                and all(r.delegation_id in current.verified_delegation_ids and r.findings and not r.blockers
+                        and not r.unresolved_questions for r in returns))
 
 
 def _validate_decision(decision, lifecycle, state):

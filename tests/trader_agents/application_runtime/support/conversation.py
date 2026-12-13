@@ -23,7 +23,7 @@ from tests.trader_research.governance.support.component_decisions import context
 
 
 def setup(responses, *, canonical=None, conversations=None, checkpointer=None, after_call=None,
-          duration_seconds=600, read_timeout_seconds=60):
+          duration_seconds=600, read_timeout_seconds=60, component_evidence_provider=None):
     """Compose actual scoped capabilities with a deterministic model collaborator.
 
     Default to the production Console read timeout and controlled authoring
@@ -35,7 +35,8 @@ def setup(responses, *, canonical=None, conversations=None, checkpointer=None, a
         validate_context=lambda value: validate_component_conversation_context(canonical["artifacts"], value,
             requested_by=OWNER, scope_id=SCOPE))
     provider = build_authoring_service_provider(artifact_store_provider=lambda: canonical["artifacts"],
-        component_decision_store=canonical["store"], conversation_store=store)
+        component_decision_store=canonical["store"], conversation_store=store,
+        component_evidence_provider=component_evidence_provider)
     contexts, calls = [], []
 
     @asynccontextmanager

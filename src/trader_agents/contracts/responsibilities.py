@@ -27,7 +27,7 @@ _PURPOSE_RESPONSIBILITIES: dict[ResearchPurpose, tuple[tuple[TaskRole, str], ...
         ("strategy_engineering", "Search and compare implementation versions, then reuse, adapt, or author code and obtain independent admission; do not execute the strategy."),
     ),
     "component_authoring": (
-        ("quant_methods_agent", "Clarify original component ideas through attributed human questions; propose exact mathematical meaning and independently checked reference cases."),
+        ("quant_methods_agent", "Investigate approved component sources and clarify original ideas. Given a question, selected definition or failed check, return sourced findings, a question or a formally checked proposal."),
         ("strategy_engineering", "Search, compare and implement exact accepted component meaning under a separate current human work grant; return independent source checks without adopting for the human."),
     ),
 }

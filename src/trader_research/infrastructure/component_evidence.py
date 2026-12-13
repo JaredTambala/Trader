@@ -40,6 +40,10 @@ class CanonicalComponentEvidence:
             raise ComponentDecisionNotFound("exact component definition is unavailable or has changed")
         return ComponentDefinition.from_dict(result.data["definition"])
 
+    def get_formal_report(self, reference: ArtifactReference) -> Mapping:
+        """Resolve the formal result through the same scoped reader as the Engineering brief."""
+        return self._methods.get_formal_report(reference)
+
     def get_brief(self, definition_ref: ArtifactReference, formal_report_ref: ArtifactReference) -> ComponentBrief:
         """Resolve current independent formal cases without granting human acceptance."""
         result = self._methods.get_brief(definition_ref, formal_report_ref)

@@ -162,7 +162,7 @@ def test_discovered_tool_binds_trusted_actor_and_preserves_evidence_on_applicati
         async with create_connected_server_and_client_session(server) as session:
             binding = McpSessionBinding(session, context.role, 5, guard=guard)
             tools = await load_role_tools(binding, catalogue=context.tool_catalogue, ledger=ledger)
-            assert tools.registered_names == {_SNAPSHOT, "ungranted"}
+            assert tools.registered_names == {_SNAPSHOT}
             native_tool, = tools.for_context(context)
             assert native_tool.name == _SNAPSHOT
             assert set(native_tool.args_schema["properties"]) == {"symbols", MUTATION_REASON_FIELD}

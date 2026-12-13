@@ -11,6 +11,7 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from pydantic import BaseModel
 
+from trader_agents.specialists.methods_policy import corpus_search_tool
 from trader_agents.checkpointing import checkpoint_safe_observation, specialist_thread_config
 from trader_agents.checkpointing.session_writer import check_session_writer
 from trader_agents.contracts.domain import (
@@ -329,7 +330,7 @@ class _MethodsInvocation:
         for phase in _METHODS_PHASES:
             for tool in tools.for_context(self._context(state, ledger, phase)):
                 if tool.name not in unavailable:
-                    visible[tool.name] = tool
+                    visible[tool.name] = corpus_search_tool(tool)
         if self.request.interface_contract.input_kind == "named_observations" and _DEFINITION in visible:
             visible[_DEFINITION] = visible[_DEFINITION].model_copy(update={
                 "args_schema": NumericalProposal.model_json_schema(), "description": (
@@ -343,6 +344,7 @@ class _MethodsInvocation:
                 "description": "Define the original calculation over completed OHLCV bars. Supply at least two independent worked examples before Engineering sees the task. Use decimal strings for the expected score and each OHLCV field. Rows [open, high, low, close, volume] are chronological in the examples and arrive latest first in Signal.evaluate.",
             })
         public_context = {
+            "assignment": self.request.delegation.handoff(),
             "request_id": self.pins.invocation_id,
             "delegation_id": self.request.delegation.delegation_id,
             "request": self.request.model_dump(mode="json", exclude={"delegation"}),
@@ -456,7 +458,8 @@ class _MethodsInvocation:
         fingerprints = dict(state["loop_fingerprints"])
         fingerprint = execution.authorized_call.fingerprint
         fingerprints[fingerprint] = fingerprints.get(fingerprint, 0) + 1
-        self.transient[actual.call_id] = sanitized
+        self.transient[actual.call_id] = (sanitized.model_copy(update={"summary": actual.summary})
+                                          if actual.tool_name == "research_get_component_evidence" else sanitized)
         observations = [*state["observations"], retained][-12:]
         while len(observations) > 1 and len(json.dumps(observations).encode()) > 72_000:
             observations = observations[1:]

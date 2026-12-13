@@ -6,6 +6,8 @@ The Research Coordinator is the only default user-facing model identity. It inte
 smallest relevant specialist set, constructs a dependency-aware agenda, reviews every selected return, independently
 re-reads cited evidence, and chooses a bounded next action.
 
+A researcher can continue a reviewed specialist result. Trader identifies the original assignment by its first request and issues a new request for the follow-up. Methods receives the selected component version and its formal evidence. Data Research receives the approved data scope and its prior coverage findings. The Coordinator can present either result and its evidence. Only the owning specialist receives its operational tools.
+
 Consider a strategy investigation that needs both trustworthy bars and a checked strategy implementation. A Data
 return can establish the first condition. It leaves the implementation requirement open. The Coordinator must
 keep these obligations attached to their agenda tasks as evidence changes.

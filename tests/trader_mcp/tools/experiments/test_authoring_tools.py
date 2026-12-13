@@ -76,13 +76,13 @@ def test_new_tools_fail_closed_without_any_trusted_context():
     assert not result["ok"] and result["errors"][0]["code"] == "authoring_access_denied"
 
 
-def test_supervisor_reads_exact_corpus_through_sdk_and_cannot_expand_scope(tmp_path):
+def test_methods_reads_exact_corpus_through_sdk_and_cannot_expand_scope(tmp_path):
     """Real MCP discovery/search/read preserve owner scope and expose no acquisition authority."""
     from tests.trader_research.knowledge.test_component_evidence import corpus
     knowledge_path = tmp_path / "corpus"
     knowledge_path.mkdir()
     evidence, source, chunk = corpus(knowledge_path, requested_by=OWNER, scope_id=SCOPE)
-    _, server, current, _, _, _ = _setup(tmp_path, role="research_coordinator",
+    _, server, current, _, _, _ = _setup(tmp_path, role="quant_methods_agent",
         component_evidence_provider=lambda context: evidence)
 
     async def run():
@@ -99,8 +99,8 @@ def test_supervisor_reads_exact_corpus_through_sdk_and_cannot_expand_scope(tmp_p
             denied = await client.call_tool("research_search_component_evidence", {
                 "query": "lookback", "source_ids": ["another-owner-source"]})
             assert not denied.structuredContent["ok"]
-            current[0] = replace(current[0], role="strategy_engineering_agent",
-                                 capabilities=ROLE_TOOL_POLICY["strategy_engineering_agent"])
+            current[0] = replace(current[0], role="research_coordinator",
+                                 capabilities=ROLE_TOOL_POLICY["research_coordinator"])
             denied = await client.call_tool("research_get_component_evidence", {
                 "source_id": source.source_id, "chunk_ids": [chunk.chunk_id]})
             assert not denied.structuredContent["ok"]
@@ -255,7 +255,7 @@ def test_coding_lineage_is_bound_and_cleanup_survives_revocation(tmp_path):
 
 def test_work_and_receipt_reads_are_exact_without_human_command_registration(tmp_path):
     """Agents inspect retained human facts but cannot manufacture acceptance or adoption."""
-    _, server, current, _, _, _ = _setup(tmp_path, "research_coordinator", accepted=True)
+    _, server, current, _, _, _ = _setup(tmp_path, "quant_methods_agent", accepted=True)
     work = _call(server, "research_get_component_work")["data"]["working"]
     assert "receipts" not in work and "attempts" not in work
     receipt = _call(server, "research_get_component_receipt", {"receipt_id": current[0].authorization_receipt_id})

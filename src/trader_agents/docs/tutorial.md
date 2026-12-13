@@ -76,26 +76,23 @@ The request carries a tool name and public inputs, and its contract rejects unre
 what an installed role could actually do, compare two bounded SDK fixtures. You can read the following observations
 without starting a server. Each fixture opened an in-process session with its own deliberately chosen registrations.
 
-The Supervisor's planning context calls its role groups `specialist_capabilities`. In a strategy session the
-planning fixture finds the following entries for Data:
+The Coordinator receives role descriptions in `allowed_responsibilities`. For component authoring it can choose Methods to investigate a rule or Engineering to build an accepted component. The following assertions inspect the actual Coordinator request.
 
 <!-- verified: source-excerpt ../../../tests/trader_agents/mcp/test_capability_context.py -->
 ```python
-    data = next(group for group in groups if group["role"] == "data_research")
-    entries = {tool["name"]: tool for tool in data["tools"]}
-    assert entries["data_get_inventory"]["registered"]
-    assert entries["data_get_inventory"]["description"] == DATA_TOOL_DESCRIPTIONS["data_get_inventory"]
-    assert not entries["data_create_research_snapshot"]["registered"]
+    groups = {group["role"]: group for group in supervisor["allowed_responsibilities"]}
+    assert set(groups) == {"quant_methods_agent", "strategy_engineering"}
+    assert all("tools" not in group and group["responsibility"] for group in groups.values())
+    assert "specialist_capabilities" not in supervisor
 ```
 
-This Supervisor can plan for an inventory read. Its fixture did not register snapshot creation. The specialist’s
-own turn has a narrower question: which native tools can this particular role receive now? A second fixture
+The chosen specialist receives a host-issued assignment. Its model sees the operations admitted for that role and scope. A second fixture
 registers the Data snapshot tool and an unrelated operation. It inspects the actual menu returned by
 `for_context(context)` after checking the Data delegation:
 
 <!-- verified: source-excerpt ../../../tests/trader_agents/mcp/test_native_role_tools.py -->
 ```python
-            assert tools.registered_names == {_SNAPSHOT, "ungranted"}
+            assert tools.registered_names == {_SNAPSHOT}
             native_tool, = tools.for_context(context)
             assert native_tool.name == _SNAPSHOT
             assert set(native_tool.args_schema["properties"]) == {"symbols", MUTATION_REASON_FIELD}

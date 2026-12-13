@@ -97,7 +97,7 @@ def test_strategy_request_contains_its_exact_authority_and_no_authoring_instruct
     program = first_slice_programs(model_profile_id=profile_id).for_role(AgentRole.RESEARCH_COORDINATOR)
     assert context["allowed_responsibilities"] == [item.to_dict() for item in responsibilities_for("strategy_research")]
     assert context["session"]["purpose"] == "strategy_research"
-    assert context["specialist_capabilities"]
+    assert "specialist_capabilities" not in context
     assert request.tool_names == ("StrategyResearchAgenda",)
     assert "response_format" not in request.settings
     shape = request.tools[0]["function"]["parameters"]
@@ -247,7 +247,7 @@ def test_actual_request_separates_catalogue_retention_from_loading(retention_ava
     result = _invoke(session, model, catalogue=catalogue)
     facts = model.requests[0].public_context["authority_facts"]
     assert facts["data_evidence_retention"] == {
-        "tool_name": "data_create_research_snapshot", "authorized": retention_available,
+        "authorized": retention_available,
         "side_effect": "local_mutating" if retention_available else None,
     }
     assert facts["data_loading_within_scope_authorized"] is False
@@ -420,7 +420,7 @@ def test_native_review_charges_real_response_before_domain_outcome(admissible):
     request = model.requests[0]
     assert request.tool_names == ("CoordinatorDecision",)
     assert request.public_context["decision_constraints"] == context["decision_constraints"]
-    assert request.public_context["specialist_capabilities"]
+    assert "specialist_capabilities" not in request.public_context
     assert program.instruction_for("strategy_review") in request.messages[0].content
     assert program.instruction_for("component_turn") not in request.messages[0].content
 

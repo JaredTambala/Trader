@@ -86,6 +86,9 @@ class AgentCheckpointState(TypedDict, total=False):
     review_cursor: int
     decision_receipt_ref: dict[str, Any]
     operator_response: dict[str, Any]
+    assignment_response: dict[str, Any]
+    retired_grant_digests: dict[str, str]
+    continuation_receipts: dict[str, dict[str, Any]]
     next_sequence: int
     authoring: dict[str, Any]
 
@@ -325,9 +328,12 @@ def validate_agent_checkpoint_state(state: Mapping[str, Any]) -> None:
             or item.role != owning_delegation.task.role
         ):
             raise ValueError("retained specialist return lineage mismatch")
-        if branches.get(owning_delegation.task.task_id) != owning_delegation.branch_id:
+        retired = state.get("retired_grant_digests", {}).get(item.delegation_id)
+        if retired is not None and retired != json_payload_hash(owning_delegation.model_dump(mode="json")):
+            raise ValueError("retired specialist grant does not match its admitted content")
+        if retired is None and branches.get(owning_delegation.task.task_id) != owning_delegation.branch_id:
             raise ValueError("retained specialist branch does not match task scope")
-        if agenda_by_task.get(owning_delegation.task.task_id) != owning_delegation.task:
+        if retired is None and agenda_by_task.get(owning_delegation.task.task_id) != owning_delegation.task:
             raise ValueError("retained specialist delegation scope does not match agenda")
         digest = json_payload_hash(item.model_dump(mode="json"))
         if accepted_digests[item.delegation_id] != digest:
@@ -440,7 +446,7 @@ def _validate_operator_response(payload: Mapping[str, Any]) -> None:
     """Validate one bounded public response to an operator interrupt."""
     if not payload:
         return
-    allowed = {"approved", "answer", "operator_id"}
+    allowed = {"approved", "answer", "operator_id", "result_request_id"}
     unknown = set(payload) - allowed
     if unknown:
         raise ValueError(

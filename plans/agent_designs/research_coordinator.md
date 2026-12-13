@@ -28,8 +28,8 @@ reused-task messages are fixed reviewed explanations; arbitrary exception text r
 
 ## Mission and exclusive decisions
 
-When the researcher asks about a selected textbook, the Coordinator can search the pinned edition and open
-an exact page before answering. It explains what the authors observed and which choices a proposed signal
+When the researcher asks about a selected textbook, the Coordinator delegates retrieval to Methods and uses the returned page reference
+to answer. It explains what the authors observed and which choices a proposed signal
 would add. The reading supplies discussion evidence. Meaning acceptance and coding authorization belong to the researcher.
 
 When the researcher has authorized a component build, the Supervisor sees the delegation tool and Engineering role alongside its own current reads. It can send the accepted work directly to Engineering, which receives its brief and check grant from Trader.
@@ -229,7 +229,7 @@ identity, distinct from the separately registered legacy Quant Research Supervis
 | Specialist | Question it owns in this journey | Canonical handoff and boundary |
 | --- | --- | --- |
 | [Data Research](data_research.md) | Can the exact selected instruments, period and observations support the question? | Complete scope, quality, loading and snapshot evidence, or a precise gap. It cannot silently drop an instrument to make the experiment runnable. |
-| [Knowledge Research](knowledge_research.md) | What do permitted sources establish about a difficult or disputed method? | The Coordinator handles ordinary document-store lookup. A deeper investigation returns exact passages, conflicting evidence and unresolved choices. |
+| [Knowledge Research](knowledge_research.md) | What do permitted sources establish about a difficult or disputed method? | Methods handles component-source lookup for the Coordinator. A deeper investigation returns exact passages, conflicting evidence and unresolved choices. |
 | [Quantitative Methods](quantitative_methods.md) | What does this component mean, and what fair test would challenge its intended use? | A definition and worked cases for conformance. For efficacy, a separate prospective signal or allocation protocol over the accepted component and qualified data. The human accepts the meaning and approves the material study choices. |
 | [Strategy Engineering](strategy_engineering.md) | Can an existing implementation satisfy that contract, or what must be built? | Catalogue comparison, exact candidate, conformance checks and independent admission refs. Signal/composite/allocator admission is a proposed extension to the current strategy/risk authoring path. It cannot choose missing semantics or approve its own code. |
 | [Robustness & Walk-Forward](robustness_walk_forward.md) | Which assumptions could break this claim, and does it survive through time? | Immutable child plan, permitted plan-pinned job evidence and sensitivity findings. It may operate its validated plan inside the approved envelope; it cannot rewrite the parent claim or issue the final verdict. |
@@ -784,3 +784,7 @@ This does not authorize parallel specialists or a second delegation; the current
 For component Engineering, the Supervisor selects catalogue inspection, construction or complete implementation. Trader binds the requested effects to that selection and checks the live human grant before dispatch. A catalogue assignment remains read-only. For a Methods budget stop, bind the review to the draft written by that attempt and the exact formal finding. Keep the supplied ingredient out of the draft links. If final judgment fails after a verified checked build, the blocked decision carries the specialist finding and points the researcher to the exact component for a human decision.
 
 For component authoring, a Methods assignment contains one focused question. Trader supplies the human request separately. When question length is the sole validation error, one funded correction can shorten it before specialist dispatch. Other authority and evidence checks still apply to the corrected choice.
+
+### Researcher follow-ups
+
+The Coordinator selects a specialist by its responsibility and delegates the researcher's instruction. A follow-up identifies the public result under discussion. Trader reopens its assignment and provides the specialist with the prior verified evidence and the new instruction. Methods owns source retrieval for component work. Data owns dataset investigation. Conversation reads and deterministic host verification have separate authority from specialist research operations. The [agent architecture](../../src/trader_agents/docs/architecture.md) describes the implemented boundaries.

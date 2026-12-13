@@ -241,7 +241,7 @@ canonical decision receipt. A valid unaccepted proposal remains a human review, 
 Observed source field choices are enumerated in the current task schema. Methods supplies semantic values and proposed field origins. Trader fills source attribution from the sealed assignment and still checks every assigned value before publication.
 
 
-Supervisor component search uses the owner's configured approved corpus. Its model-facing search tool accepts a topic query and result limit; source identifiers come from returned hits for exact reads, not from session identifiers supplied as search filters. The MCP service remains the authority for corpus access.
+Delegated Methods component search uses the owner's configured approved corpus. Its model-facing search tool accepts a topic query and result limit; source identifiers come from returned hits for exact reads, not from session identifiers supplied as search filters. The MCP service remains the authority for corpus access.
 
 Methods final replies use an object schema supported by native function calling; runtime validation requires exactly one question or conclusion. Engineering's phase tool exposes only the valid next phase, including return to construction for an authorised correction.
 
@@ -338,3 +338,7 @@ successor kept the accepted meaning and independent case pins. A recorded failed
 evidence even if a later revision passes. The [recovery
 guide](checkpointing_and_recovery.md#component-source-submission-recovery) describes how to resolve an uncertain
 submission before starting a successor.
+
+### Specialist assignment message
+
+The common `assignment` object is present in both Methods and Data Research model requests. It contains `assignment_id`, `request_id`, `role`, `researcher_instruction`, `specialist_question`, `required_input_refs`, and `previous_result`. The first request carries a null previous result. A continuation includes the hash of the accepted public return and its exact evidence references. The host checks session, branch, request, attempt and role on the returned `SpecialistReturn`. Methods also receives its mathematical interface, predecessor, failed check when applicable, and component authority. Data receives its approved symbol and time scope and permitted effects.

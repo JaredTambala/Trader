@@ -538,3 +538,7 @@ Infrastructure failure is distinct from candidate failure: an unavailable isolat
 and same-turn redelegation until infrastructure is restored. Context should retain accepted meaning and current
 evidence while releasing older construction excerpts after a complete source write; an explicit new read remains
 available. Efficiency is measured against independently accepted output, not low per-call pricing.
+
+### Researcher follow-ups
+
+The Coordinator selects a specialist by its responsibility and delegates the researcher's instruction. A follow-up identifies the public result under discussion. Trader reopens its assignment and provides the specialist with the prior verified evidence and the new instruction. Methods owns source retrieval for component work. Data owns dataset investigation. Conversation reads and deterministic host verification have separate authority from specialist research operations. The [agent architecture](../src/trader_agents/docs/architecture.md) describes the implemented boundaries.

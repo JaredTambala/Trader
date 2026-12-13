@@ -223,6 +223,11 @@ class AgenticResearchRuntime:
         if not snapshot.values:
             raise ValueError("research session has no operational checkpoint")
         self._validate_checkpoint_session(session, snapshot.values)
+        receipt = snapshot.values.get("continuation_receipts", {}).get(response.result_request_id)
+        if receipt is not None:
+            if not response.approved or receipt["answer"] != response.answer.strip():
+                raise ValueError("A newer request already continued the selected specialist result")
+            return _outcome(session.session_id, receipt)
         self._emit_checkpoint(AgentEventName.CHECKPOINT_RECOVERED, snapshot.values)
         self.event_emitter.emit(
             name=AgentEventName.SESSION_RESUMED,

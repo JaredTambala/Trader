@@ -23,7 +23,6 @@ from mcp import ClientSession
 from mcp.types import CallToolResult
 
 from trader_logging import bind_context
-from trader_mcp.catalogue.definitions import COMPONENT_TOOL_NAMES
 from trader_mcp.protocol.contracts import SCHEMA_VERSION, SideEffect
 from trader_mcp.protocol.diagnostics import diagnostic_context
 
@@ -34,11 +33,9 @@ from trader_research.governance import DOMAIN_OWNER_BY_ARTIFACT_TYPE
 
 from trader_agents.checkpointing.session_writer import SessionWriterLostError, check_session_writer
 from trader_agents.checkpointing.specialist import checkpoint_safe_observation
-from trader_agents.contracts.responsibilities import responsibilities_for
 
 from .catalogue import ToolCatalogue, ToolDefinition
 from trader_agents.contracts.domain import (
-    AgentPhase,
     AgentRole,
     CanonicalEvidenceRef,
     PublicIssue,
@@ -168,18 +165,13 @@ class RoleTools:
             if not _within_tool_grants(definition, context):
                 continue
             tool = found.get(definition.name)
+            if tool is None and context.session.purpose == "component_authoring":
+                # The trusted authoring server registers only the operations admitted for this connection.
+                continue
             if tool is None:
                 raise PolicyViolation("mcp_tool_not_registered", f"Required MCP tool is absent: {definition.name}.")
             visible.append((definition, tool))
         return tuple(visible)
-
-    def specialist_capabilities(
-        self, *, purpose: str, approval_policy: Mapping[str, Any],
-    ) -> tuple[dict[str, Any], ...]:
-        """Project the current MCP registrations for planning without granting authority."""
-        return _specialist_capabilities(self.catalogue, self.registered_names,
-                                        purpose=purpose, approval_policy=approval_policy)
-
 
 async def load_role_tools(
     binding: McpSessionBinding, *, catalogue: ToolCatalogue, ledger: BudgetLedger | None = None,
@@ -212,7 +204,7 @@ async def load_role_tools(
     role_tools = tuple(tool for tool in tools if tool.name in allowed)
     if any(not isinstance(tool.args_schema, dict) or tool.args_schema.get("type") != "object" for tool in role_tools):
         raise RuntimeError("MCP server returned an invalid tool argument schema.")
-    return RoleTools(binding=binding, catalogue=catalogue, tools=role_tools, registered_names=names)
+    return RoleTools(binding=binding, catalogue=catalogue, tools=role_tools, registered_names=frozenset(tool.name for tool in role_tools))
 
 
 async def authorize_tool_call(
@@ -367,42 +359,6 @@ async def invoke_role_tool(
     if result is None:
         raise RuntimeError("The native tool node returned before its MCP call.")
     return result
-
-
-def _specialist_capabilities(
-    catalogue: ToolCatalogue, registered_names: frozenset[str], *, purpose: str, approval_policy: Mapping[str, Any],
-) -> tuple[dict[str, Any], ...]:
-    responsibilities = responsibilities_for(purpose)
-    groups = []
-    for responsibility in responsibilities:
-        role = AgentRole(responsibility.role)
-        approved = {
-            definition.name
-            for phase in AgentPhase
-            for definition in catalogue.available(
-                role=role, phase=phase, approval_policy=approval_policy)
-        }
-        entries = []
-        for definition in catalogue.public_manifest()["tools"]:
-            name = definition["name"]
-            if definition["role"] != role.value or name == "coding_get_candidate_write_status":
-                continue
-            if purpose == "component_authoring" and role is AgentRole.STRATEGY_ENGINEERING:
-                if not component_tool_allowed(name):
-                    continue
-            if purpose == "strategy_research" and name in COMPONENT_TOOL_NAMES:
-                continue
-            entries.append({
-                "name": name,
-                "description": definition["description"],
-                "side_effect": definition["side_effect"],
-                "phases": definition["phases"],
-                "registered": name in registered_names,
-                "approval_key": definition["approval_key"],
-                "session_approval_satisfied": name in approved,
-            })
-        groups.append({**responsibility.to_dict(), "tools": entries})
-    return tuple(groups)
 
 
 def _within_tool_grants(definition: ToolDefinition, context: PolicyContext) -> bool:

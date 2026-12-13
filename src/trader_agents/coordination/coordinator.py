@@ -74,6 +74,7 @@ from trader_agents.model_runtime.profiles import (
     ModelProfileRegistry,
 )
 from .scheduler import SchedulingError, compute_ready_set
+from .assignment import selected_result
 from .strategy_tasks import strategy_task_dispatcher
 from .agenda import judge_coordinator_evidence, propose_coordinator_agenda
 from trader_agents.specialists.strategy_engineering import StrategyEngineeringAgent
@@ -206,6 +207,22 @@ class ResearchCoordinator:
                 event_emitter=self.event_emitter,
             )
             agenda = invocation.output
+            response = state.get("operator_response") or {}
+            previous_id = response.get("result_request_id")
+            assignment_response = {}
+            if previous_id:
+                prior = selected_result(state, previous_id)
+                if len(agenda.tasks) != 1 or agenda.tasks[0].role != prior.role:
+                    raise PolicyViolation("assignment_owner_changed", "Continue the selected specialist assignment.")
+                original = next(SpecialistDelegation.model_validate(row) for row in state["delegations"]
+                                if row["delegation_id"] == previous_id)
+                task = agenda.tasks[0]
+                if task.mutation_requested and "local_mutating" not in original.permitted_side_effects:
+                    raise PolicyViolation("assignment_authority_changed", "A read-only assignment cannot authorize a mutation.")
+                if original.task.scope_item_ids and (not task.scope_item_ids or
+                        not set(task.scope_item_ids) <= set(original.task.scope_item_ids)):
+                    raise PolicyViolation("assignment_scope_changed", "Keep the follow-up inside the selected assignment's scope.")
+                assignment_response = {"request_id": previous_id, "instruction": response["answer"]}
             self.event_emitter.emit(
                 name=AgentEventName.AGENDA_ACCEPTED,
                 correlation=_correlation(
@@ -225,12 +242,15 @@ class ResearchCoordinator:
             return {
                 "agenda": agenda.model_dump(mode="json"),
                 "branch_by_task": branch_by_task,
+                "retired_grant_digests": {row["delegation_id"]: json_payload_hash(row)
+                                          for row in state.get("delegations", [])},
                 "task_attempts": {
                     task.task_id: int(existing_attempts.get(task.task_id, 0))
                     for task in agenda.tasks
                 },
                 "completed_task_ids": [],
                 "active_delegations": [],
+                "assignment_response": assignment_response,
                 "operator_response": {},
                 "status": "running",
                 "phase": AgentPhase.INTERPRET.value,
@@ -266,6 +286,8 @@ class ResearchCoordinator:
                     completed_task_ids=list(state.get("completed_task_ids", [])),
                     eligible_dependency_ids=_eligible_task_ids(state),
                     mutation_keys_by_task=mutation_keys,
+                    # Fund a full request after an earlier response has consumed part of the grant.
+                    max_tokens_per_task=max(60_000, profile.context_window_tokens + profile.max_output_tokens),
                     budget=session.budget,
                     usage=ledger.usage,
                 )
@@ -290,7 +312,10 @@ class ResearchCoordinator:
                     task = scheduled.task
                     attempt = int(attempts.get(task.task_id, 0)) + 1
                     attempts[task.task_id] = attempt
+                    response = state.get("assignment_response") or {}
+                    prior = selected_result(state, response["request_id"]) if response else None
                     delegation = build_delegation(
+                        researcher_instruction=response.get("instruction", session.objective), previous_result=prior,
                         session_id=session.session_id,
                         branch_id=str(branches[task.task_id]),
                         task=task,
@@ -332,6 +357,7 @@ class ResearchCoordinator:
                     for delegation in new_delegations:
                         ledger.merge(delegation_allowance(delegation))
                     return {
+                        "assignment_response": {},
                         "delegations": [*state.get("delegations", []),
                                         *(item.model_dump(mode="json") for item in new_delegations)],
                         "active_delegations": [item.model_dump(mode="json") for item in active],
@@ -726,6 +752,17 @@ class ResearchCoordinator:
             updates["decision"] = decision.model_dump(mode="json")
             updates["decision_receipt_ref"] = receipt_ref.model_dump(mode="json")
             updates["budget_usage"] = ledger.usage.model_dump(mode="json")
+            if updates.get("terminal_result") or updates.get("pending_interrupt"):
+                receipts = dict(state.get("continuation_receipts", {}))
+                for grant in state.get("delegations", ()):
+                    previous = grant.get("previous_result")
+                    if previous and grant["delegation_id"] in decision.reviewed_delegation_ids:
+                        receipts.setdefault(previous["request_id"], {
+                            "answer": grant["researcher_instruction"], "branch_id": state["branch_id"],
+                            "decision_receipt_ref": receipt_ref.model_dump(mode="json"),
+                            "terminal_result": updates.get("terminal_result"), "pending_interrupt": updates.get("pending_interrupt"),
+                        })
+                updates["continuation_receipts"] = receipts
             updates["next_sequence"] = int(state.get("next_sequence", 1)) + 1
             self.event_emitter.emit_phase_change(
                 correlation=_correlation(
@@ -757,6 +794,19 @@ class ResearchCoordinator:
                 "answer": str(raw_response.get("answer") or "").strip(),
                 "operator_id": str(raw_response.get("operator_id") or "").strip(),
             }
+            reviewed = state.get("decision", {}).get("reviewed_delegation_ids", ())
+            result_id = raw_response.get("result_request_id")
+            if result_id is None and len(reviewed) > 1 and response["approved"]:
+                raise ValueError("Choose one reviewed specialist result to continue")
+            if result_id is None and len(reviewed) == 1 and response["approved"]:
+                result_id = reviewed[0]
+            if result_id and not response["approved"]:
+                raise ValueError("Continuing a selected result requires an approved operator response")
+            if result_id:
+                if result_id not in state.get("decision", {}).get("reviewed_delegation_ids", ()):
+                    raise ValueError("Select a specialist result from the review presented to this operator")
+                selected_result(state, result_id)
+                response["result_request_id"] = result_id
             if response["operator_id"] != session.operator_id:
                 raise ValueError("operator resume identity does not match the session")
             if not isinstance(response["approved"], bool):
@@ -1203,6 +1253,7 @@ def _validate_first_slice_agenda(
     agenda: CoordinatorAgenda | StrategyResearchAgenda,
     *,
     data_scope: CompositeDataScope,
+    selected_result_id: str | None = None,
 ) -> None:
     """Validate legal specialist decomposition for the first agentic slice.
 
@@ -1248,6 +1299,10 @@ def _validate_first_slice_agenda(
                 )
         if len(data_tasks) == 1:
             task = data_tasks[0]
+            if selected_result_id and len(agenda.tasks) == 1 and task.work_kind == "investigate" and not task.mutation_requested:
+                if task.join_mode != "hard" or not task.scope_item_ids:
+                    raise ValueError("A coverage follow-up requires a bounded scope and a reviewed answer")
+                return
             if task.work_kind != "complete" or task.join_mode != "hard":
                 raise ValueError("a single Data task must be a hard-join complete task")
             if task.scope_item_ids and set(task.scope_item_ids) != approved_scope_ids:
@@ -1573,16 +1628,16 @@ def _validate_coordinator_decision(
     if decision.action is CoordinatorAction.CONCLUDE:
         if set(completed_task_ids) != known_tasks:
             raise ValueError("conclusion requires every agenda task to be completed")
-        if (
-            set(
-                _ready_task_ids(
-                    delegations=delegations,
-                    returns=all_returns,
-                    completed_task_ids=completed_task_ids,
-                )
-            )
-            != known_tasks
-        ):
+        ready = set(_ready_task_ids(delegations=delegations, returns=all_returns, completed_task_ids=completed_task_ids))
+        latest = {grant.task.task_id: grant for grant in delegations}
+        results = {result.delegation_id: result for result in new_returns}
+        # An evidenced answer can close its own read-only follow-up. Downstream dependencies still require READY.
+        answered = {task for task in known_tasks if (grant := latest.get(task)) and grant.previous_result
+                    and grant.task.work_kind == "investigate" and grant.permitted_side_effects == ["read_only"]
+                    and (result := results.get(grant.delegation_id)) and result.status is SpecialistStatus.PARTIAL
+                    and result.answered_questions and result.findings and not result.blockers and not result.unresolved_questions
+                    and result.evidence_refs and set(result.evidence_refs) <= set(decision.cited_evidence_refs)}
+        if (ready | answered) != known_tasks:
             raise ValueError(
                 "conclusion requires every current agenda task to be ready"
             )
@@ -1867,7 +1922,6 @@ def _coordinator_authority_facts(
         "read_only_investigation_authorized": True,
         "missing_prior_evidence_disposition": "delegate_investigation",
         "data_evidence_retention": {
-            "tool_name": "data_create_research_snapshot",
             "authorized": "data_create_research_snapshot" in data_tools,
             "side_effect": (
                 data_tools["data_create_research_snapshot"].side_effect.value

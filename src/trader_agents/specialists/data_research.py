@@ -187,7 +187,9 @@ class _DataInvocation:
     def initial_state(self) -> dict[str, Any]:
         return {
             "invocation_id": self.pins.invocation_id, "phase": AgentPhase.INVESTIGATE.value, "step_sequence": 1,
-            "observations": [], "evidence_refs": [], "loop_fingerprints": {}, "checks": {},
+            "observations": [], "evidence_refs": [ref.model_dump(mode="json") for ref in
+                (self.delegation.previous_result.evidence_refs if self.delegation.previous_result else ())],
+            "loop_fingerprints": {}, "checks": {},
             "snapshots": {}, "acquisition_plan": None, "load_issue": None,
         }
 
@@ -223,6 +225,7 @@ class _DataInvocation:
         if state["phase"] != AgentPhase.REVIEW.value and self._full_checks(state):
             visible.append(_PHASE_CHANGE)
         public = {
+            "assignment": self.delegation.handoff(),
             "delegation": self.delegation.model_dump(mode="json"), "composite_data_scope": self.scope.model_dump(mode="json"),
             "phase": state["phase"], "observations": state["observations"], "evidence_refs": state["evidence_refs"],
             "scope_checks": state["checks"], "retained_snapshots": state["snapshots"],

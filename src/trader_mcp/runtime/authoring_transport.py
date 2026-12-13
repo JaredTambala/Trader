@@ -15,7 +15,7 @@ from mcp import ClientSession
 from mcp.shared.memory import create_connected_server_and_client_session
 
 from trader_mcp.catalogue.policy import McpEnvironment
-from trader_mcp.protocol.authoring import AuthoringContextProvider, AuthoringServiceProvider
+from trader_mcp.protocol.authoring import AuthoringContextProvider, AuthoringServiceProvider, ROLE_TOOL_POLICY, authoring_effect
 from trader_mcp.runtime.composition import CodingWorkspaceServiceProvider, ResearchArtifactStoreProvider
 from trader_mcp.runtime.server import create_server
 
@@ -46,6 +46,18 @@ async def open_authoring_session(
     server = create_server(environment, research_artifact_store_provider=artifact_store_provider,
         coding_workspace_service_provider=coding_workspace_service_provider,
         authoring_context_provider=context_provider, authoring_service_provider=service_provider)
+    context = context_provider()
+    allowed = set()
+    if context is not None:
+        allowed.update(name for name in ROLE_TOOL_POLICY[context.role] & context.capabilities
+                       if authoring_effect(name) in context.effects)
+        if context.role == "research_coordinator":
+            # These operations are called by the host to verify evidence and record the turn.
+            allowed.update({"research_create_agent_session", "research_get_agent_session", "research_read_artifact",
+                            "research_record_agent_decision", "research_get_agent_decision"})
+    for tool in await server.list_tools():
+        if tool.name not in allowed:
+            server.remove_tool(tool.name)
     async with create_connected_server_and_client_session(
         server, read_timeout_seconds=timedelta(seconds=timeout_seconds),
     ) as session:

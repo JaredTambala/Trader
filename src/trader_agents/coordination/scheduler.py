@@ -56,6 +56,7 @@ def compute_ready_set(
     mutation_keys_by_task: Mapping[str, Sequence[str]] | None = None,
     budget: AgentBudget,
     usage: BudgetUsage,
+    max_tokens_per_task: int = 60_000,
 ) -> tuple[ScheduledTask, ...]:
     """Compute the legal bounded ready set without performing work.
 
@@ -125,6 +126,7 @@ def compute_ready_set(
         mutating=[task.mutation_requested for task, _ in candidates],
         budget=budget,
         usage=usage,
+        max_tokens_per_task=max_tokens_per_task,
     )
     return tuple(
         ScheduledTask(task=task, mutation_keys=keys, reservation=reservation)
@@ -138,6 +140,7 @@ def _reserve_budgets(
     mutating: Sequence[bool],
     budget: AgentBudget,
     usage: BudgetUsage,
+    max_tokens_per_task: int,
 ) -> tuple[BudgetReservation, ...]:
     """Split remaining model/tool/token ceilings across a ready set."""
     remaining_models = budget.max_model_calls - usage.model_calls
@@ -148,7 +151,7 @@ def _reserve_budgets(
         raise SchedulingError("remaining session budget cannot fund the ready set")
     per_models = min(20, remaining_models // count)
     per_tools = min(20, remaining_tools // count)
-    per_tokens = min(60_000, remaining_tokens // count)
+    per_tokens = min(max_tokens_per_task, remaining_tokens // count)
     remaining_mutations = max(0, budget.max_mutations - usage.mutations)
     remaining_revisions = max(0, budget.max_revisions - usage.revisions)
     mutation_slots = sum(mutating)

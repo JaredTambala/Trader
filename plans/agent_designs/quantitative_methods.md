@@ -507,11 +507,12 @@ diagnostics to research/evaluation owners.
 The role has the following minimum capability set, with exact adapter registrations pinned by the shared
 authoring contract and tool-catalogue digest before runtime execution.
 
-Methods uses the six capabilities below. The Supervisor reads source passages and passes checked rules to Methods.
+Methods reads the admitted source corpus and returns field bindings to the Supervisor. A subsequent definition request can select the verified fields.
 The independent formal validator rechecks the selected source against the proposed values.
 
 | Capability | Canonical tool and owner | Permitted phase/effect |
 | --- | --- | --- |
+| Locate and read approved component evidence | `research_search_component_evidence` and `research_get_component_evidence`, Quantitative Methods | Read-only within the configured corpus |
 | Read an admitted exact definition | `research_get_component`, Methodology | Investigation; read only. |
 | Propose an original semantic definition or explicit successor | `research_define_component`, Methodology | Construction; immutable artifact mutation under definition-work authority. |
 | Independently validate exact semantics and construct frozen reference cases | `research_validate_component`, Methodology | Review; deterministic calculation and immutable evidence retention. |

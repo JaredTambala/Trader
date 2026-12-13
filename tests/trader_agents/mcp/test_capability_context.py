@@ -24,7 +24,6 @@ from trader_agents import (
 )
 from trader_agents.mcp.client import McpSessionBinding
 from trader_agents.mcp.runtime import load_role_tools
-from trader_mcp.catalogue.definitions import COMPONENT_TOOL_DESCRIPTIONS, DATA_TOOL_DESCRIPTIONS
 from tests.trader_agents.application_runtime.support.conversation import proposal_sequence, setup, start
 from tests.trader_agents.support.runtime_contracts import _session
 
@@ -49,22 +48,11 @@ def test_discovered_capabilities_separate_registration_approval_and_workflow():
                 McpSessionBinding(sdk, AgentRole.RESEARCH_COORDINATOR, 5),
                 catalogue=first_slice_tool_catalogue(), ledger=ledger,
             )
-            return tools.specialist_capabilities(purpose=session.purpose, approval_policy=session.approval_policy)
+            return tools.registered_names
 
-    groups = anyio.run(describe)
-    assert {group["role"] for group in groups} == {"data_research", "strategy_engineering"}
-    data = next(group for group in groups if group["role"] == "data_research")
-    entries = {tool["name"]: tool for tool in data["tools"]}
-    assert entries["data_get_inventory"]["registered"]
-    assert entries["data_get_inventory"]["description"] == DATA_TOOL_DESCRIPTIONS["data_get_inventory"]
-    assert not entries["data_create_research_snapshot"]["registered"]
-    assert entries["data_ensure_loaded"]["registered"]
-    assert entries["data_ensure_loaded"]["approval_key"] == "data_loading"
-    assert not entries["data_ensure_loaded"]["session_approval_satisfied"]
-    names = {tool["name"] for group in groups for tool in group["tools"]}
-    assert "unassigned_tool" not in names and "research_define_component" not in names
-    assert "coding_get_candidate_write_status" not in names
+    assert not anyio.run(describe)
     assert ledger.usage.tool_calls == 0
+
 
 
 def test_discovery_failure_does_not_fabricate_an_operational_catalogue():
@@ -91,14 +79,10 @@ def test_supervisor_delegation_executes_real_mcp_and_returns_its_evidence():
     result = anyio.run(worker.run_pending, state.conversation_id)
     assert result.turns[-1].role == "research_coordinator"
     supervisor = script.contexts[0]
-    groups = {group["role"]: group for group in supervisor["specialist_capabilities"]}
+    groups = {group["role"]: group for group in supervisor["allowed_responsibilities"]}
     assert set(groups) == {"quant_methods_agent", "strategy_engineering"}
-    methods = {tool["name"]: tool for tool in groups["quant_methods_agent"]["tools"]}
-    assert methods["research_define_component"]["registered"]
-    assert methods["research_define_component"]["session_approval_satisfied"]
-    assert methods["research_define_component"]["description"] == COMPONENT_TOOL_DESCRIPTIONS["research_define_component"]
-    assert "research_register_strategy_implementation" not in {
-        tool["name"] for tool in groups["strategy_engineering"]["tools"]}
+    assert all("tools" not in group and group["responsibility"] for group in groups.values())
+    assert "specialist_capabilities" not in supervisor
     assert "research_define_component" not in set(script.requests[0].tool_names)
     assert {name for role, name, _ in calls if role == "quant_methods_agent"} >= {
         "research_define_component", "research_validate_component", "research_get_component_brief"}

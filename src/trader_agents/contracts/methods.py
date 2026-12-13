@@ -182,6 +182,13 @@ class MethodsLimits(StrictPublicModel):
     max_artifact_bytes: int = Field(strict=True, ge=1000, le=64_000)
 
 
+class FailedFormalCheck(StrictPublicModel):
+    """The saved report and actionable reasons for correcting the selected predecessor."""
+
+    report_ref: CanonicalEvidenceRef
+    blockers: tuple[Annotated[str, Field(min_length=1, max_length=2000)], ...] = Field(min_length=1, max_length=32)
+
+
 class MethodsRequest(StrictPublicModel):
     """One exact attributed request, including valid idea-first incomplete entries."""
 
@@ -195,6 +202,7 @@ class MethodsRequest(StrictPublicModel):
     authority: MethodsAuthority
     budget: MethodsLimits
     predecessor_ref: CanonicalEvidenceRef | None = None
+    failed_check: FailedFormalCheck | None = Field(default=None, exclude_if=lambda check: check is None)
 
     @property
     def request_id(self) -> str:
@@ -220,6 +228,13 @@ class MethodsRequest(StrictPublicModel):
             raise ValueError("pinned interface is incompatible with the requested component kind")
         if self.predecessor_ref is not None and self.predecessor_ref.artifact_type != "component_definition":
             raise ValueError("a semantic predecessor must be a component definition")
+        if self.failed_check is not None and (
+            self.interface_contract.input_kind != "ohlcv_bars" or self.predecessor_ref is None
+            or self.failed_check.report_ref.artifact_type != "component_formal_report"
+            or self.predecessor_ref not in self.delegation.required_input_refs
+            or self.failed_check.report_ref not in self.delegation.required_input_refs
+        ):
+            raise ValueError("a bar correction requires its admitted predecessor and failed formal report")
         revisions = [answer.resulting_revision for answer in self.question_answers]
         if revisions != sorted(set(revisions)) or any(revision > self.working_revision for revision in revisions):
             raise ValueError("human answers must be in conversation order and precede or match this request")

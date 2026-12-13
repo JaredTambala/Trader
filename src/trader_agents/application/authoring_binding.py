@@ -28,7 +28,7 @@ from trader_agents.contracts.authoring import AuthoringDelegationChoice, Authori
 from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
 from trader_agents.contracts.domain import AgentRole, CanonicalEvidenceRef, SpecialistDelegation, SpecialistReturn
 from trader_agents.contracts.methods import (
-    METHODS_ARTIFACT_TYPES, MethodsAuthority, MethodsInterface, MethodsLimits, MethodsRequest, ComponentResearchEntry,
+    METHODS_ARTIFACT_TYPES, FailedFormalCheck, MethodsAuthority, MethodsInterface, MethodsLimits, MethodsRequest, ComponentResearchEntry,
 )
 from trader_agents.mcp.client import McpSessionBinding
 from trader_agents.mcp.policy import PolicyViolation
@@ -362,7 +362,19 @@ class BoundAuthoringExecution:
         answers = tuple(item.reply for item in invocation.prior_clarifications)
         if invocation.answer:
             answers += (invocation.answer,)
-        return MethodsRequest(delegation=delegation, working_revision=invocation.turn_revision,
+        failed_check = None
+        if interface.input_kind == "ohlcv_bars" and invocation.context.selected_ref is not None:
+            for reference in invocation.context.evidence_refs:
+                if reference.artifact_type != "component_formal_report":
+                    continue
+                report = self.decisions.evidence.get_formal_report(reference)
+                if report.get("definition") != invocation.context.selected_ref.to_dict():
+                    raise PolicyViolation("methods_report_target_changed", "Select the formal report for this exact definition.")
+                if report.get("valid") is False:
+                    if failed_check is not None or report.get("validator_sha256") != interface.validator_sha256:
+                        raise PolicyViolation("methods_report_ambiguous", "Select one current failed report for this definition.")
+                    failed_check = FailedFormalCheck(report_ref=evidence_reference(reference), blockers=report["blockers"])
+        return MethodsRequest(delegation=delegation, working_revision=invocation.turn_revision, failed_check=failed_check,
             component_kind=kind, purpose=purpose,
             entry=ComponentResearchEntry(public_event_id=invocation.turn_id, constraints=constraints,
                 known_rules=task.source_rules, evidence_notes=task.evidence_notes, book_links=task.book_links,

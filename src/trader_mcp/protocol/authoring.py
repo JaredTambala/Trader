@@ -41,8 +41,8 @@ CODING_WRITE_TOOLS = frozenset({
 })
 AUTHORING_READ_TOOLS = CONVERSATION_READ_TOOLS | COMPONENT_READ_TOOLS | CATALOGUE_READ_TOOLS | CODING_READ_TOOLS | COMPONENT_EVIDENCE_TOOLS
 ROLE_TOOL_POLICY = {
-    "research_coordinator": CONVERSATION_READ_TOOLS | COMPONENT_READ_TOOLS | CATALOGUE_READ_TOOLS | COMPONENT_EVIDENCE_TOOLS,
-    "quant_methods_agent": frozenset({
+    "research_coordinator": CONVERSATION_READ_TOOLS,
+    "quant_methods_agent": COMPONENT_EVIDENCE_TOOLS | frozenset({
         "research_define_component", "research_validate_component", "research_get_component",
         "research_get_component_brief", "research_get_component_work", "research_get_component_receipt",
     }),

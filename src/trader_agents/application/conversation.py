@@ -27,6 +27,7 @@ from trader_agents.contracts.authoring import (
 )
 from trader_agents.contracts.domain import AgentRole, AgenticSliceResult, SpecialistDelegation, SpecialistReturn
 from trader_agents.contracts.methods import MethodsQuestion, MethodsQuestionAnswer
+from trader_agents.coordination.assignment import selected_result
 from trader_agents.coordination.source_review import observed_books
 from trader_agents.coordination.coordinator import ResearchCoordinator
 from trader_agents.coordination.proposal_review import ProposalReview
@@ -182,6 +183,9 @@ class ConversationAuthoringWorker:
                 return self.conversations.read(conversation_id)
             try:
                 invocation = self._invocation(state, turn, attempt.attempt_id, writer)
+                previous = await self._previous_result(state, turn)
+                if previous is not None:
+                    invocation = invocation.model_copy(update={"previous_result": previous})
             except (ValueError, RuntimeError):
                 self.conversations.resolve_attempt(conversation_id, attempt_id=attempt.attempt_id,
                     writer_id=writer, status=AttemptStatus.FAILED,
@@ -374,6 +378,43 @@ class ConversationAuthoringWorker:
                for item in delegations):
             raise ConversationConflict("saved Supervisor retained conflicting Engineering delegations")
         return tuple(engineering.values())
+
+    async def _previous_result(self, state: PublicConversation, turn: PublicTurn):
+        """Bind a follow-up to an owner-visible specialist reply and its verified evidence."""
+        selected_id = turn.context.result_turn_id
+        if selected_id is None and turn.intent not in {PublicIntent.REVISE, PublicIntent.ANSWER}:
+            return None
+        history = [item for item in state.turns if item.sequence < turn.sequence and item.delegation_id]
+        if selected_id is not None:
+            candidates = [item for item in history if item.turn_id == selected_id]
+        elif turn.question:
+            candidates = [item for item in history if item.delegation_id == turn.question.delegation_id]
+        elif turn.context.selected_ref:
+            candidates = [item for item in history if turn.context.selected_ref in item.context.evidence_refs]
+        else:
+            candidates = []
+        if not candidates and selected_id is None:
+            return None
+        if len(candidates) != 1:
+            raise ConversationConflict("Select the exact specialist reply to continue")
+        reply = candidates[0]
+        if turn.context.selected_ref and turn.context.selected_ref not in (
+            *reply.context.evidence_refs, reply.context.selected_ref
+        ):
+            raise ConversationConflict("The selected version does not belong to this specialist reply")
+        prior = await self._checkpoint(self.session_id(reply.attempt_id))
+        if not prior or reply.delegation_id not in prior["authoring"]["verified_delegation_ids"]:
+            raise ConversationConflict("The selected result has no verified public handoff")
+        result = selected_result(prior, reply.delegation_id)
+        for later in history:
+            if later.sequence <= reply.sequence or later.role != reply.role:
+                continue
+            next_checkpoint = await self._checkpoint(self.session_id(later.attempt_id))
+            if next_checkpoint:
+                successor = selected_result(next_checkpoint, later.delegation_id)
+                if successor.assignment_id == result.assignment_id:
+                    raise ConversationConflict("The assignment has a newer result; select its current revision")
+        return result
 
     async def _checkpoint(self, session_id: str) -> dict[str, Any]:
         saved = await self.checkpointer.aget_tuple(coordinator_thread_config(session_id))

@@ -280,8 +280,7 @@ def _authoring_read_definitions(role: AgentRole) -> list[ToolDefinition]:
     names = {"research_get_component", "research_get_component_brief", "research_get_component_work",
              "research_get_component_attempt", "research_get_component_receipt"}
     if role == AgentRole.RESEARCH_COORDINATOR:
-        names |= {"research_get_conversation", "research_get_conversation_history",
-                  "research_search_component_evidence", "research_get_component_evidence"}
+        names = {"research_get_conversation", "research_get_conversation_history"}
     phases = tuple(AgentPhase) if role == AgentRole.RESEARCH_COORDINATOR else (
         AgentPhase.INVESTIGATE, AgentPhase.CONSTRUCT, AgentPhase.ADMIT, AgentPhase.TERMINAL)
     return [ToolDefinition(name=name, role=role, expected_owner=agent_owner_for_tool(name),
@@ -292,7 +291,8 @@ def _authoring_read_definitions(role: AgentRole) -> list[ToolDefinition]:
 def _methods_definitions() -> list[ToolDefinition]:
     """Expose formal meaning only, without coding, conversations or outcome evidence."""
     names = {"research_get_component", "research_get_component_brief", "research_get_component_work",
-             "research_get_component_receipt", "research_define_component", "research_validate_component"}
+             "research_get_component_receipt", "research_define_component", "research_validate_component",
+             "research_search_component_evidence", "research_get_component_evidence"}
     phases = (AgentPhase.INVESTIGATE, AgentPhase.CONSTRUCT, AgentPhase.REVIEW)
     return [ToolDefinition(name=name, role=AgentRole.QUANTITATIVE_METHODS, expected_owner=agent_owner_for_tool(name),
         description=COMPONENT_TOOL_DESCRIPTIONS[name], side_effect=side_effect_for_operation(name), phases=phases,

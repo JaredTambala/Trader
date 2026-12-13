@@ -384,8 +384,7 @@ it does not need another recovery read. Repeated equivalent calls still stop at 
 
 A `methods_needs_human` issue carries a strict attributed question for Coordinator. A
 `methods_awaiting_acceptance` issue carries real reviewable proposal refs. Construct a new exact invocation after a
-human answer or acceptance. For a source-backed field, ask the Supervisor to search the approved corpus and read
-the matching chunk. The Supervisor selects the supported field names in `task.source_fields`. When notes disagree, the Methods assignment carries the alternatives and their passage references for human review. Methods receives the observed field, exact value and binding through `ComponentResearchEntry`.
+human answer or acceptance. For a source-backed field, ask the Supervisor to delegate the source question to Methods. Methods searches the approved corpus and reads the matching chunk. The Supervisor selects the supported field names in `task.source_fields`. When notes disagree, the Methods assignment carries the alternatives and their passage references for human review. Methods receives the observed field, exact value and binding through `ComponentResearchEntry`.
 The proposed definition retains the source origin alongside original rules and evidence notes. Check its formal
 report and resolve any material gaps before accepting an exact definition. Hosted-model qualification is separate.
 
@@ -471,3 +470,9 @@ At handoff, compare the accepted definition, independent cases and exact checked
 still available in the Console. An implementation result can be ready for review while the user's adoption
 decision is still pending. The [qualification guide](qualification.md) follows this distinction through a
 retained browser and worker reopening.
+
+### Continue a reviewed specialist result
+
+In the same component conversation, submit a revision with the returned definition as `context.selected_ref` and the specialist reply's `turn_id` as `context.result_turn_id`. Include the formal report for that definition. Trader reopens the original assignment and checks the current working record. Review the successor and its fresh report before accepting its meaning.
+
+For an interrupted research session, `OperatorResponse.result_request_id` selects the reviewed specialist delegation. A single reviewed result can be selected implicitly by an approved answer. A read-only Data follow-up can answer from the original dataset and quality evidence. Its answer and its verdict on dataset fitness remain separately visible.

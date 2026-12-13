@@ -1,0 +1,222 @@
+"""Researcher-selected Data continuation through the real Coordinator, Data graph and MCP.
+
+A controlled HTTP peer and local DuckDB bars exercise a retained incomplete dataset and a
+read-only follow-up. No provider downloads, paid inference or broker activity are involved.
+"""
+
+from dataclasses import replace
+from datetime import datetime, timedelta
+
+import anyio
+import httpx
+from langgraph.checkpoint.memory import InMemorySaver
+
+from trader_agents import OperatorResponse, development_model_profiles
+from trader_agents.checkpointing.domain import coordinator_thread_config
+from trader_agents.model_runtime.profiles import NEMOTRON_ULTRA_MODEL_PROFILE_ID
+from trader_agents.model_runtime.providers import open_chat_model
+from trader_research.foundation import InMemoryResearchArtifactStore
+from tests.support.duckdb_store import DuckDBEventStore
+from tests.trader_agents.support.coordinator_runtime import CoordinatorTools
+from tests.trader_agents.support.delegation_wire import WirePeer
+from tests.trader_agents.support.native_data import (
+    data_agent,
+    data_request,
+    inventory,
+    phase,
+    quality,
+    seed_bars,
+    snapshot,
+)
+from tests.trader_agents.support.native_model import native_final
+from tests.trader_agents.support.runtime_contracts import _task
+
+
+def test_data_continues_the_reviewed_coverage_result(tmp_path):
+    """A read-only answer cites the original dataset and quality report and replays without a new operation."""
+    anyio.run(_exercise, tmp_path)
+
+
+async def _exercise(tmp_path):
+    profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
+    initial = "Report hourly coverage for the approved SPY and QQQ dataset."
+    follow = "For that dataset, which hourly observation is missing for QQQ?"
+    finding = "QQQ is missing its 2025-01-02 16:00 UTC hourly observation."
+    payload = data_request(session_id="coverage-assignment")
+    old = payload["session"]
+    session = replace(
+        old,
+        objective=initial,
+        success_definition="Identify coverage and answer the operator's follow-up.",
+        model_profile_id=profile.profile_id,
+        approval_policy={},
+        implementation_specification=None,
+        implementation_ref="research://implementation_version/existing-input",
+        budget=replace(
+            old.budget,
+            max_model_calls=36,
+            max_tokens=800_000,
+            max_tool_calls=80,
+            max_duration_seconds=1800,
+            max_mutations=16,
+            max_revisions=10,
+        ),
+    )
+
+    def agenda(prior):
+        task = _task(
+            "gap-detail" if prior else "coverage",
+            "data_research",
+            mutation_requested=not prior,
+            work_kind="investigate" if prior else "complete",
+            scope_item_ids=["prices"],
+        )
+        task = task.model_copy(update={"question": follow if prior else initial})
+        return native_final(
+            "StrategyResearchAgenda",
+            {
+                "objective_summary": task.question,
+                "material_ambiguities": [],
+                "tasks": [task.model_dump(mode="json")],
+            },
+        )
+
+    def conclude(public):
+        if prior := public["assignment"]["previous_result"]:
+            facts = [
+                next(
+                    fact
+                    for fact in prior["findings"]
+                    if fact.startswith("QQQ is missing")
+                )
+            ]
+        else:
+            snapshot = next(
+                row["summary"]
+                for row in public["observations"]
+                if row["tool_name"] == "data_create_research_snapshot"
+            )
+            by_symbol = {
+                r["symbol"]: r
+                for r in snapshot["data_quality_report"]["symbols_detail"]
+            }
+            spy, qqq = by_symbol["SPY"], by_symbol["QQQ"]
+            first_ts, last_ts = (
+                datetime.fromisoformat(qqq[k]) for k in ("first_ts", "last_ts")
+            )
+            assert (
+                spy["complete"]
+                and qqq["bar_count"] == 2
+                and qqq["missing_bar_count"] == 1
+            )
+            assert last_ts - first_ts == timedelta(hours=2)
+            missing = first_ts + timedelta(hours=1)
+            facts = [
+                f"SPY has {spy['bar_count']} of {spy['expected_bar_count']} bars. QQQ has {qqq['bar_count']} of {qqq['expected_bar_count']}.",
+                f"QQQ is missing its {missing:%Y-%m-%d %H:%M} UTC hourly observation.",
+            ]
+        return native_final(
+            "SpecialistConclusion",
+            {
+                "status": "partial",
+                "findings": facts,
+                "answered_questions": [public["assignment"]["specialist_question"]],
+                "evidence_refs": public["evidence_refs"],
+            },
+        )
+
+    def review(public):
+        returned = public["all_specialist_returns"][-1]
+        done = len(public["all_specialist_returns"]) > 1
+        return native_final(
+            "CoordinatorDecision",
+            {
+                "action": "conclude" if done else "ask_operator",
+                "summary": returned["findings"][0],
+                "reviewed_delegation_ids": [returned["delegation_id"]],
+                "cited_evidence_refs": returned["evidence_refs"],
+                "criteria_applied": ["Coverage of the exact dataset"],
+                "operator_question": None
+                if done
+                else "Which coverage detail should I examine?",
+                "permitted_next_actions": ["inspect the selected dataset"],
+            },
+        )
+
+    peer = WirePeer(
+        [
+            lambda _: agenda(False),
+            lambda _: inventory(),
+            lambda _: quality(),
+            lambda _: phase("review"),
+            lambda _: snapshot(),
+            conclude,
+            review,
+            lambda _: agenda(True),
+            conclude,
+            review,
+        ]
+    )
+    events = DuckDBEventStore(str(tmp_path / "bars.duckdb"))
+    seed_bars(events, variant="incomplete")
+    store = InMemoryResearchArtifactStore()
+    saver = InMemorySaver()
+    calls = []
+    async with open_chat_model(
+        profile,
+        environment={"TRADER_AGENTS_LLM_API_KEY": "offline-fixture"},
+        transport=httpx.MockTransport(peer.reply),
+    ) as model:
+        async with data_agent(events, store, payload, [], calls, model=model) as (
+            data,
+            _,
+        ):
+            fixture = CoordinatorTools(store)
+            async with fixture.runtime(
+                session, [], checkpointer=saver, data=data
+            ) as runtime:
+                runtime.coordinator.model = model
+                await runtime.start(session)
+                peer.save(tmp_path, "data")
+                config = coordinator_thread_config(session.session_id)
+
+                async def checkpoint():
+                    return (await saver.aget_tuple(config)).checkpoint["channel_values"]
+
+                state = await checkpoint()
+                assert state["pending_interrupt"], state.get("decision")
+                (first,) = state["specialist_returns"]
+                assert (
+                    first["findings"][-1] == finding
+                    and len(first["evidence_refs"]) == 2
+                )
+                response = OperatorResponse(
+                    approved=True,
+                    answer=follow,
+                    operator_id=session.operator_id,
+                    result_request_id=first["delegation_id"],
+                )
+                count = len(calls)
+                await runtime.resume(session, response)
+                peer.save(tmp_path, "data")
+                state = await checkpoint()
+                assert state["decision"]["action"] == "conclude", state["decision"]
+                assert len(state["specialist_returns"]) == 2, state.get("decision")
+                second = state["specialist_returns"][-1]
+                assert (
+                    second["findings"] == [finding]
+                    and first["evidence_refs"] == second["evidence_refs"]
+                )
+                peer.save_results(
+                    tmp_path,
+                    "data",
+                    [(state, first["delegation_id"]), (state, second["delegation_id"])],
+                )
+                assert count == len(calls)
+                before = len(peer.exchanges)
+                replay = await runtime.resume(session, response)
+                assert (
+                    replay.status == "completed"
+                    and replay.data_return.delegation_id == second["delegation_id"]
+                )
+                assert len(peer.exchanges) == before and len(calls) == count

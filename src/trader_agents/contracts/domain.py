@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, GetJsonSchemaHandler, model_v
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from trader_research.foundation import stable_research_id
+from trader_research.foundation import json_payload_hash, stable_research_id
 
 from .responsibilities import TaskRole, TaskWorkKind, task_work_kinds, validate_task_responsibility
 
@@ -274,6 +274,23 @@ class StrategyResearchAgenda(CoordinatorAgenda[StrategyResearchTask]):
     """Strategy-purpose model choice with the unchanged canonical agenda fields."""
 
 
+class AssignmentResult(StrictPublicModel):
+    """Public result selected by the host when continuing an existing assignment."""
+
+    assignment_id: str = Field(min_length=1, max_length=200)
+    request_id: str = Field(min_length=1, max_length=200)
+    role: TaskRole
+    result_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    status: str
+    findings: tuple[str, ...]
+    answered_questions: tuple[str, ...] = ()
+    advisory_next_actions: tuple[str, ...] = ()
+    uncertainty: tuple[str, ...] = ()
+    unresolved_questions: tuple[str, ...]
+    blockers: tuple[PublicIssue, ...]
+    evidence_refs: tuple[CanonicalEvidenceRef, ...]
+
+
 class SpecialistDelegation(StrictPublicModel):
     """Deterministically admitted specialist invocation boundary."""
 
@@ -282,6 +299,8 @@ class SpecialistDelegation(StrictPublicModel):
     branch_id: str = Field(min_length=1, max_length=200)
     attempt_id: str = Field(min_length=1, max_length=200)
     task: AgendaTaskProposal
+    researcher_instruction: str | None = Field(default=None, min_length=1, max_length=12000, exclude_if=lambda value: value is None)
+    previous_result: AssignmentResult | None = Field(default=None, exclude_if=lambda value: value is None)
     required_input_refs: list[CanonicalEvidenceRef] = Field(
         default_factory=list, max_length=16
     )
@@ -295,6 +314,24 @@ class SpecialistDelegation(StrictPublicModel):
     reserved_mutations: int = Field(ge=0, strict=True)
     reserved_revisions: int = Field(ge=0, strict=True)
     expected_information_gain: str = Field(min_length=1, max_length=600)
+
+
+    @property
+    def assignment_id(self) -> str:
+        """Identify the original assignment across distinct admitted requests."""
+        return self.previous_result.assignment_id if self.previous_result else self.delegation_id
+
+    def handoff(self) -> dict[str, Any]:
+        """Project the shared host-issued input visible to every delegated specialist."""
+        return {
+            "assignment_id": self.assignment_id,
+            "request_id": self.delegation_id,
+            "role": self.task.role,
+            "researcher_instruction": self.researcher_instruction,
+            "specialist_question": self.task.question,
+            "required_input_refs": [ref.model_dump(mode="json") for ref in self.required_input_refs],
+            "previous_result": self.previous_result.model_dump(mode="json") if self.previous_result else None,
+        }
 
 
 class SpecialistStatus(str, Enum):
@@ -330,6 +367,21 @@ class SpecialistReturn(StrictPublicModel):
     blockers: list[PublicIssue] = Field(default_factory=list, max_length=16)
     advisory_next_actions: list[str] = Field(default_factory=list, max_length=12)
     budget_used: BudgetUsage
+
+    def for_follow_up(self, grant: SpecialistDelegation) -> AssignmentResult:
+        """Bind a verified public result to its original grant and stable assignment."""
+        if (self.session_id, self.branch_id, self.delegation_id, self.attempt_id, self.role) != (
+            grant.session_id, grant.branch_id, grant.delegation_id, grant.attempt_id, grant.task.role
+        ):
+            raise ValueError("The returned result does not belong to the selected assignment request")
+        return AssignmentResult(
+            assignment_id=grant.assignment_id, request_id=self.delegation_id, role=grant.task.role,
+            result_digest=json_payload_hash(self.model_dump(mode="json")), status=self.status.value,
+            findings=tuple(self.findings), answered_questions=tuple(self.answered_questions),
+            advisory_next_actions=tuple(self.advisory_next_actions), uncertainty=tuple(self.uncertainty),
+            unresolved_questions=tuple(self.unresolved_questions),
+            blockers=tuple(self.blockers), evidence_refs=tuple(self.evidence_refs),
+        )
 
     @model_validator(mode="after")
     def validate_status_evidence(self) -> "SpecialistReturn":
@@ -413,10 +465,10 @@ class CoordinatorDecision(StrictPublicModel):
     def validate_action_fields(self) -> "CoordinatorDecision":
         """Require action-specific public evidence and escalation fields."""
         if self.action is CoordinatorAction.REPLY and (
-            self.reviewed_delegation_ids or self.cited_evidence_refs or self.affected_task_ids
+            self.cited_evidence_refs or self.affected_task_ids
             or self.expected_information_gain or self.blockers or self.permitted_next_actions
         ):
-            raise ValueError("a conversational reply cannot review research work or grant a next action")
+            raise ValueError("a conversational reply cannot authorize work or advance a research agenda")
         if self.action is CoordinatorAction.ASK_OPERATOR and not self.operator_question:
             raise ValueError("ask_operator decision requires operator_question")
         if self.action is not CoordinatorAction.ASK_OPERATOR and self.operator_question:
@@ -501,6 +553,7 @@ class OperatorResponse(StrictPublicModel):
     approved: bool
     answer: str = Field(min_length=1, max_length=2_000)
     operator_id: str = Field(min_length=1, max_length=200)
+    result_request_id: str | None = Field(default=None, min_length=1, max_length=200, exclude_if=lambda value: value is None)
 
 
 class OperatorCancellation(StrictPublicModel):
@@ -686,6 +739,8 @@ def build_delegation(
     reserved_mutations: int,
     reserved_revisions: int,
     attempt: int,
+    previous_result: AssignmentResult | None = None,
+    researcher_instruction: str | None = None,
 ) -> SpecialistDelegation:
     """Build one content-derived specialist delegation.
 
@@ -702,6 +757,8 @@ def build_delegation(
         reserved_mutations: Maximum mutating calls assigned to this invocation.
         reserved_revisions: Maximum material revisions assigned to this invocation.
         attempt: Positive immutable attempt number for the task.
+        previous_result: Host-verified public result selected for a follow-up.
+        researcher_instruction: Verbatim user instruction admitted for this request.
 
     Returns:
         Strict delegation with content-derived delegation and attempt IDs.
@@ -718,12 +775,19 @@ def build_delegation(
         "permitted_side_effects": permitted_side_effects,
         "attempt": attempt,
     }
+    if researcher_instruction is not None:
+        identity["researcher_instruction"] = researcher_instruction
+    if previous_result is not None:
+        if task.role != previous_result.role:
+            raise ValueError("A follow-up must go to the specialist that owns the selected assignment")
+        identity["previous_result"] = previous_result.model_dump(mode="json")
     delegation_id = stable_research_id("specialist_delegation", identity)
     attempt_id = stable_research_id(
         "specialist_attempt",
         {"delegation_id": delegation_id, "attempt": attempt},
     )
     return SpecialistDelegation(
+        previous_result=previous_result, researcher_instruction=researcher_instruction,
         delegation_id=delegation_id,
         session_id=session_id,
         branch_id=branch_id,

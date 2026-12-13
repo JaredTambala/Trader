@@ -57,7 +57,9 @@ def test_conversation_reply_and_evidence_review_are_distinct():
     assert AuthoringDecision(action="reply", **fields).summary == fields["summary"]
     with pytest.raises(ValueError, match="requires canonical evidence"):
         AuthoringDecision(action="conclude", **fields)
-    for effects in ({"reviewed_delegation_ids": ["engineering"]}, {"permitted_next_actions": ["implement"]}):
+    attributed = AuthoringDecision(action="reply", **fields, reviewed_delegation_ids=["investigation"])
+    assert attributed.reviewed_delegation_ids == ["investigation"]
+    for effects in ({"affected_task_ids": ["engineering"]}, {"permitted_next_actions": ["implement"]}):
         with pytest.raises(ValueError, match="conversational reply"):
             AuthoringDecision(action="reply", **fields, **effects)
 

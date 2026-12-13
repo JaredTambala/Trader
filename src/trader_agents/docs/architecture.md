@@ -635,14 +635,13 @@ stops before reservation. If an earlier recheck failed, the operator must select
 that later implementation and report and grant one more check. The worker
 verifies the same original author, package and bytes. Trader links the operation to the public attempt before dispatch. Reopening a linked turn reads its receipt. If the outcome is uncertain the conversation stays fenced. A terminal result links the checked implementation and independent report to the same turn. Adoption remains a human decision.
 
-### Supervisor source reads in component authoring
+### Delegation and continuation
 
-The Supervisor searches a host-selected corpus through scoped MCP and reads an exact passage. The next
-model request receives the excerpt as untrusted context. The checkpoint retains the chunk identity, generation,
-binding and typed field value. After recovery the Supervisor can reread the passage if it needs the prose.
-Delegation compares each source-supported rule against successful complete reads in the bounded observation
-history. Methods preserves its source binding and evidence notes in the definition. Independent formal validation
-reopens the exact source before an accepted definition can progress to Engineering.
+Both Supervisor workflows send an admitted grant through the Deep Agents `task` dispatcher. Trader binds the specialist role and permitted effects before dispatch. The child reads one host-issued request. The Coordinator reviews the specialist’s typed public return and verifies its evidence independently through MCP.
+
+The first request establishes an `assignment_id`. A follow-up has a distinct `request_id` and carries the selected result's request ID, digest, findings, unresolved questions and exact evidence pins. The component worker resolves the public reply against its original attempt checkpoint. A strategy session resolves the reviewed specialist result inside its owning session. A repeat of a completed operation returns its receipt. A superseded selection, wrong owner or changed evidence stops the continuation.
+
+Methods searches the host-selected corpus through scoped MCP and reads an exact passage. Its live model receives the excerpt as untrusted context. The checkpoint retains the chunk identity, generation, binding and typed field value. After the result is verified, the Supervisor can select supported fields for the next Methods assignment. Formal validation reopens the exact source before acceptance.
 
 ### Specialist normalization boundary
 

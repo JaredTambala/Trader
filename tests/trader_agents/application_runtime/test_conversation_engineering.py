@@ -107,23 +107,13 @@ class _ConversationScript:
         if not public["specialist_returns"]:
             assert not self.recovery, "recovery must retain the original delegation"
             if self.read_authority:
-                invocation = public["turn"]
-                receipt = self.observed.outputs.get("research_get_component_receipt", {}).get("data", {}).get("receipt")
-                reads = [
-                    ("research_get_component_receipt", {"receipt_id": invocation["authorization_receipt_id"]}),
-                    ("research_get_component_receipt", {"receipt_id": invocation["meaning_receipt_id"]}),
-                    ("research_get_component_brief", {"definition_ref": invocation["context"]["selected_ref"],
-                        "formal_report_ref": receipt["pins"]["formal_report_ref"] if receipt else None}),
-                    ("research_get_component_work", {}),
-                ]
+                reads = [("research_get_conversation", {}), ("research_get_conversation_history", {})]
                 completed = [call for call in self.observed.calls if call[1] in {name for name, _ in reads}]
                 if len(completed) < len(reads):
                     name, arguments = reads[len(completed)]
                     return native_tool_call(name, arguments, call_id=f"authority-read-{len(completed)}")
                 assert [item["tool_name"] for item in public["observations"]] == [name for name, _ in reads]
                 assert all(item["ok"] for item in public["observations"])
-                assert public["observations"][0]["summary"]["receipt"]["receipt_id"] == invocation["authorization_receipt_id"]
-                assert public["observations"][1]["summary"]["receipt"]["receipt_id"] == invocation["meaning_receipt_id"]
             choice = delegate(public, role="strategy_engineering", kind=None, mutation=True)
             arguments = choice.tool_calls[0]["args"]
             brief = arguments
@@ -173,7 +163,7 @@ def _coding_transport(worker, canonical, coding, observed):
 
 @pytest.mark.parametrize("stop_after_completion,read_authority,restated_question",
     [(False, False, False), (True, False, False), (False, True, False), (False, False, True)],
-    ids=["recover", "stop_after_check", "four_authority_reads", "overlong-engineering-question"])
+    ids=["recover", "stop_after_check", "conversation_reads", "overlong-engineering-question"])
 def test_conversation_recovers_actual_checked_source_without_second_execution(tmp_path, stop_after_completion, read_authority, restated_question):
     """Recovery joins checked evidence, or an owner stop closes it without more agent calls."""
     canonical = bar_context(context(), with_grant=False)

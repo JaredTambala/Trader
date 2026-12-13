@@ -138,6 +138,7 @@ class ConversationContext(_PublicValue):
     """Exact selection and evidence captured at submission, independent of panes."""
 
     selected_ref: ArtifactReference | None = None
+    result_turn_id: str | None = Field(default=None, min_length=1, max_length=200, exclude_if=lambda value: value is None)
     evidence_refs: tuple[ArtifactReference, ...] = Field(default=(), max_length=24)
 
     @field_validator("selected_ref")

@@ -17,7 +17,7 @@ from pydantic import Field, model_validator
 from trader_research.foundation import BookLink, json_payload_hash
 from trader_research.governance import AgentBudget, ConversationContext, PublicIntent, QuestionReference
 
-from .domain import CanonicalEvidenceRef, ComponentAuthoringTask, CoordinatorAction, CoordinatorDecision, PublicIssue, ResearchQuestionTask, ResearchTaskFields, StrictPublicModel, ToolObservation
+from .domain import AssignmentResult, CanonicalEvidenceRef, ComponentAuthoringTask, CoordinatorAction, CoordinatorDecision, PublicIssue, ResearchQuestionTask, ResearchTaskFields, StrictPublicModel, ToolObservation
 from .responsibilities import EngineeringWork, MethodsWork
 from .methods import MethodsQuestionAnswer, MethodsRule, SEMANTIC_FIELDS, semantic_field
 
@@ -66,6 +66,7 @@ class AuthoringInvocation(StrictPublicModel):
     question: QuestionReference | None = None
     answer: MethodsQuestionAnswer | None = None
     question_text: str | None = Field(default=None, max_length=2000)
+    previous_result: AssignmentResult | None = Field(default=None, exclude_if=lambda value: value is None)
     prior_books: tuple[BookLink, ...] = Field(default=(), max_length=32)
     prior_clarifications: tuple[PriorClarification, ...] = Field(default=(), max_length=24)
     original_idea: str | None = Field(default=None, max_length=12_000)
@@ -217,7 +218,7 @@ class AuthoringDecision(CoordinatorDecision):
     """Final public review of the exact admitted component-authoring turn."""
 
     action: Literal[CoordinatorAction.REPLY, CoordinatorAction.CONCLUDE, CoordinatorAction.ASK_OPERATOR, CoordinatorAction.STOP_FAIL_CLOSED] = Field(
-        description="Use reply for an ordinary answer in summary without specialist work, citations or next actions. "
+        description="Use reply for an ordinary answer or a verified read-only investigation. Include reviewed delegation IDs for returned work. "
         "Use ask_operator to return a specialist question or present a formally validated proposal "
         "awaiting human meaning acceptance. Use conclude only when all required specialist work is ready. "
         "Use stop_fail_closed when a blocker prevents further work or review.",
