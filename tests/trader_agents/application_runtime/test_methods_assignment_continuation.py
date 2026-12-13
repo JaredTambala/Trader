@@ -1,7 +1,9 @@
-"""Methods assignment lifecycle through the production conversation worker and local MCP services.
-
-A deterministic HTTP peer chooses actions. The real graph, stores and validator prove lineage,
-formal evidence and replay across worker recreation. No external model quality is measured.
+"""Subject: A researcher revises a selected Methods result after the worker restarts.
+Level: Conversation worker integration.
+Collaborators: A deterministic HTTP peer drives the graph, persisted checkpoints, local MCP and validator.
+Guarantees: The reply identifies its assignment, one successor preserves the untouched cases, and
+    replay or stale selection cannot repeat the work or grant Engineering authority.
+Non-goals: Live model quality and signal predictive value.
 """
 
 from dataclasses import replace
@@ -10,6 +12,7 @@ from pathlib import Path
 
 import httpx
 import anyio
+import pytest
 from langgraph.checkpoint.memory import InMemorySaver, PersistentDict
 
 from trader_agents import development_model_profiles, first_slice_programs
@@ -19,6 +22,7 @@ from trader_research.foundation import ArtifactReference
 from trader_research.governance import (
     ComponentDecisionCommand,
     ConversationContext,
+    ConversationConflict,
     PublicIntent,
     TurnCommand,
 )
@@ -137,6 +141,17 @@ async def _exercise(tmp_path):
                 evidence_refs=(checked,),
             ),
         )
+        # A retained specialist reply without its worker identity cannot prove provenance.
+        incomplete = reply.model_copy(update={"attempt_id": None})
+        damaged = state.model_copy(
+            update={"turns": tuple(incomplete if t == reply else t for t in state.turns)}
+        )
+        follow_up = state.turns[0].model_copy(
+            update={"sequence": reply.sequence + 1, "intent": cmd.intent, "context": cmd.context}
+        )
+        with pytest.raises(ConversationConflict, match="attempt or delegation identity"):
+            await worker._previous_result(damaged, follow_up)
+
         receipt = service.submit(state.conversation_id, cmd)
         state = await worker.run_turn(state.conversation_id, receipt.turn_id)
         peer.save(tmp_path, "methods")

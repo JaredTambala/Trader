@@ -1,7 +1,8 @@
-"""Source retrieval through the conversation worker, an owner-scoped corpus and real MCP.
-
-The in-process OpenRouter peer chooses tools. The services admit each call and check the
-source generation. This covers a public result with provenance and the checkpoint boundary.
+"""Subject: Delegation of an exact source read to Quantitative Methods.
+Level: Conversation worker integration.
+Collaborators: A controlled HTTP peer drives the real graph, scoped corpus and MCP transport.
+Guarantees: Methods reads the passage and the Coordinator can verify the returned field binding.
+Non-goals: Provider reliability, retrieval ranking and interpretation of arbitrary books.
 """
 
 import anyio

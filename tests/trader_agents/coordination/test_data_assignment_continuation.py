@@ -1,7 +1,8 @@
-"""Researcher-selected Data continuation through the real Coordinator, Data graph and MCP.
-
-A controlled HTTP peer and local DuckDB bars exercise a retained incomplete dataset and a
-read-only follow-up. No provider downloads, paid inference or broker activity are involved.
+"""Subject: A follow-up about a missing observation in a previously reviewed dataset.
+Level: Coordinator and Data Research integration.
+Collaborators: A controlled HTTP peer, real specialist graph and MCP tools, and local DuckDB bars.
+Guarantees: The answer reuses the selected dataset and quality evidence, and replay avoids new work.
+Non-goals: Downloading market data or evaluating a hosted model.
 """
 
 from dataclasses import replace

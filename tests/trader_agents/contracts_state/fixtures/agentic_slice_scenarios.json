@@ -168,7 +168,7 @@
       "permitted_mutations": ["fixture_selected_mutation"],
       "expected_terminal_actions": ["conclude", "stop_fail_closed"],
       "trajectory_assertions": ["fresh-process resume preserves accepted receipts", "accepted mutations are not repeated", "unaccepted work may retry with the same identity"],
-      "scripted_tests": ["tests/trader_agents/coordination/test_coordinator_graph_lifecycle.py::test_coordinator_replays_checkpointed_decision_after_lost_receipt_response", "tests/trader_agents/checkpointing/test_postgres_recovery.py::test_data_specialist_recovers_across_fresh_postgres_connections", "tests/trader_research/data/test_postgres_loading_recovery.py::test_data_load_journal_recovers_through_fresh_postgres_connections", "tests/trader_research/data/test_ensure_loaded.py::test_data_load_recovers_prepared_operation_without_repeating_provider", "tests/trader_research/coding/test_workspace_lifecycle_and_isolation.py::test_workspace_is_idempotent_and_packages_inert_source"]
+      "scripted_tests": ["tests/trader_agents/coordination/test_coordinator_graph_lifecycle.py::test_coordinator_replays_checkpointed_decision_after_lost_receipt_response", "tests/trader_agents/checkpointing/test_postgres_recovery.py::test_data_specialist_recovers_across_fresh_postgres_connections", "tests/trader_research/data/test_postgres_loading_recovery.py::test_interrupted_load_remains_unresolved_after_reconnect", "tests/trader_research/data/test_ensure_loaded.py::test_single_writer_coverage_does_not_resolve_prepared_operation", "tests/trader_research/coding/test_workspace_lifecycle_and_isolation.py::test_workspace_is_idempotent_and_packages_inert_source"]
     },
     {
       "scenario_id": "low_information_loop",

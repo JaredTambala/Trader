@@ -47,7 +47,7 @@ async def open_authoring_session(
         coding_workspace_service_provider=coding_workspace_service_provider,
         authoring_context_provider=context_provider, authoring_service_provider=service_provider)
     context = context_provider()
-    allowed = set()
+    allowed: set[str] = set()
     if context is not None:
         allowed.update(name for name in ROLE_TOOL_POLICY[context.role] & context.capabilities
                        if authoring_effect(name) in context.effects)

@@ -3735,6 +3735,8 @@ export interface components {
              * @default []
              */
             evidence_refs: components["schemas"]["ArtifactReference"][];
+            /** Result Turn Id */
+            result_turn_id?: string | null;
             selected_ref?: components["schemas"]["ArtifactReference"] | null;
         };
         /**
@@ -3746,6 +3748,8 @@ export interface components {
             evidence_refs?: {
                 [key: string]: unknown;
             }[];
+            /** Result Turn Id */
+            result_turn_id?: string | null;
             selected_ref?: {
                 [key: string]: unknown;
             } | null;

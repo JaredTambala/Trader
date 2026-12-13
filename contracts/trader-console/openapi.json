@@ -5196,6 +5196,19 @@
             "title": "Evidence Refs",
             "type": "array"
           },
+          "result_turn_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Turn Id"
+          },
           "selected_ref": {
             "anyOf": [
               {
@@ -5221,6 +5234,19 @@
             },
             "title": "Evidence Refs",
             "type": "array"
+          },
+          "result_turn_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Turn Id"
           },
           "selected_ref": {
             "anyOf": [

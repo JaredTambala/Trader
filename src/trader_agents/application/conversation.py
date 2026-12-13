@@ -402,19 +402,25 @@ class ConversationAuthoringWorker:
             *reply.context.evidence_refs, reply.context.selected_ref
         ):
             raise ConversationConflict("The selected version does not belong to this specialist reply")
-        prior = await self._checkpoint(self.session_id(reply.attempt_id))
-        if not prior or reply.delegation_id not in prior["authoring"]["verified_delegation_ids"]:
+        prior, request_id = await self._reply_checkpoint(reply)
+        if not prior or request_id not in prior["authoring"]["verified_delegation_ids"]:
             raise ConversationConflict("The selected result has no verified public handoff")
-        result = selected_result(prior, reply.delegation_id)
+        result = selected_result(prior, request_id)
         for later in history:
             if later.sequence <= reply.sequence or later.role != reply.role:
                 continue
-            next_checkpoint = await self._checkpoint(self.session_id(later.attempt_id))
+            next_checkpoint, next_request_id = await self._reply_checkpoint(later)
             if next_checkpoint:
-                successor = selected_result(next_checkpoint, later.delegation_id)
+                successor = selected_result(next_checkpoint, next_request_id)
                 if successor.assignment_id == result.assignment_id:
                     raise ConversationConflict("The assignment has a newer result; select its current revision")
         return result
+
+    async def _reply_checkpoint(self, reply: PublicTurn) -> tuple[dict[str, Any], str]:
+        """Resolve the exact worker attempt and specialist request behind a public reply."""
+        if not reply.attempt_id or not reply.delegation_id:
+            raise ConversationConflict("The specialist reply lacks its attempt or delegation identity")
+        return await self._checkpoint(self.session_id(reply.attempt_id)), reply.delegation_id
 
     async def _checkpoint(self, session_id: str) -> dict[str, Any]:
         saved = await self.checkpointer.aget_tuple(coordinator_thread_config(session_id))
