@@ -86,6 +86,8 @@ class SourceAttachmentRepository:
                 if (request["title"], prior["content_sha256"], request["replaces_attachment_id"]) != (title, digest, replaces):
                     raise SourceAttachmentConflict("The operation key belongs to a different attachment request.")
                 return SourceAttachment.model_validate(prior)
+            # Publication also locks the digest before updating the predecessor row.
+            self._lock_edition(db, owner, digest)
             lineage = attachment_id
             if replaces is not None:
                 predecessor = db.execute(
@@ -98,7 +100,6 @@ class SourceAttachmentRepository:
                 if not predecessor["is_current"]:
                     raise SourceAttachmentConflict("Only a current indexed edition can be replaced.")
                 lineage = predecessor["lineage_id"]
-            self._lock_edition(db, owner, digest)
             existing = db.execute(
                 f"""SELECT {_PUBLIC} FROM console_app.source_attachments
                     WHERE owner_id=%s AND scope_id=%s AND content_sha256=%s
