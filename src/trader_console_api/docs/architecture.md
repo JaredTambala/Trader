@@ -1316,6 +1316,7 @@ library connection. Conversation turns, approvals and candidate evidence continu
 
 ```mermaid
 sequenceDiagram
+    %% Source: src/trader_console_api/repositories/document_editions.py; src/trader_console_api/repositories/research_authoring.py; src/trader_console_api/conversation_runtime.py; src/trader_agents/application/authoring_binding.py; Scope: edition validation, delegated reading and selection inheritance for Explore questions and follow-ups
     actor Reader
     participant API as Console
     participant Ledger as Conversation

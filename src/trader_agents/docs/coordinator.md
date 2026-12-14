@@ -79,6 +79,7 @@ fields on both records.
 
 ```mermaid
 sequenceDiagram
+    %% Source: src/trader_agents/coordination/coordinator.py; src/trader_agents/coordination/authoring.py; src/trader_agents/observability/supervision.py; Scope: public observations of agenda revisions, specialist assignments, execution and return admission within one session
     participant C as Coordinator
     participant E as Existing event stream
     participant S as Specialist
