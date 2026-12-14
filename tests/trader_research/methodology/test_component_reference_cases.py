@@ -83,3 +83,37 @@ def test_reviewed_allocator_anchor_is_independently_exact():
         assert case["expected"]["weights"] == {
             "XLE": xle, "XLP": "0.000000000000", "XLU": "0.400000000000"}
         assert case["expected"]["cash"] == cash
+
+
+def test_formal_report_names_each_short_bar_case_and_a_successor_can_correct_it():
+    """Save the failed count diagnostics and separately validate the corrected successor."""
+    from copy import deepcopy
+    from trader_research.foundation import ArtifactReference, InMemoryResearchArtifactStore
+    from trader_research.methodology import ComponentServices
+    from tests.trader_research.experiments.support.component_authoring import bar_payload
+
+    service = ComponentServices(InMemoryResearchArtifactStore(), requested_by="human:fixture", scope_id="review", actor="methods")
+    bad = bar_payload()
+    bad["input_contract"]["history_sessions"] = 31
+    bad["parameters"]["calculation"] = (
+        "Seed 10- and 30-close EMAs with their first simple means. Compare fast and slow "
+        "across the last two closes. Score upward crossings +1, downward crossings -1 and other cases 0."
+    )
+    samples = []
+    for name, count, ending in (("up", 28, ["9", "12"]), ("down", 27, ["11", "8"]), ("level", 27, ["11", "12"])):
+        bars = [[close, close, close, close, "42"] for close in ["10"] * count + ending]
+        samples.append({"label": name, "bars": bars, "expected": {"up": "1", "down": "-1", "level": "0"}[name]})
+    bad["parameters"]["examples"] = samples
+    pin = ArtifactReference(**service.define(bad).artifacts["definition"])
+    failed = service.validate(pin)
+    assert not failed.ok and failed.errors[0]["code"] == "formal_validation_failed"
+    report = failed.data["formal_report"]
+    assert report["valid"] is False and report["reference_cases"] is None
+    for label, count in (("up", 30), ("down", 29), ("level", 29)):
+        assert f"OHLCV example {label!r} has {count} bars. The declared window requires 31." in report["blockers"]
+    corrected = deepcopy(bad)
+    corrected["predecessor"] = pin.to_dict()
+    for case in corrected["parameters"]["examples"]:
+        case["bars"] = [case["bars"][0]] * 29 + case["bars"][-2:]
+    newer = ArtifactReference(**service.define(corrected).artifacts["definition"])
+    assert service.validate(newer).ok and service.validate(pin).data == failed.data

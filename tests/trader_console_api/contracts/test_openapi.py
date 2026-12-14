@@ -45,6 +45,7 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
         "/api/library/components/{definition_id}/sources/{citation_id}",
         "/api/library/components/{definition_id}/sources/{citation_id}/document",
         "/api/library/components/{definition_id}/evidence/{artifact_id}",
+        "/api/library/components/formal-reports/{artifact_id}",
         "/api/research/components",
         "/api/research/components/open",
         "/api/research/components/{working_id}",
@@ -57,6 +58,10 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
         "/api/research/conversations/{conversation_id}",
         "/api/research/conversations/{conversation_id}/turns",
         "/api/research/conversations/{conversation_id}/signal-draft",
+        "/api/research/source-attachments",
+        "/api/research/source-attachments/{attachment_id}",
+        "/api/research/source-attachments/{attachment_id}/document",
+        "/api/research/source-attachments/{attachment_id}/retry",
         "/api/strategy-candidates",
         "/api/strategy-candidates/implementations",
         "/api/strategy-candidates/comparisons",
@@ -128,6 +133,21 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
         ("/api/paper/commands", "200", "PaperOperatorCommandsResponse"),
     ]:
         response_schema = schema["paths"][path]["get"]["responses"][code]["content"][
+            "application/json"
+        ]["schema"]
+        assert response_schema == {"$ref": f"#/components/schemas/{model}"}
+    attachment_path = "/api/research/source-attachments"
+    upload = schema["paths"][attachment_path]["post"]
+    assert upload["requestBody"]["content"] == {
+        "application/pdf": {"schema": {"type": "string", "format": "binary"}},
+    }
+    for path, method, code, model in [
+        (attachment_path, "get", "200", "SourceAttachments"),
+        (attachment_path, "post", "202", "SourceAttachment"),
+        (f"{attachment_path}/{{attachment_id}}", "get", "200", "SourceAttachmentInspection"),
+        (f"{attachment_path}/{{attachment_id}}/retry", "post", "202", "SourceAttachment"),
+    ]:
+        response_schema = schema["paths"][path][method]["responses"][code]["content"][
             "application/json"
         ]["schema"]
         assert response_schema == {"$ref": f"#/components/schemas/{model}"}

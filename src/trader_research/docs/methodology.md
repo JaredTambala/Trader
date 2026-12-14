@@ -50,7 +50,16 @@ compiler-error cases. Knowledge candidate interpretation and method-card lifecyc
 
 ## Reusable component meaning
 
-A `bar_signal_v1` definition describes a scalar signal on completed OHLCV bars. Methods supplies the calculation, output units, required history, score comparison and labeled examples. Discrete decisions use exact equality. Continuous scores can use relative tolerance of one part in a trillion, with exact zero. Each fresh run must still reproduce the same result. The complete saved bar definition, including examples and attribution, must fit within 16,000 serialized bytes. Engineering receives those reviewed examples once in the definition. Each example records bars oldest first for the reader, with columns open, high, low, close and volume, and gives an expected score. Formal review checks that each history matches the declared window, freezes it into latest-first caller inputs and adds a short-history rejection. During implementation checking, the Trader caller evaluates that short history too. A signal that emits a score there fails the check. These cases test agreement with the reviewed rule. Predictive performance requires a separate study.
+A `bar_signal_v1` definition describes a scalar signal on completed OHLCV bars. Python clients can import `BarExample` from `trader_research.methodology` to validate a literal worked case. Methods supplies the calculation, output units, required history, score comparison and labeled examples. Discrete decisions use exact equality. Continuous scores can use relative tolerance of one part in a trillion, with exact zero. Each fresh run must still reproduce the same result. The complete saved bar definition, including examples and attribution, must fit within 16,000 serialized bytes. Engineering receives those reviewed examples once in the definition. Each example records bars oldest first for the reader, with columns open, high, low, close and volume, and gives an expected score. Formal review checks that each history matches the declared window, freezes it into latest-first caller inputs and adds a short-history rejection. During implementation checking, the Trader caller evaluates that short history too. A signal that emits a score there fails the check. These cases test agreement with the reviewed rule. Predictive performance requires a separate study.
+
+For a long synthetic history Methods can give a literal row or a positive repeat count and one row.
+For example, `{"repeat":29,"row":["10","10","10","10","100"]}` followed by two distinct candles
+describes 31 completed bars. The host expands each group in place before saving the proposal. Open
+the definition to inspect all 31 chronological rows. Its frozen reference case contains the same bars
+in caller order. Every row counts towards the 512-bar example limit and the full definition size limit.
+A blocked formal report names each short or long example, its actual count and the declared count.
+A correction creates a successor with its own report. An arithmetic error can survive a structural
+check, so verify the expected scores independently before accepting meaning.
 
 A numerical draft has two independent representations. Trader reads assignments in `definition.py`
 as data and evaluates the selected raw and score expressions using the numerical review rules.

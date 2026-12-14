@@ -21,6 +21,12 @@ The first tutorial ends when you can explain a ready, empty environment. You can
 
 Choose **Next-study handoff** on an adopted signal in Library or Signal research. The bookmark retains the decision, its exact implementation check, input requirements and source links. The [researcher guide](docs/formal/index.md#prepare-a-study-from-an-adopted-signal) walks through the evidence and the proposed question.
 
+## Attach a research source
+
+Open **Source attachments** from the signed-in Research dialogue to upload a PDF, follow indexing, retry a failed import or search existing editions by title. Reopening a saved source reads the attachment from the authenticated API. The [researcher guide](docs/formal/index.md#attach-and-find-a-source) walks through attaching and replacing an edition.
+
+The signed-in browser check runs with `npm run test:e2e -- tests/e2e/source-attachments-real.spec.ts`. Point `CONSOLE_TEST_WEB_ORIGIN` at a disposable Console serving the attachment API and `CONSOLE_SOURCE_ATTACHMENT_RUNTIME` at its private directory containing `browser-auth.private.json`. Set `CONSOLE_SOURCE_ATTACHMENT_OTHER_ORIGIN` and `CONSOLE_SOURCE_ATTACHMENT_OTHER_RUNTIME` for a second signed-in researcher on the same test database to exercise restricted access. The check creates synthetic editions and uses the fixture’s local embedding provider.
+
 ## Inspect the basis for a definition
 
 From Library open the saved component in Research review. Choose **Source check** beside
@@ -737,6 +743,9 @@ Turn labels map the actual public `AgentRole` identities and `human`; tool-conte
 An agent's proposed definition appears as **Review definition** on its actual public reply. This action uses that
 reply's evidence reference even when the conversation has no selected component, keeps the same conversation open,
 and resolves the exact owned definition for review. Opening it does not accept meaning or retarget active work.
+Choose **View formal report** on the reply to read the validator’s recorded outcome and blockers.
+The report keeps its original identity when the definition is checked again. **Inspect exact identity**
+shows the saved report and its content digest.
 
 The working pane resolves the selected definition through the owned Library detail and then reads its canonical
 lineage-root working state. Reading opens nothing. **Open for review** explicitly establishes a missing operational

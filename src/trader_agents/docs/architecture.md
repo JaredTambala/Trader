@@ -296,6 +296,13 @@ When a public Methods question is answered, the worker follows the saved reply c
 question, answer event and revision to Methods. After a failed answer, a revision on the same selection can continue
 that chain. The original attempt stays terminal. A fresh proposal starts its own discussion. An exploratory book read leaves a bookmark on the public reply. On the next proposal the Supervisor can choose from the latest reading, the selected revision and new reads. Trader binds the selected indexes to editions and starting pages before Methods runs. An empty selection keeps an independent idea free of citations. The host supplies the same selection to the Methods tool context. The tool rejects a proposed definition if its readings differ from that assignment.
 
+Methods keeps distinct exact reads in its bounded observation window. A second passage
+can contradict the first, so the native request groups reads by the source, chunk and
+text hash of each returned passage. Only the running specialist sees the raw excerpts.
+The checkpoint retains checked locations and field bindings. The Coordinator receives
+the reviewed findings and the corresponding locations. A restarted worker must read
+again if it needs the passage text.
+
 After a verified assertion read, the Supervisor selects fields by name. Trader resolves each selection against the observed component kind and exact passage, seals the value and attribution in the Methods request, and checks the proposed value before saving it. Disagreeing readings of a field travel together as an unresolved choice with their source and passage identities.
 
 Methods authors the rule and its field origins. Trader inserts the assignment's ordered evidence notes before
@@ -507,6 +514,20 @@ The runtime rereads the actual implementation and verifies package source hash a
 terminal reservation. Observed exact implementation/report pins flow through the ordinary specialist-return and
 Coordinator evidence review boundaries. Manual working-state changes invalidate the final ready handoff.
 
+### Book discovery before definition
+
+An Explore books turn receives its own bounded Coordinator attempt. The graph allocates no specialist tool
+while serving it. It exposes exact scoped source and conversation reads, and checks the intent again at tool
+admission. It can read passages in several books in one attempt. Only a small set of excerpts survives between
+model requests in memory. Retained public replies carry verified edition and page bookmarks; the excerpts remain
+untrusted input and are not stored as tool transcripts.
+
+A follow-up starts from recent public exchanges and verified BookLinks, including a previous refusal or deferral.
+The current researcher message can change what should be compared. A declined or deferred turn does not enter
+the execution queue. It cancels pending work and requests cancellation of an active attempt through the existing
+stop path. The researcher can later resume the discussion in the same conversation. Direct proposals and explicit
+selection of an explored idea use the existing Methods handoff and approval controls.
+
 ## Conversation execution host
 
 `ConversationAuthoringWorker` consumes the existing durable conversation ledger. It reserves one bounded attempt,
@@ -579,10 +600,15 @@ independently verified delegation IDs, evidence references, authority and usage.
 When Engineering returns ready with the checked implementation and validation report, both references have already
 passed scoped identity and digest verification. Trader sets `checked_build.delegation_id` to that return. The
 Supervisor receives the review even when it could afford further discovery. Every decision must cite both pins.
-For a stopped Methods definition assignment, the same verification call reads each formal report's payload.
+When a write-capable Methods assignment fails or blocks, the same verification call reads each formal report's
+payload. A Methods question awaiting a human answer follows the question path instead.
 Trader matches the canonical writer to the specialist attempt, excludes the delegated inputs, and joins a
 report to the exact definition URI and digest. Only the attributable draft, its verified finding and citations
-enter the public checkpoint. The blocked review uses those facts even if the model denied that work was saved.
+enter the public checkpoint. The blocked decision combines these facts with the verified specialist's stop
+reason. A task rejected before dispatch records that fact separately, so its supplied definition cannot
+appear as newly written work. If a single attempt saves several versions, each report remains bound to its
+own definition. The conversation worker publishes the specialist and Supervisor replies from that checkpoint, including
+after a restart. Other attempts' records and supplied inputs cannot become outputs of this assignment.
 If final review fails, Trader records a blocked decision. When the verified Engineering return belongs to the
 accepted build and the decision still carries both evidence references, its summary includes Engineering’s
 finding and directs the researcher to the selected definition. The original review error stays in the decision.

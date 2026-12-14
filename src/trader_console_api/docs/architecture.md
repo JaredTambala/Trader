@@ -1183,7 +1183,9 @@ assertion in that file. If either check fails, the recorded origin survives but 
 No embedding search runs. A readable PDF or Word passage linked to the same field remains context.
 
 The evidence drilldown loads one immutable artifact in a read-only repeatable-read transaction and verifies its full
-payload digest, owner/scope and exact definition binding. Technical reports also resolve the exact implementation and
+payload digest, owner/scope and exact definition binding. A report opened from conversation history identifies
+its definition through the report's own immutable payload. The same verification checks that definition’s
+digest, so a newer check cannot replace the report cited by the turn. Technical reports also resolve the exact implementation and
 compare its source hash. An allowlisted projection returns complete case rows within a one-megabyte response budget;
 no case is split across pages. Reference inputs/expected results and technical actual results remain independently
 retained. Worker failure projection removes stderr and candidate exception messages, including JSON failure payloads
@@ -1283,7 +1285,9 @@ authorization, adoption and rejection call the sole Governance decision service;
 state. `/formal-checks` retains actual semantic outcomes, including blocked reports. Generated-code conformance and
 model dispatch remain with the authorized conversational worker and specialist tools, not an HTTP source-code endpoint.
 
-A conversation can begin with an idea alone. Its receipt acknowledges retained public intent, not a model response or
+A conversation can begin with read-only book exploration or a direct proposal. A defer or decline turn stores
+the researcher's decision, cancels pending turns and asks any active attempt to stop using the existing execution
+fence. It schedules no new model call. A conversation can also begin with an idea alone. Its receipt acknowledges retained public intent, not a model response or
 worker start. The history route returns deliberate public turns and their actual dispatch projections; stop cancels
 pending dispatches and records a request for any actual active attempt. Source bundles, private runtime checkpoints
 and provider transcripts are absent. Component GETs read only the current projection and latest selected-version
@@ -1305,6 +1309,36 @@ Console authentication composition.
 The conversation worker can open a separate read-only PostgreSQL connection to the preloaded book library.
 The MCP service opens it for a conversation grant or an explicit library grant for the same owner and scope. Both require an active conversation identity and exact edition pins. Search and passage reading use the
 library connection. Conversation turns, approvals and candidate evidence continue to use the review database.
+
+### Durable research document attachments
+
+The attachment router accepts a bounded PDF body and derives owner and scope from the authenticated
+human and the configured Console. The repository commits the original bytes, digest and queued receipt
+in one transaction in `console_app.source_attachments`. A replay compares its title, digest and predecessor
+against the original request. Changing any of these requires a new key.
+
+When the originals directory is configured, Console composition binds the owner-scoped repository and
+configured embedding provider to the attachment service. The router translates application failures into
+HTTP statuses. The repository translates lost database connections into the same public unavailability
+result on admission and reads. Losing a connection during indexing leaves a recoverable claim.
+
+The API schedules indexing after returning the receipt. A connection-held PostgreSQL advisory lock gives
+one index attempt ownership until the work finishes or the connection closes. The worker materializes the
+checksum-bound original at a fixed private path, then calls the canonical Research registration and
+ingestion services. If the server stops, explicit retry reopens the saved bytes and can reuse a complete
+published generation. A failed successor keeps the previously indexed edition current. Success publishes the
+new source and generation and retires the predecessor in one journal transaction.
+
+The index uses the canonical Knowledge tables in the dedicated `console_attachment_knowledge` schema.
+The worker opens it through the current indexing claim. The evidence reader opens it through a repository
+bound to the authenticated owner and scope. Both verify that the required tables exist. Generic Knowledge clients using the same database's ordinary search path cannot search or list
+these attachments. The conversation host resolves the trusted principal and scope for every evidence call.
+It supplies current uploads to lexical search and can open previously indexed passages by exact source ID.
+Library citation readback resolves this same grant and checks the saved original digest and physical page.
+Opening an indexed attachment receipt resolves the archived single-source ingestion report against its file digest and active chunk generation in the private index. Its extraction warnings identify physical PDF pages that yielded no text. An absent or unverifiable report leaves coverage unknown. Opening the original checks the owner, scope and digest of the journal bytes independently of the index. Neither read reruns extraction.
+
+Uploaded passages enter exploratory context and cannot bind a formal component field. The attachment journal
+installation is explicit and independent of ordinary API startup. See [attachment usage](usage.md#attach-a-pdf-for-research).
 
 ### Conversation execution host
 

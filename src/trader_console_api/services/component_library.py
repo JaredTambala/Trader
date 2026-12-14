@@ -32,11 +32,13 @@ class ComponentLibraryService:
     """Bind collection and exact-version reads to the authenticated principal."""
 
     def __init__(self, repository: ComponentLibraryRepository, *, source_review_path: Path | None = None,
-                 corpus_path: Path | None = None, book_dsn: SecretStr | None = None) -> None:
+                 corpus_path: Path | None = None, book_dsn: SecretStr | None = None,
+                 attachment_dsn: SecretStr | None = None) -> None:
         """Use the application's configured scope and bounded query adapter."""
         self._repository = repository
         self._source_review_path = source_review_path
         self._corpus_path, self._book_dsn = corpus_path, book_dsn
+        self._attachment_dsn = attachment_dsn
 
     @staticmethod
     def _owner(principal: TraderPrincipal) -> str:
@@ -79,7 +81,7 @@ class ComponentLibraryService:
         if not links:
             return None
         return await asyncio.to_thread(book_context, self._corpus_path, self._book_dsn,
-            principal.principal_id, detail.definition["scope_id"], review, links, citation_id)
+            principal.principal_id, detail.definition["scope_id"], review, links, citation_id, self._attachment_dsn)
 
     async def passage(self, principal: TraderPrincipal, definition_id: str, citation_id: str) -> SourcePassage:
         """Open one passage only while the grant and exact edition still match."""
@@ -109,7 +111,7 @@ class ComponentLibraryService:
             raise ComponentLibraryInvalid("The local document review grant is unavailable or invalid") from exc
         return review, passage
 
-    async def evidence(self, principal: TraderPrincipal, definition_id: str, artifact_type: ComponentEvidenceKind,
+    async def evidence(self, principal: TraderPrincipal, definition_id: str | None, artifact_type: ComponentEvidenceKind,
                        artifact_id: str, *, offset: int, limit: int) -> ComponentEvidencePage:
         """Inspect retained formal answers or actual checks without new worker effects."""
         try:

@@ -67,11 +67,11 @@ class ConversationService:
     def start(self, command: TurnCommand) -> tuple[PublicConversation, TurnReceipt]:
         """Start with an idea and reconnect an identical lost acknowledgement.
 
-        No implementation, dataset or ResearchSession is synthesized. The first
-        turn must be a proposal at revision zero; selection may be absent.
+        No implementation, dataset or ResearchSession is synthesized. Start with
+        source exploration or a direct proposal at revision zero.
         """
-        if command.intent is not PublicIntent.PROPOSE or command.expected_revision != 0:
-            raise ValueError("start requires a proposal at revision zero")
+        if command.intent not in {PublicIntent.EXPLORE, PublicIntent.PROPOSE} or command.expected_revision != 0:
+            raise ValueError("start requires exploration or a proposal at revision zero")
         conversation_id = stable_research_id(
             "conversation",
             {
@@ -114,8 +114,8 @@ class ConversationService:
         Exact receipt replay precedes revision validation. A changed request
         under the same key conflicts even if the original attempt has finished.
         Explanation records an immutable public snapshot and takes no writer.
-        Stop cancels pending dispatches and requests active cancellation without
-        fabricating an outcome or adopting a racing completion.
+        Stop, deferral and refusal cancel pending dispatches and request active
+        cancellation without fabricating an outcome or adopting a racing completion.
         """
         digest = json_payload_hash(command.model_dump(mode="json"))
 
@@ -154,14 +154,15 @@ class ConversationService:
             dispatches, attempts = state.dispatches, state.attempts
             if command.intent is PublicIntent.EXPLAIN:
                 disposition = "snapshot"
-            elif command.intent is PublicIntent.STOP:
-                disposition = "stop_requested"
+            elif command.intent in {PublicIntent.STOP, PublicIntent.DEFER, PublicIntent.DECLINE}:
+                disposition, reason = {
+                    PublicIntent.STOP: ("stop_requested", "stopped by owner"),
+                    PublicIntent.DEFER: ("deferred", "deferred by owner"),
+                    PublicIntent.DECLINE: ("declined", "declined by owner"),
+                }[command.intent]
                 dispatches = tuple(
                     item.model_copy(
-                        update={
-                            "status": DispatchStatus.CANCELLED,
-                            "reason": "stopped by owner",
-                        }
+                        update={"status": DispatchStatus.CANCELLED, "reason": reason}
                     )
                     if item.status in {DispatchStatus.READY, DispatchStatus.QUEUED}
                     else item

@@ -11,7 +11,6 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from pydantic import BaseModel
 
-from trader_agents.specialists.methods_policy import corpus_search_tool
 from trader_agents.checkpointing import checkpoint_safe_observation, specialist_thread_config
 from trader_agents.checkpointing.session_writer import check_session_writer
 from trader_agents.contracts.domain import (
@@ -35,7 +34,7 @@ from trader_agents.observability.emitter import AgentEventEmitter
 from trader_agents.observability.tracing import NoOpTraceSink, TraceCorrelation, TraceSink
 from trader_research.governance import AgentBudget, ResearchSession
 
-from .methods_policy import MethodsToolPolicy, request_references, tool_reference
+from .methods_policy import MethodsToolPolicy, corpus_search_tool, request_references, tool_reference
 from .numerical_proposal import bind_numerical_proposal
 
 
@@ -81,15 +80,20 @@ def _checkpoint_observation(value: Mapping[str, Any]) -> Mapping[str, Any]:
 def _model_observations(
     observations: list[dict[str, Any]], transient: Mapping[str, ToolObservation],
 ) -> list[dict[str, Any]]:
-    """Supply the latest relevant reads once without silently discarding accepted meaning."""
+    """Keep the latest result for each operation and each distinct set of source passages."""
     selected = []
-    seen_tools: set[tuple[str, bool]] = set()
+    seen: set[tuple[str, bool, tuple]] = set()
     definitions: set[str] = set()
     for item in reversed(observations):
-        observation_kind = (item["tool_name"], item["ok"])
-        if observation_kind in seen_tools:
+        # A second exact read can add evidence to compare with the first.
+        passages = tuple(
+            (chunk["source_id"], chunk["chunk_id"], chunk["text_hash"])
+            for chunk in item["summary"].get("chunks", ())
+        ) if item["ok"] and item["tool_name"] == "research_get_component_evidence" else ()
+        identity_key = (item["tool_name"], item["ok"], passages)
+        if identity_key in seen:
             continue
-        seen_tools.add(observation_kind)
+        seen.add(identity_key)
         value = transient.get(item["call_id"])
         projected = value.model_dump(mode="json") if value is not None else item
         if isinstance(definition := projected["summary"].get("definition"), Mapping):
@@ -326,11 +330,17 @@ class _MethodsInvocation:
             unavailable.update((_READ_DEFINITION, _FORMAL, _BRIEF))
         if "component_formal_report" not in available_types:
             unavailable.add(_BRIEF)
+        source_ids = tuple(dict.fromkeys(
+            entry["source_id"]
+            for observation in state["observations"]
+            if observation["ok"] and observation["tool_name"] == "research_browse_component_evidence"
+            for entry in observation["summary"]["directory"]["entries"]
+        ))
         visible = {}
         for phase in _METHODS_PHASES:
             for tool in tools.for_context(self._context(state, ledger, phase)):
                 if tool.name not in unavailable:
-                    visible[tool.name] = corpus_search_tool(tool)
+                    visible[tool.name] = corpus_search_tool(tool, source_ids)
         if self.request.interface_contract.input_kind == "named_observations" and _DEFINITION in visible:
             visible[_DEFINITION] = visible[_DEFINITION].model_copy(update={
                 "args_schema": NumericalProposal.model_json_schema(), "description": (
@@ -341,7 +351,7 @@ class _MethodsInvocation:
         if self.request.interface_contract.input_kind == "ohlcv_bars" and _DEFINITION in visible:
             visible[_DEFINITION] = visible[_DEFINITION].model_copy(update={
                 "args_schema": BarProposal.model_json_schema(),
-                "description": "Define the original calculation over completed OHLCV bars. Supply at least two independent worked examples before Engineering sees the task. Use decimal strings for the expected score and each OHLCV field. Rows [open, high, low, close, volume] are chronological in the examples and arrive latest first in Signal.evaluate.",
+                "description": "Define the original calculation over completed OHLCV bars. Supply at least two independent worked examples before Engineering sees the task. Use decimal strings for the expected score and each OHLCV field. Use a literal [open, high, low, close, volume] row or {repeat: N, row: [...]} for identical consecutive synthetic rows. Rows are chronological in the examples and arrive latest first in Signal.evaluate.",
             })
         public_context = {
             "assignment": self.request.delegation.handoff(),
@@ -384,7 +394,7 @@ class _MethodsInvocation:
             instruction += (" For an executable Trader signal supply the window length, horizon, a precise "
                 "calculation including initialization and warm-up, and distinct OHLCV examples of exactly that length "
                 "with independent expected scores. Keep the complete saved definition including metadata within 16,000 serialized bytes. "
-                "Shorten repetitive examples while preserving the approved history length. Derive every intermediate from the bar window. Ask about "
+                "Use explicit repeats of identical rows. Count the full expansion against the declared history length; never pad or drop observations. Derive every intermediate from the bar window. Ask about "
                 "unresolved inputs. The core interface supports original calculations.")
         return ModelTurn(public_context, tuple(visible.values()), instruction,
                          checkpoint_observation=_checkpoint_observation,

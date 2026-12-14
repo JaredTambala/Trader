@@ -55,6 +55,9 @@ class PublicIntent(StrEnum):
     ANSWER = "answer"
     REVISE = "revise"
     STOP = "stop"
+    EXPLORE = "explore"
+    DEFER = "defer"
+    DECLINE = "decline"
 
 
 class DispatchStatus(StrEnum):

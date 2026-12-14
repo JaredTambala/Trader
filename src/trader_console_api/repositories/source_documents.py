@@ -24,6 +24,7 @@ from trader_research.knowledge.component_evidence import ComponentSourcePin, com
 from trader_research.knowledge.store import KnowledgeStoreError
 
 from ..component_library_contracts import ComponentSourceCheck, SourceCitation, SourcePassage
+from .source_attachments import AttachmentIndex
 
 
 class _Location(BaseModel):
@@ -185,10 +186,20 @@ def document_context(path: Path | None, owner: str, scope: str, review: Componen
     return None
 
 
-def _registered_path(dsn: SecretStr, link: BookLink) -> Path:
-    with psycopg.connect(dsn.get_secret_value(), connect_timeout=5, row_factory=dict_row,
-                         options="-c default_transaction_read_only=on -c statement_timeout=5000") as db:
-        source = PostgresKnowledgeStore.from_connection(db).load_source(link.source_id)
+def _registered_path(dsn: SecretStr, link: BookLink, *, attachment_owner: tuple[str, str] | None = None) -> Path | None:
+    with psycopg.connect(dsn.get_secret_value(), connect_timeout=5, row_factory=dict_row) as db:
+        db.execute("SET TRANSACTION READ ONLY")
+        db.execute("SET LOCAL statement_timeout = 5000")
+        if attachment_owner is not None:
+            owner, scope = attachment_owner
+            pin = ComponentSourcePin(link.source_id, link.file_sha256, link.generation_sha256)
+            index = AttachmentIndex(db, owner, scope)
+            if pin not in index.pins(link.source_id):
+                return None
+            store = index.open_store()
+        else:
+            store = PostgresKnowledgeStore.from_connection(db)
+        source = store.load_source(link.source_id)
     if (source is None or source.status not in {"registered", "approved"}
             or source.source_type != "method_textbook" or source.file_hash != link.file_sha256
             or Path(source.path).suffix.lower() != ".pdf"):
@@ -198,7 +209,7 @@ def _registered_path(dsn: SecretStr, link: BookLink) -> Path:
 
 def book_context(grant: Path | None, dsn: SecretStr | None, owner: str, scope: str,
                  review: ComponentSourceCheck, links: tuple[BookLink, ...],
-                 citation_id: str | None) -> bytes | None:
+                 citation_id: str | None, attachment_dsn: SecretStr | None = None) -> bytes | None:
     """Resolve revision-local bookmarks to the granted original, with no page store."""
     for index, link in enumerate(links):
         key = sha256(f"{review.definition_id}/book/{index}".encode()).hexdigest()
@@ -209,11 +220,15 @@ def book_context(grant: Path | None, dsn: SecretStr | None, owner: str, scope: s
                                   location=f"PDF page {link.page}", document_start=link.page)
         review.context.append(citation)
         try:
-            selected = component_source_grant(grant, owner, scope, link.conversation_id)
-            pin = ComponentSourcePin(link.source_id, link.file_sha256, link.generation_sha256)
-            if dsn is None or selected is None or not selected[1] or pin not in selected[0]:
-                continue
-            path = _registered_path(dsn, link)
+            path = (_registered_path(attachment_dsn, link, attachment_owner=(owner, scope))
+                    if attachment_dsn is not None else None)
+            if path is None:
+                selected = component_source_grant(grant, owner, scope, link.conversation_id)
+                pin = ComponentSourcePin(link.source_id, link.file_sha256, link.generation_sha256)
+                if dsn is None or selected is None or not selected[1] or pin not in selected[0]:
+                    continue
+                path = _registered_path(dsn, link)
+            assert path is not None
         except (OSError, ValueError, TypeError, psycopg.Error, KnowledgeStoreError):
             continue
         try:

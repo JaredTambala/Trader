@@ -94,7 +94,8 @@ class DelegationSchemaViolation(PolicyViolation):
             if len(details) == 4:
                 break
         target = f" for {role}" if kinds else ""
-        super().__init__(code, f"Invalid specialist task{target}. " + ". ".join(details) + ".")
+        super().__init__(code, f"Invalid specialist task{target}. " + ". ".join(details) + ".",
+                         details={"undispatched_role": role} if kinds else {})
 
 
 def _semantic_requirement(issue: ErrorDetails, location: tuple, fallback: str) -> tuple[str, str]:

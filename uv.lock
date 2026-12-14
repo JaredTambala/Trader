@@ -3380,7 +3380,10 @@ agents = [
     { name = "langgraph" },
     { name = "langgraph-checkpoint-postgres" },
     { name = "mcp" },
+    { name = "numpy" },
+    { name = "pandas" },
     { name = "referencing" },
+    { name = "scipy" },
 ]
 console = [
     { name = "fastapi" },
@@ -3401,10 +3404,12 @@ full = [
     { name = "langgraph-checkpoint-postgres" },
     { name = "mcp" },
     { name = "mlflow" },
+    { name = "numpy" },
     { name = "optuna" },
     { name = "pandas" },
     { name = "pypdf" },
     { name = "referencing" },
+    { name = "scipy" },
     { name = "uvicorn" },
 ]
 knowledge = [
@@ -3471,7 +3476,9 @@ requires-dist = [
     { name = "langgraph-checkpoint-postgres", marker = "extra == 'agents'", specifier = "==3.1.0" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = "==1.27.1" },
     { name = "mlflow", marker = "extra == 'ml'", specifier = ">=3,<4" },
+    { name = "numpy", marker = "extra == 'agents'", specifier = ">=1.26,<3" },
     { name = "optuna", marker = "extra == 'optimization'", specifier = ">=4,<5" },
+    { name = "pandas", marker = "extra == 'agents'", specifier = ">=2,<4" },
     { name = "pandas", marker = "extra == 'ml'", specifier = ">=2,<4" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2.1" },
     { name = "psycopg-pool", specifier = ">=3.2,<4" },
@@ -3480,6 +3487,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'test'", specifier = ">=7.4" },
     { name = "pyyaml", specifier = ">=6.0.2" },
     { name = "referencing", marker = "extra == 'agents'", specifier = "==0.37.0" },
+    { name = "scipy", marker = "extra == 'agents'", specifier = ">=1.14,<2" },
     { name = "trader", extras = ["console", "mcp", "agents", "knowledge", "optimization", "ml"], marker = "extra == 'full'" },
     { name = "trader", extras = ["mcp"], marker = "extra == 'agents'" },
     { name = "uvicorn", marker = "extra == 'console'", specifier = ">=0.40.0" },

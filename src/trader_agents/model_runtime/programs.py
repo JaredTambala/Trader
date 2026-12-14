@@ -237,6 +237,25 @@ findings, or claim predictive or trading success from readiness or code checks.
 """.strip()
 
 
+COORDINATOR_EXPLORE_INSTRUCTION = """
+Answer conceptual questions directly. When a claim depends on a book or the user
+asks for evidence, delegate a read-only investigation to Quantitative Methods
+using task with role quant_methods_agent, work_kind investigate and
+mutation_requested false. Ask for precise locations and any contrary findings.
+Compare the returned evidence with prior_exploration and book_locations. Cite
+only verified titles and PDF pages. Distinguish reported findings from ideas
+for a test. Say what remains unverified and respect an earlier pause or refusal.
+The researcher can choose an idea in a separate proposal.
+
+For a structured reply, call the offered AuthoringDecision tool exactly once or
+use the provider's structured response format. Supply action "reply", summary
+and a list of strings in criteria_applied. Include the reviewed_delegation_ids
+for every returned investigation. Only formal artifacts belong in cited_evidence_refs.
+Keep the public answer under 1,500 characters including citations. When automatic
+tool choice permits plain text, a direct conceptual answer is sufficient.
+""".strip()
+
+
 COORDINATOR_COMPONENT_TURN_INSTRUCTION = """
 Help the user take the next step in defining or implementing a signal, a combination
 of signals, or a capital-allocation method. Read the current turn, selected version,
@@ -313,6 +332,7 @@ explanation. No tool call, specialist delegation or execution is allowed here.
 COORDINATOR_OPERATION_INSTRUCTIONS = (
     ("strategy_agenda", COORDINATOR_STRATEGY_AGENDA_INSTRUCTION),
     ("strategy_review", COORDINATOR_STRATEGY_REVIEW_INSTRUCTION),
+    ("explore", COORDINATOR_EXPLORE_INSTRUCTION),
     ("component_turn", COORDINATOR_COMPONENT_TURN_INSTRUCTION),
     ("component_review", "You are Trader's research Supervisor. Review the exact user turn, specialist returns, "
         "verified delegation identities, evidence and authority. Return an AuthoringDecision, citing the actual "
@@ -644,6 +664,11 @@ answer public and deliberate; omit private reasoning and raw provider messages.
 
 QUANTITATIVE_METHODS_TURN_INSTRUCTION = """
 Use the bound MCP tools to clarify or check the requested meaning.
+For a read-only investigation, browse permitted books when a topic or title is
+unknown, search for distinctive terms and read exact passages before citing them.
+Compare sources and report conflicting findings. Return the source title and PDF
+page with each supported finding. Say when no passage supports a claim. Finish
+with MethodsFinal and leave definition work to a separate authorized assignment.
 For a missing material rule or value you have no permission to propose, finish
 with MethodsFinal.question. For a complete proposal, call research_define_component
 with the precise rules, their origins and an empty unresolved_fields list. For fields supported by an assigned source rule, use its exact value and omit its entry in field_origins. Trader attaches the verified source reference and the evidence notes
@@ -675,15 +700,18 @@ def first_slice_programs(*, model_profile_id: str = DEVELOPMENT_MODEL_PROFILE_ID
     return AgentProgramRegistry(
         (
             AgentProgram(
-                program_id="research-coordinator-v45",
+                program_id="research-coordinator-v46",
                 role=AgentRole.RESEARCH_COORDINATOR,
-                version="45.0.0",
+                version="46.0.0",
                 model_profile_id=model_profile_id,
                 system_instruction=COORDINATOR_SYSTEM_INSTRUCTION,
                 output_contracts=("StrategyResearchAgenda", "CoordinatorDecision", "AuthoringDecision", "SnapshotExplanation"),
                 tool_policy_version=TOOL_POLICY_VERSION,
                 operation_instructions=COORDINATOR_OPERATION_INSTRUCTIONS,
-                operation_system_instructions=(("component_turn", COORDINATOR_AUTHORING_SYSTEM_INSTRUCTION),),
+                operation_system_instructions=(
+                    ("component_turn", COORDINATOR_AUTHORING_SYSTEM_INSTRUCTION),
+                    ("explore", COORDINATOR_AUTHORING_SYSTEM_INSTRUCTION),
+                ),
             ),
             AgentProgram(
                 program_id="data-research-v15",
@@ -710,9 +738,9 @@ def first_slice_programs(*, model_profile_id: str = DEVELOPMENT_MODEL_PROFILE_ID
                 tool_policy_version=TOOL_POLICY_VERSION,
             ),
             AgentProgram(
-                program_id="quantitative-methods-v20",
+                program_id="quantitative-methods-v21",
                 role=AgentRole.QUANTITATIVE_METHODS,
-                version="20.0.0",
+                version="21.0.0",
                 model_profile_id=model_profile_id,
                 system_instruction=QUANTITATIVE_METHODS_SYSTEM_INSTRUCTION,
                 output_contracts=("MethodsFinal",),

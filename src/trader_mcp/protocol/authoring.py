@@ -31,7 +31,7 @@ COMPONENT_READ_TOOLS = frozenset({
 CATALOGUE_READ_TOOLS = frozenset({
     "research_search_implementations", "research_get_implementation", "research_compare_implementation",
 })
-COMPONENT_EVIDENCE_TOOLS = frozenset({"research_search_component_evidence", "research_get_component_evidence"})
+COMPONENT_EVIDENCE_TOOLS = frozenset({"research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"})
 CODING_READ_TOOLS = frozenset({
     "coding_get_workspace", "coding_get_candidate_write_status", "coding_search_repository", "coding_read_repository_file",
     "coding_read_candidate_file", "coding_resolve_dependencies",

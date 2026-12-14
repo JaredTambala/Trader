@@ -16,13 +16,13 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 
-from trader_research.foundation import json_payload_hash
-from trader_research.governance import AgentBudget, ResearchSession
+from trader_research.foundation import BookLink, json_payload_hash
+from trader_research.governance import AgentBudget, PublicIntent, ResearchSession
 from trader_agents.coordination.source_review import observed_books, bind_source_selection, observed_source_fields, source_selection_schema, source_review_context
-from trader_agents.coordination.proposal_review import ProposalReview, bind_stopped_methods_review, methods_stopped_for_budget, stopped_methods_draft
+from trader_agents.coordination.proposal_review import ProposalReview, bind_stopped_methods_review, needs_methods_stop_review, stopped_methods_draft
 from trader_agents.checkpointing import AgentCheckpointState, specialist_thread_config, checkpoint_safe_observation, validate_agent_checkpoint_state
 from trader_agents.checkpointing.budget import ReservedNode, add_usage, delegation_allowance, settle_delegation
-from trader_agents.contracts.authoring import AuthoringCheckpoint, AuthoringDecision, AuthoringDelegationChoice, AuthoringInvocation, MethodsAuthoringTask, UnsourcedDelegationChoice
+from trader_agents.contracts.authoring import AuthoringCheckpoint, AuthoringDecision, AuthoringDelegationChoice, AuthoringInvocation, ExplorationChoice, MethodsAuthoringTask, UnsourcedDelegationChoice
 from trader_agents.contracts.domain import (
     AgentPhase, AgentRole, AgenticSliceResult, BudgetUsage, CanonicalEvidenceRef, CoordinatorAction,
     CoordinatorAgenda, CoordinatorDecision, PublicIssue, SpecialistDelegation, SpecialistReturn,
@@ -61,6 +61,11 @@ class AuthoringExecution(Protocol):
 
     invocation: AuthoringInvocation
     @property
+    def predecessor_books(self) -> tuple[BookLink, ...] | None:
+        """Return the bookmarks on the selected immutable predecessor, if any."""
+        ...
+
+    @property
     def initial_evidence(self) -> Sequence[CanonicalEvidenceRef]:
         """Return exact evidence pins admitted before this turn."""
         ...
@@ -86,6 +91,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
         _ledger, _merge_refs, _refs_from_state, _validate_state_session,
     )
     invocation = binding.invocation
+    inherited_books = binding.predecessor_books
     program = coordinator.programs.for_role(AgentRole.RESEARCH_COORDINATOR)
     profile = coordinator.model_profiles.get(session.model_profile_id)
     if session.purpose != "component_authoring" or session.scope_envelope.get("authoring") != invocation.model_dump(mode="json"):
@@ -144,13 +150,15 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             return await binding.run_specialist(session=session, choice=choice, delegation=grant,
                 remaining=_delegated_budget(grant), checkpointer=checkpointer)
 
+        exploring = invocation.intent is PublicIntent.EXPLORE
+        operation = "explore" if exploring else "component_turn"
         tasks = SupervisorTasks([
             assignment_worker("quant_methods_agent", "Clarify and formally check component meaning.", perform),
             assignment_worker("strategy_engineering", "Implement the accepted component under human authorisation.", perform),
         ], task_description=_TASK_DESCRIPTION)
         skill = DefinitionReviewSkill()
         static_tools = [tasks.tool]
-        if skill.enabled(invocation):
+        if not exploring and skill.enabled(invocation):
             static_tools.append(skill.tool)
         prepared_review_tokens: int | None = None
 
@@ -167,13 +175,22 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             books = book_options(current)
             admitted_tools = [tool for tool in tools.for_context(context(role, ledger)) if tool.name in AUTHORING_READ_TOOLS]
             if not binding.reconciling:
-                has_sources = bool(observed_source_fields(current.observations))
-                admitted_tools.append(ComponentTaskDeclaration(name=_TASK_TOOL, description=_TASK_DESCRIPTION,
-                    args_schema=source_selection_schema(current.observations, books) if has_sources or books else UnsourcedDelegationChoice))
-            if skill.enabled(invocation) and current.definition_review_skill is None:
+                if exploring:
+                    schema: type = ExplorationChoice
+                elif observed_source_fields(current.observations) or books:
+                    schema = source_selection_schema(current.observations, books, inherited_books)
+                else:
+                    schema = UnsourcedDelegationChoice
+                admitted_tools.append(ComponentTaskDeclaration(
+                    name=_TASK_TOOL, description=_TASK_DESCRIPTION, args_schema=schema))
+            if not exploring and skill.enabled(invocation) and current.definition_review_skill is None:
                 admitted_tools.append(skill.tool)
             public = {"purpose": "component_authoring", "invocation_id": invocation.invocation_id,
-                "allowed_responsibilities": [item.to_dict() for item in responsibilities_for(session.purpose)],
+                "allowed_responsibilities": [{
+                    "role": "quant_methods_agent", "work_kinds": ["investigate"],
+                    "responsibility": "Read permitted sources and report findings without changing any definition.",
+                }] if exploring else [
+                    item.to_dict() for item in responsibilities_for(session.purpose)],
                 "turn": invocation.model_dump(mode="json", exclude={"prior_books"}), "specialist_returns": role["specialist_returns"],
                 "evidence_refs": role["evidence_refs"],
                 "observations": [item.model_dump(mode="json") for item in current.observations
@@ -193,12 +210,12 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 public["book_locations"] = [{"index": i, "title": b.title, "pdf_page": b.page}
                                             for i, b in enumerate(books)]
             public["source_review"] = source_review_context(current.observations)
-            if public["source_review"]:
+            if public["source_review"] and not exploring:
                 public["source_review_guidance"] = "These are the fields available to select. Delegate them to Methods now when relevant. Preserve conflicts as unresolved fields. A field absent from the notes has no source citation. Carry forward values the researcher supplied. When the researcher asks for defaults, let Methods propose the remaining choices for review. Only mark a field unresolved when a conflict or missing decision prevents a proposal."
-            system = program.system_instruction_for("component_turn")
+            system = program.system_instruction_for(operation)
             if guide := skill.prompt(invocation, current.definition_review_skill):
                 system += "\n\n" + guide
-            instruction = program.instruction_for("component_turn")
+            instruction = program.instruction_for(operation)
             review_public = {key: public[key] for key in (
                 "purpose", "turn", "specialist_returns", "evidence_refs", "authority_facts", "budget_used",
             )}
@@ -255,6 +272,9 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             try:
                 return seal_delegation(call_id, arguments, role, ledger)
             except PolicyViolation as error:
+                task = arguments.get("task")
+                if isinstance(task, Mapping) and task.get("role") == "quant_methods_agent":
+                    error.details["undispatched_role"] = "quant_methods_agent"
                 coordinator.event_emitter.emit(
                     name=AgentEventName.ACTION_DOMAIN_REJECTED, correlation=correlation(role),
                     role=AgentRole.RESEARCH_COORDINATOR.value, call_id=call_id,
@@ -269,7 +289,12 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
         def seal_delegation(call_id, arguments, role, ledger):
             if binding.reconciling:
                 raise PolicyViolation("authoring_delegation_forbidden", "This turn cannot start specialist work.")
-            choice = bind_source_selection(arguments, lifecycle(role).observations, book_options(lifecycle(role)))
+            if exploring:
+                inquiry = ExplorationChoice.model_validate(arguments)
+                choice = AuthoringDelegationChoice.model_validate(inquiry.model_dump(mode="json"))
+            else:
+                current = lifecycle(role)
+                choice = bind_source_selection(arguments, current.observations, book_options(current), inherited_books)
             _validate_delegation(choice, invocation, role)
             review_calls = 1 + program.max_schema_repairs
             if prepared_review_tokens is None:
@@ -370,9 +395,9 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             # Check the actual return's owner/hash before it can support a final reply.
             try:
                 await binding.validate_evidence(returned.evidence_refs)
-                methods_budget_stop = methods_stopped_for_budget(delegation, returned)
+                review_methods_stop = needs_methods_stop_review(delegation, returned)
                 records = await coordinator._verify_evidence(session=session, state=joined, program_id=program.program_id,
-                    ledger=ledger, references=returned.evidence_refs, review_methods_stop=methods_budget_stop)
+                    ledger=ledger, references=returned.evidence_refs, review_methods_stop=review_methods_stop)
             except (PolicyViolation, ValueError, McpDispatchError) as error:
                 code = error.code if isinstance(error, (PolicyViolation, McpDispatchError)) else "authoring_evidence_unverified"
                 issue = PublicIssue(code=code, message="The specialist returned evidence that could not be independently verified.")
@@ -389,7 +414,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                     sources = [ToolObservation.model_validate(row) for row in role_state["observations"]
                                if row.get("ok") and row["tool_name"] == "research_get_component_evidence"]
                     observations = (*observations, *sources)[-8:]
-            stopped_review = stopped_methods_draft(delegation, returned, records) if methods_budget_stop else None
+            stopped_review = stopped_methods_draft(delegation, returned, records) if review_methods_stop else None
             joined["authoring"] = current.model_copy(update={"observations": observations, "methods_stop_review": stopped_review, "verified_delegation_ids": (
                 *current.verified_delegation_ids, returned.delegation_id)}).model_dump(mode="json")
             return ToolOutcome({"specialist_return": returned.model_dump(mode="json"), "evidence_verified": True}, joined)
@@ -537,7 +562,11 @@ def _validate_source_rules(task: MethodsAuthoringTask, observations: Sequence[To
 def _validate_delegation(choice, invocation, state, *, recovering=False):
     task = choice.task
     validate_task_responsibility(task.role, task.work_kind, purpose="component_authoring")
-    if invocation.intent.value == "explain":
+    if invocation.intent is PublicIntent.EXPLORE and (
+        task.role != "quant_methods_agent" or task.work_kind != "investigate" or task.mutation_requested
+    ):
+        raise PolicyViolation("authoring_discovery_read_only", "Explore allows only read-only Methods investigations.")
+    if invocation.intent is PublicIntent.EXPLAIN:
         raise PolicyViolation("explanation_snapshot_only", "explanation uses the retained snapshot and cannot dispatch new research")
     if task.role == "strategy_engineering" and not invocation.authorization_receipt_id:
         raise PolicyViolation("authoring_human_authority_required", "Engineering requires actual current meaning acceptance and a separate bounded human work grant")
@@ -620,8 +649,11 @@ def _failed_authoring_review(state: Mapping[str, Any], current: AuthoringCheckpo
 
     returns = [SpecialistReturn.model_validate(row) for row in state["specialist_returns"]]
     verified = [row for row in returns if row.delegation_id in current.verified_delegation_ids]
-    refs = _merge_refs(initial_evidence, [ref for row in verified for ref in row.evidence_refs])[-24:]
+    undispatched = issue.details.get("undispatched_role") == "quant_methods_agent"
+    refs = _merge_refs([] if undispatched else initial_evidence, [ref for row in verified for ref in row.evidence_refs])[-24:]
     summary = issue.message
+    if undispatched:
+        summary = f"Trader rejected this Methods assignment before it started. It created no new draft. {issue.message}"
     checked = _checked_build_review(state, current)
     if checked and current.verification_issue is None:
         row = next(row for row in verified if row.delegation_id == checked["delegation_id"])
@@ -654,6 +686,8 @@ def _specialist_rejection(state: Mapping[str, Any], lifecycle: AuthoringCheckpoi
     if issue.code == "methods_evidence_notes_changed":
         return issue.model_copy(update={"message": "Methods could not save its proposal because its evidence notes "
                                        "differed from the delegated source conflicts and gaps."})
+    if issue.code == "model_call_failed":
+        return issue.model_copy(update={"message": "The model provider did not return a usable response for this assignment."})
     if issue.message == "The model could not supply an admissible research choice.":
         specialist = "Methods" if last["role"] == "quant_methods_agent" else "Engineering"
         return issue.model_copy(update={"message": f"Trader rejected the {specialist} response ({issue.code})."})
@@ -661,7 +695,7 @@ def _specialist_rejection(state: Mapping[str, Any], lifecycle: AuthoringCheckpoi
 
 
 def _can_reply(current: AuthoringCheckpoint, state: dict) -> bool:
-    if current.verification_issue or current.invocation.intent.value not in {"propose", "revise"}:
+    if current.verification_issue or current.invocation.intent.value not in {"explore", "propose", "revise"}:
         return False
     if not state["delegations"]:
         return all(item.tool_name in AUTHORING_READ_TOOLS for item in current.observations)

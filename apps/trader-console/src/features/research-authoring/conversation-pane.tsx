@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, type RefObject } from "react";
+import { TurnFormalReport } from "./turn-formal-report";
 import { AgentActivity, roles } from "./agent-activity";
 import { ChildPicker } from "../component-definition/child-picker";
+import { SourceAttachments } from "./source-attachments";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
 import { exactReference, loadHistory, referenceId, sameReference, type Conversation, type ExactReference, type History, type ResearchCommand, type Schema } from "./client";
 import styles from "./research-authoring.module.css";
@@ -21,8 +23,12 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
   const [text, setText] = useState("");
   const [ingredients, setIngredients] = useState<{ reference: ExactReference; name: string }[]>([]);
   const [choosingIngredients, setChoosingIngredients] = useState(false);
-  const [intent, setIntent] = useState<"propose" | "explain" | "revise" | "execute" | "check_retained">("propose");
+  const [intent, setIntent] = useState<Schema["PublicIntent"]>("propose");
+  const availableIntent = conversation || intent === "explore" ? intent : "propose";
   const [answer, setAnswer] = useState<Schema["PublicTurn"] | null>(null);
+  const [revisionSource, setRevisionSource] = useState<{
+    definition: ExactReference; report: ExactReference; turnId: string; revision: number;
+  } | null>(null);
   const [filter, setFilter] = useState("all");
   const after = page ?? Math.max(0, (conversation?.snapshot.last_turn_sequence ?? 0) - 20);
   const conversationId = conversation?.conversation_id;
@@ -41,12 +47,14 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
 
   function command(nextIntent: Schema["PublicIntent"], message: string): ResearchCommand {
     const question = nextIntent === "answer" ? answer?.question : null;
+    const source = nextIntent === "revise" ? revisionSource : null;
     return { kind: "conversation", conversationId: conversationId ?? null, body: {
       operation_key: crypto.randomUUID(), expected_revision: conversation?.revision ?? 0, intent: nextIntent, text: message,
-      context: { selected_ref: question ? exactReference(answer?.context.selected_ref) : selection,
+      context: { selected_ref: source?.definition ?? (question ? exactReference(answer?.context.selected_ref) : selection),
+        ...(source ? { result_turn_id: source.turnId } : {}),
         evidence_refs: (question ? answer?.context.evidence_refs ?? []
-          : nextIntent === "stop" ? conversation?.context.evidence_refs ?? []
-          : ingredients.map(item => item.reference)).map(value => {
+          : ["stop", "defer", "decline"].includes(nextIntent) ? conversation?.context.evidence_refs ?? []
+          : source ? [source.report] : ingredients.map(item => item.reference)).map(value => {
             const reference = exactReference(value);
             if (!reference) throw new Error("The saved context contains an invalid reference. Refresh before continuing.");
             return reference;
@@ -54,11 +62,13 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
       ...(question ? { question } : {}),
     } };
   }
+  const revisionStale = Boolean(revisionSource && revisionSource.revision !== revision);
   async function submit() {
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy || revisionStale) return;
     try {
-      if (await run(command(answer ? "answer" : conversation ? intent : "propose", text.trim()))) {
-        setText(""); setAnswer(null); setPage(null); setIngredients([]); setChoosingIngredients(false);
+      if (await run(command(revisionSource ? "revise" : answer ? "answer" : availableIntent, text.trim()))) {
+        if (intent === "defer" || intent === "decline") setIntent("explore");
+        setText(""); setAnswer(null); setRevisionSource(null); setPage(null); setIngredients([]); setChoosingIngredients(false);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The message could not be saved.");
@@ -76,6 +86,7 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
   return <section className={styles.dialogue} aria-label="Research dialogue">
     <div className={styles.dialogueToolbar}>
       <select aria-label="Filter this page of conversation" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All turns</option><option value="human">Your turns</option><option value="specialist">Agent turns</option></select>
+      <SourceAttachments />
       <WorkbenchButton variant="subtle" disabled={busy} onClick={refresh}>Refresh</WorkbenchButton>
     </div>
     {conversation && !active && <p className={styles.dispatch}>No agent running</p>}
@@ -94,18 +105,38 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
       {visible?.map(({ turn, dispatch, question_status }) => {
         const selected = exactReference(turn.context.selected_ref);
         const staleQuestion = question_status === "stale" || Boolean((selection || selected) && !sameReference(selection, selected));
-        const proposals = (turn.context.evidence_refs ?? []).map(exactReference).filter((ref): ref is ExactReference => Boolean(ref?.artifact_type === "component_definition"));
+        const evidence = (turn.context.evidence_refs ?? []).map(exactReference).filter((ref): ref is ExactReference => ref !== null);
+        const proposals = evidence.filter(ref => ref.artifact_type === "component_definition");
+        const reports = evidence.filter(ref => ref.artifact_type === "component_formal_report");
         return <article className={styles.turn} key={turn.turn_id}>
           <header><strong>{roles[turn.role] ?? turn.role.replaceAll("_", " ")}</strong><time dateTime={turn.created_at}>{new Date(turn.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></header>
           <p>{turn.text}</p>
+          {turn.book_links?.length ? <ul aria-label="Verified readings">
+            {turn.book_links.map(link => <li key={link.source_id + ":" + link.generation_sha256 + ":" + link.page}>
+              {link.title} · PDF page {link.page}
+            </li>)}
+          </ul> : null}
+          {turn.intent === "defer" && <span className={styles.dispatch}>Deferred by you</span>}
+          {turn.intent === "decline" && <span className={styles.dispatch}>Declined by you</span>}
           {dispatch && <span className={styles.dispatch}>{dispatchLabels[dispatch.status]}{dispatch.reason ? ` · ${dispatch.reason}` : ""}</span>}
           {proposals.map((ref, index) => <WorkbenchButton key={`${ref.uri}:${index}`} variant="subtle" onClick={() => reviewDefinition(referenceId(ref))}>Review definition{proposals.length > 1 ? ` ${index + 1}` : ""}</WorkbenchButton>)}
+          {reports.map(ref => <TurnFormalReport key={ref.uri + String(ref.metadata?.payload_sha256)} reference={ref}
+            disabled={busy || Boolean(activeRunning || answer || ingredients.length)}
+            onRevise={turn.role === "quant_methods_agent" && turn.delegation_id && conversation ? definition => {
+              const matched = proposals.find(proposal => sameReference(proposal, definition));
+              if (!matched) {
+                setError("The report does not match this turn’s definition. Refresh the conversation.");
+                return;
+              }
+              setRevisionSource({ definition: matched, report: ref, turnId: turn.turn_id, revision: conversation.revision });
+              input.current?.focus();
+            } : undefined} />)}
           {turn.question && turn.role !== "human" && <div className={styles.question}>
             <p><strong>Question from {roles[turn.question.owner_role] ?? turn.question.owner_role.replaceAll("_", " ")}</strong></p>
             {question_status === "answered" ? <span>Answered</span> : <>
               {question_status === "open" && !staleQuestion && <p>Needs your input</p>}
-              {turn.question.alternatives.map(value => <WorkbenchButton key={value} variant="subtle" disabled={busy || staleQuestion} onClick={() => { setAnswer(turn); setText(value); input.current?.focus(); }}>{value}</WorkbenchButton>)}
-              <WorkbenchButton disabled={busy || staleQuestion} onClick={() => { setAnswer(turn); input.current?.focus(); }}>Answer question</WorkbenchButton>
+              {turn.question.alternatives.map(value => <WorkbenchButton key={value} variant="subtle" disabled={busy || staleQuestion || Boolean(revisionSource)} onClick={() => { setAnswer(turn); setText(value); input.current?.focus(); }}>{value}</WorkbenchButton>)}
+              <WorkbenchButton disabled={busy || staleQuestion || Boolean(revisionSource)} onClick={() => { setAnswer(turn); input.current?.focus(); }}>Answer question</WorkbenchButton>
               {staleQuestion && <p>This question concerns a different definition. Reopen that version before answering.</p>}
             </>}
           </div>}
@@ -121,11 +152,21 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
     <form className={styles.composer} onSubmit={event => { event.preventDefault(); void submit(); }}>
       {answer && <div role="status">Answering {roles[answer.question?.owner_role ?? ""] ?? "specialist"}<WorkbenchButton variant="subtle" onClick={() => setAnswer(null)}>Cancel answer</WorkbenchButton></div>}
       {answerStale && <p role="alert">Selection changed. Reopen the question’s definition or cancel this answer.</p>}
-      {conversation && !answer && <WorkbenchField label="Intent"><select value={intent} onChange={event => setIntent(event.target.value as typeof intent)} disabled={busy}>
-        <option value="propose">Explore an idea</option><option value="explain">Explain this</option><option value="revise">Propose a change</option><option value="execute">Run authorized work</option>
-        {selection && <option value="check_retained">Check saved candidate</option>}
+      {revisionSource && <div role="status">
+        Revising {referenceId(revisionSource.definition)} using report {referenceId(revisionSource.report)}.
+        <WorkbenchButton variant="subtle" disabled={busy} onClick={() => setRevisionSource(null)}>Cancel revision</WorkbenchButton>
+      </div>}
+      {revisionStale && <p role="alert">The conversation changed. Select the report again before sending.</p>}
+      {!answer && !revisionSource && <WorkbenchField label="Intent"><select value={availableIntent} onChange={event => setIntent(event.target.value as Schema["PublicIntent"])} disabled={busy}>
+        <option value="propose">Propose a definition</option>
+        <option value="explore">Explore books</option>
+        {conversation && <>
+          <option value="defer">Defer the current idea</option><option value="decline">Decline the current idea</option>
+          <option value="explain">Explain this</option><option value="revise">Propose a change</option><option value="execute">Run authorized work</option>
+          {selection && <option value="check_retained">Check saved candidate</option>}
+        </>}
       </select></WorkbenchField>}
-      {!answer && <>
+      {!answer && !revisionSource && <>
         {ingredients.length > 0 && <ol className={styles.ingredients} aria-label="Selected signal ingredients">{ingredients.map((item, index) =>
           <li key={item.reference.uri}><span>{item.name}</span><WorkbenchButton variant="subtle" disabled={busy} onClick={() => setIngredients(values => values.filter((_, position) => position !== index))}>Remove {item.name}</WorkbenchButton></li>
         )}</ol>}
@@ -134,10 +175,10 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
           setIngredients(values => values.length >= 32 || values.some(item => sameReference(item.reference, reference)) ? values : [...values, { reference, name }]);
         }} />}
       </>}
-      <WorkbenchField label={answer ? "Your answer" : "Message"}><textarea ref={input} value={text} onChange={event => setText(event.target.value)} maxLength={12000} rows={3} disabled={busy} onKeyDown={event => {
+      <WorkbenchField label={revisionSource ? "Revision instructions" : answer ? "Your answer" : "Message"}><textarea ref={input} value={text} onChange={event => setText(event.target.value)} maxLength={12000} rows={3} disabled={busy} onKeyDown={event => {
         if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); void submit(); }
       }} /></WorkbenchField>
-      <div className={styles.composerActions}><WorkbenchButton type="submit" variant="primary" disabled={busy || !text.trim() || answerStale}>{busy ? "Saving…" : answer ? "Send answer" : "Send"}</WorkbenchButton>
+      <div className={styles.composerActions}><WorkbenchButton type="submit" variant="primary" disabled={busy || !text.trim() || answerStale || revisionStale}>{busy ? "Saving…" : revisionSource ? "Send revision request" : answer ? "Send answer" : "Send"}</WorkbenchButton>
         {(activeRunning || latestPending) && <WorkbenchButton disabled={busy || Boolean(active?.stop_requested)} onClick={() => void run(command("stop", "Stop the current research work."))}>Stop</WorkbenchButton>}
       </div>
     </form>

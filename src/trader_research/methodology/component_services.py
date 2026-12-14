@@ -33,6 +33,21 @@ from .signal_interfaces import engineering_interface
 from .components import ComponentDefinition, _pin, _text, component_formal_blockers
 
 
+def _bar_window_diagnostics(definition: ComponentDefinition) -> list[str]:
+    """Explain individual length failures after the frozen case validator rejects a definition."""
+    window = definition.input_contract.get("history_sessions")
+    if type(window) is not int or not 1 <= window <= 512:
+        return []
+    try:
+        rule = bar_signal.BarRule.model_validate(definition.to_dict()["parameters"])
+    except ValueError:
+        return []  # The original validator error already describes malformed rows.
+    return [
+        f"OHLCV example {item.label!r} has {len(item.bars)} bars. The declared window requires {window}."
+        for item in rule.examples if len(item.bars) != window
+    ]
+
+
 def _brief_data(definition: ComponentDefinition, report: Mapping, cases: Mapping) -> dict:
     meaning = definition.to_dict()
     interface = (engineering_interface(meaning, report["validator"])
@@ -132,6 +147,8 @@ class ComponentServices:
                         cases = build_component_reference_cases(definition, dependencies=descendants)
                 except ValueError as exc:
                     blockers.append(str(exc))
+                    if definition.operation == bar_signal.OPERATION:
+                        blockers.extend(_bar_window_diagnostics(definition))
                 else:
                     validator, digest = cases["validator"], cases["validator_sha256"]
                     case_record = self._save(

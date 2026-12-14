@@ -229,8 +229,9 @@ fill that field. A model may instead propose a complete original rule. It choose
 validation and brief reads through MCP. The resulting exact definition/report/case pins can be shown for review.
 They do not permit Engineering until actual human meaning acceptance and a separate work grant exist.
 
-When an idea cites an indexed note, the Supervisor can search the approved corpus and read the
-exact passage before delegating the supported field to Methods. In the signal or allocation definition,
+When an idea cites an indexed note, ask the Supervisor to investigate it. Methods searches the
+approved corpus and checks the exact passage. The Supervisor can then select the supported field
+for a separate proposal. In the signal or allocation definition,
 open **Field origins and evidence** to inspect the cited source and chunk alongside material gaps.
 A manual successor records edited fields as operator choices and preserves source origins on unchanged
 fields. Review the exact formal report before accepting the definition and granting implementation work.

@@ -44,6 +44,9 @@ they do not assert completion of a governed study. No notebook requires another 
 MCP adds transport, tool metadata, side-effect policy, and environment gates. It does not replace the deterministic
 service or reinterpret its result.
 
+Knowledge ingestion compares the source manifest digest with the bytes passed to extraction. Re-registering an edited
+file gives it a distinct edition and keeps the earlier passages available for exact reads.
+
 Knowledge candidate selectors and local evidence expansion have one owner in
 `knowledge.candidate_evidence`; discovery, assembly and methodology context consume that boundary. Service-specific
 source authority and role selection stay outside it. See [Knowledge](knowledge.md#shared-candidate-evidence-boundary).

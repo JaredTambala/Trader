@@ -12,6 +12,19 @@ Consider a strategy investigation that needs both trustworthy bars and a checked
 return can establish the first condition. It leaves the implementation requirement open. The Coordinator must
 keep these obligations attached to their agenda tasks as evidence changes.
 
+## Exploring a question
+
+A conceptual question can end in a direct reply. When an answer depends on a book,
+the Coordinator gives Methods a read-only investigation. Methods can browse the
+permitted editions, search and read the exact passages. Its findings and the
+checked page references let the Coordinator compare editions. Passage excerpts
+stay out of the Coordinator prompt and the durable conversation checkpoint.
+
+The Coordinator returns a public answer through `AuthoringDecision` and identifies
+the investigations it reviewed. A researcher can defer or decline an idea without
+dispatching further work. A separate proposal can select the pages for a new
+definition. Engineering still requires an explicit grant for the accepted revision.
+
 ## Decisions it may make
 
 It may delegate, revise the current task, revisit an earlier specialist through a new attempt, fork a new approved

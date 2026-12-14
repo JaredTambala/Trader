@@ -14,7 +14,7 @@ from typing import Literal, Protocol, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
 
-from trader_research.foundation import ArtifactReference
+from trader_research.foundation import ArtifactReference, BookLink
 from trader_research.foundation.artifacts import ResearchArtifactStore
 from trader_research.governance.agentic.conversation import exact_reference
 
@@ -244,6 +244,11 @@ class ComponentMeaning(Protocol):
     @property
     def kind(self) -> str:
         """Component kind evaluated by the caller."""
+        ...
+
+    @property
+    def book_links(self) -> tuple[BookLink, ...]:
+        """Exact book locations bound to this revision, in selection order."""
         ...
 
     @property

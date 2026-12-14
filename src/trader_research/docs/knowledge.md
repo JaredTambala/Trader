@@ -142,8 +142,14 @@ knowledge source
 ### Ingestion And Retrieval
 
 `knowledge_ingest_documents` extracts the complete registered document, creates ordered evidence units, stages all
-embeddings, and publishes a successful Postgres generation atomically with its ingestion report. Provider failure before
-publication leaves the previous active evidence generation visible.
+embeddings, and publishes a successful Postgres generation atomically with its ingestion report. Extraction hashes the
+same bytes it parses and compares them with the registered edition. If a file was edited in place, register the changed
+file to obtain its own source ID before ingesting it. A digest mismatch or embedding failure leaves the previously
+indexed passages available under their original source ID. An ordinary cached ingest can reuse those stored passages.
+
+PDF locators count from the first physical page. Embedded text can preserve surrounding prose while losing Greek
+letters, subscripts or the layout of fractions. Compare material notation with the original page of the pinned edition.
+An image-only page has no text evidence when OCR is disabled.
 
 `knowledge_retrieve_evidence` provides high-recall lexical/vector candidates. Explicit source-scoped discovery may scan
 the active source directly. Neither path assigns semantic ownership.
@@ -402,6 +408,18 @@ and reports conflicting assertions as blockers. The generic hybrid retrieval ser
 
 ### Reading a textbook in a conversation
 
+A researcher can begin with a book and an open question. The Coordinator calls
+`research_browse_component_evidence` with no source identifier to see the permitted editions. It then
+browses one returned `source_id`. Entries follow the document’s reading order and identify the first
+indexed passage on each extracted PDF page or text section. Use `next_offset` to continue, or open a
+returned `chunk_id` with `research_get_component_evidence`. The exact read supplies the original
+locator, verified text and neighbouring passage IDs. Pages without extractable text have no indexed
+entry. The PDF page number in the locator preserves gaps. Trader recomputes each canonical passage identifier
+from its source, ordinal, text hash and locator. A changed page or reading position blocks the read. Older
+custom passage identifiers can still be searched and read as previously recorded. Their positions cannot
+be verified for directory navigation. One response may contain fewer entries than requested to keep
+Unicode headings within the tool response budget. Continue at the returned offset. Browsing makes zero embedding calls.
+
 An operator can select an existing indexed textbook for exploratory reading in one conversation. The grant
 identifies the owner, scope, conversation, file hash and active generation. The book retains its registered or
 approved library status. A search embeds the query once and combines keyword and vector rankings within the
@@ -414,6 +432,11 @@ A draft can refer to more than one book. Each `BookLink` identifies the originat
 source, edition, index generation, title and starting page. The definition digest covers these
 references. Definitions without readings omit `book_links` and keep their existing identities.
 The original stays in the library. Moving around the document leaves the definition unchanged.
+
+A [Console PDF attachment](../../trader_console_api/docs/usage.md#attach-a-pdf-for-research) registers
+its original and ingests a generation through the same Knowledge services. The Console supplies the current
+owner/scope pins to lexical discovery in a new conversation. After replacement the older source can still
+be read by its exact retained identity. Attachment text is exploratory evidence. Its field bindings are empty.
 
 ### Component field evidence port
 

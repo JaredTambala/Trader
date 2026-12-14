@@ -42,6 +42,10 @@ from tests.trader_research.methodology.component_fixtures import definition_payl
 
 pytestmark = pytest.mark.postgres
 
+_SOURCE_READS = {
+    "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence",
+}
+
 
 def _wire_context(wire):
     """Inspect the public JSON and its paired tool result as the model sees them."""
@@ -92,10 +96,10 @@ def test_console_supervisor_delegation_wire_has_full_choice_and_no_runtime(
     malformed_task = failure_code == "authoring_delegation_task_invalid"
     scripts = (delegate, question, ask_operator)
     if read_tool:
-        scripts = (
-            lambda _: native_tool_call(read_tool, {}, call_id="read-context"),
-            *scripts,
-        )
+        def read_context(_):
+            return native_tool_call(read_tool, {}, call_id="read-context")
+
+        scripts = (delegate, read_context, question, ask_operator) if selected_work else (read_context, *scripts)
 
     transport_failures = []
 
@@ -115,11 +119,13 @@ def test_console_supervisor_delegation_wire_has_full_choice_and_no_runtime(
         assert wire["tool_choice"] == "auto"
         assert "response_format" not in wire
         if context.get("purpose") == "component_authoring" and "turn" in context:
-            expected = {"research_get_conversation", "research_get_conversation_history",
-                        "research_search_component_evidence", "research_get_component_evidence"}
-            if selected_work:
-                expected.update({"research_get_component", "research_get_component_brief", "research_get_component_work"})
-            assert {tool["function"]["name"] for tool in wire["tools"]} & authoring_module.AUTHORING_READ_TOOLS == expected
+            offered = {tool["function"]["name"] for tool in wire["tools"]}
+            assert offered & authoring_module.AUTHORING_READ_TOOLS == {
+                "research_get_conversation", "research_get_conversation_history",
+            }
+            assert offered.isdisjoint(_SOURCE_READS | {
+                "research_get_component", "research_get_component_brief", "research_get_component_work",
+            })
         fields = selected["args"]
         function = next(tool["function"] for tool in wire["tools"] if tool["function"]["name"] == selected["name"])
         schema = function["parameters"]
@@ -127,12 +133,12 @@ def test_console_supervisor_delegation_wire_has_full_choice_and_no_runtime(
         if selected["name"] == "MethodsFinal":
             offered = {tool["function"]["name"] for tool in wire["tools"]}
             if selected_work:
-                assert offered - {"MethodsFinal"} == {
+                assert offered - {"MethodsFinal"} == _SOURCE_READS | {
                     "research_get_component", "research_get_component_work", "research_get_component_receipt",
                     "research_get_component_brief",
                 }
             else:
-                assert offered == {"MethodsFinal"}
+                assert offered == {"MethodsFinal"} | _SOURCE_READS
             validator = Draft202012Validator(schema)
             assert "oneOf" not in schema
             assert validator.is_valid({})  # Cross-field validity is enforced by MethodsFinal.
@@ -164,11 +170,11 @@ def test_console_supervisor_delegation_wire_has_full_choice_and_no_runtime(
                 fields["task"]["unresolved_fields"] = [private_detail]
             if failure_code == "authoring_delegation_choice_invalid":
                 fields["subagent_type"] = "strategy_engineering"
-            if read_tool:
-                read, = [item for item in context["observations"] if item["tool_name"] == read_tool]
-                assert read["ok"] is True
-                if selected_work:
-                    assert read["summary"]["working"]["working_id"] == context["turn"]["working_id"]
+        if read_tool and selected["name"] == ("MethodsFinal" if selected_work else "task"):
+            read, = [item for item in context["observations"] if item["tool_name"] == read_tool]
+            assert read["ok"] is True
+            if selected_work:
+                assert read["summary"]["working"]["working_id"] == context["request"]["authority"]["working_id"]
         return _completion(profile.model, len(calls), selected["name"], fields)
 
     async def exercise():
@@ -207,7 +213,7 @@ def test_console_supervisor_delegation_wire_has_full_choice_and_no_runtime(
             read, = [event for event in sink.events
                      if event.name is AgentEventName.TOOL_EXECUTION_COMPLETED
                      and event.fields.get("tool_name") == read_tool]
-            assert read.correlation.role == "research_coordinator"
+            assert read.correlation.role == ("quant_methods_agent" if selected_work else "research_coordinator")
     else:
         assert len(calls) == 1
         assert result.attempts[0].status is AttemptStatus.FAILED
@@ -305,7 +311,7 @@ def test_console_answer_retries_only_malformed_choice_then_runs_real_methods(
             offered = {tool["function"]["name"] for tool in wire["tools"]}
             observed_types = {ref["artifact_type"] for ref in context["evidence_refs"]}
             may_write = not (name == "MethodsFinal" and fields.get("question") is not None)
-            expected = {"MethodsFinal"}
+            expected = {"MethodsFinal"} | _SOURCE_READS
             if may_write:
                 expected.add("research_define_component")
             if "component_definition" in observed_types:

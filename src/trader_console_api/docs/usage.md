@@ -1373,6 +1373,10 @@ Follow `offset + len(cases)` when `has_more` is true: the one-megabyte transport
 splitting a case. Wrong-definition or foreign evidence returns 404; malformed or individually oversized evidence
 returns 409. Reopening evidence never runs a check or changes authority.
 
+To reopen a historical check from a conversation, use `GET /api/library/components/formal-reports/{artifact_id}`.
+The response includes the checked definition reference, report reference, validator outcome and blockers.
+Compare the returned report URI and content digest with the citation on the public turn.
+
 Each item includes `lineage_root_id`, derived from canonical predecessors. This is the working ID when a human
 authoring record exists. It identifies the root without claiming that work was opened, meaning accepted or a
 successor selected; those operational facts come from the authoring service.
@@ -1472,13 +1476,63 @@ Cancellation drains in-flight synchronous database work before rollback and pool
 adoption follows from reconnecting. See the [human authoring tutorial](tutorial.md#start-an-idea-and-review-its-exact-meaning)
 and [canonical decision/recovery contract](../../trader_research/docs/artifacts_and_persistence.md#component-decision-receipts-and-authoring-recovery).
 
+### Attach a PDF for research
+
+Configure `TRADER_CONSOLE_SOURCE_ATTACHMENT_ROOT` as a private, persistent directory on the
+API and conversation worker. Both use the same Console application database. Before enabling
+uploads, install pgvector in that database's `public` schema, install the `knowledge` extra and run
+`python -m trader_console_api.repositories.source_attachments_schema` against the Console
+configuration. The installer prepares the attachment journal and private canonical Knowledge tables.
+Keep the directory at the same path and retain it with the database so citations can reopen
+the originals. Configure the API's usual `TRADER_RESEARCH_EMBEDDINGS_PROVIDER` and matching
+model settings for indexing. Choose a local embedding endpoint for PDF text that should stay
+on the workstation. Searching these attachments uses the existing lexical index in fresh
+conversations.
+
+| Authenticated request | Result |
+| --- | --- |
+| `POST /api/research/source-attachments?operation_key=…&title=…` with a raw `application/pdf` body | HTTP 202 and a receipt for a PDF up to 32 MiB. Retain the operation key and resend the same request if the response is lost. |
+| `GET /api/research/source-attachments/{attachment_id}` | The current status, original SHA-256 and indexed source ID. On an indexed edition, `pages_without_text` lists one-based physical PDF pages from the matching extraction report. An empty list means no such warnings were recorded. A null value means the coverage could not be verified. |
+| `GET /api/research/source-attachments/{attachment_id}/document` | The authenticated owner’s exact original PDF, checked against its receipt digest. Available for failed and previous editions as well. |
+| `GET /api/research/source-attachments?q=…&offset=0&limit=50` | The same owner's receipts, filtered by a literal title substring. Follow `next_offset` while present. |
+| `POST /api/research/source-attachments/{attachment_id}/retry` | HTTP 202 for recovery of the same saved bytes. Poll the same receipt. |
+| Upload with a new key and `replaces_attachment_id` | Prepare a successor to the specified current edition. Discovery switches on successful indexing. Archived citations keep the original edition. |
+
+A receipt progresses from `queued` through `indexing` to `indexed` or `failed`. An
+image-only PDF fails with a readable explanation because indexing needs extractable text.
+If the server stops during indexing, reopen the saved receipt and retry it after restart.
+A changed request with the same key gives 409. A different owner receives 404 for an
+attachment or original it cannot access. By default, ordinary evidence search checks the
+16 newest current attachments. Pass selected source IDs for other current attachments.
+
+The [authenticated HTTP walkthrough](../../../tests/trader_console_api/routers/test_source_attachments_postgres.py)
+uses PostgreSQL and two newly generated PDF editions. It exercises retry after a lost worker lease
+and the original document read after replacing an edition.
+
+### Explore books and choose an idea
+
+Start a conversation with `intent=explore` and an open question about the permitted books. The
+Coordinator delegates source questions to Methods, which can read the permitted books. Public replies contain the shortlist in
+`text` and verified read locations in `book_links`. A follow-up `explore` can revisit the shortlist when
+another book is available. Use `propose` to name the idea to hand to Methods or to start with your own
+specific proposal. The proposal request authorises definition work. An exploration only permits investigation.
+
+Use `defer` or `decline` on an existing conversation to retain the decision and cancel pending work.
+Both use the ordinary revision, retry and stop behavior. They create no new worker attempt. Keep the
+conversation ID to explore later or select a different idea. The component's meaning acceptance and
+implementation authorization remain separate decisions.
+
 ### Serve research conversations
 
 The signed-in Console saves a human turn before a separate worker picks it up. **Saved · awaiting dispatch**
 means that the turn is waiting in its owner’s queue. Starting code-server or opening its tab does not consume it.
+Install the `console` and `agents` extras in the worker interpreter. Include `knowledge` to read PDFs.
+The agent installation supplies NumPy, pandas and SciPy for capturing the numerical environment of an Engineering submission.
 Before serving the queue, run the conversation worker with `--show-pending` and the same `--policy` as the
 deployment. It prints the owner, scope, model profile, per-turn resource limits, and up to 100 eligible conversation
-IDs. This read makes no provider call. On a copied review database, use a repeated `--hold-conversation ID` for
+IDs. Its `numerical_environment` field reports those three installed versions and the Trader code digest.
+If a required package is missing, the preview names it and still shows which turns are waiting. Restore the
+worker environment before submitting a candidate for an implementation check. This read makes no provider call. On a copied review database, use a repeated `--hold-conversation ID` for
 unrelated historical conversations in both the preview and the actual worker command. New conversations in the
 selected owner and scope are then eligible even when they have no editor. An editor binding only selects where
 to inspect files. For the Nemotron pilot, select `openrouter-nemotron3-ultra-free-medium-native-v3` in the
@@ -1497,7 +1551,7 @@ the API so Source check can revalidate each citation. Book readings supply conte
 still reviews the formula and its interpretation separately.
 
 Each source entry carries `source_id`, `file_sha256` and `generation_sha256`. In that conversation, ask the
-Supervisor to locate a passage, read it and cite its PDF page. The researcher's subsequent meaning and coding
+Supervisor for the page that supports a claim. Methods reads the passage and returns its location. The researcher's subsequent meaning and coding
 decisions belong to the component workflow.
 
 `python -m trader_console_api.conversation_worker_entrypoint` is the separate host for saved research turns. It reads

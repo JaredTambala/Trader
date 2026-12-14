@@ -212,6 +212,13 @@ class PostgresAuthoringHost:
                 return (PostgresKnowledgeStore.from_connection(library),
                         build_embedding_provider_from_env(self.environment.embeddings_env()))
 
+            @lru_cache(maxsize=1)
+            def open_attachment_index():
+                return library_resources.enter_context(psycopg.connect(
+                    self.settings.database_url.get_secret_value(), connect_timeout=5, row_factory=dict_row,
+                    options=f"-c default_transaction_read_only=on -c statement_timeout={self.settings.statement_timeout_ms}",
+                    autocommit=True))
+
             artifacts, decisions, conversations = _services(connection, self.settings, self.requested_by,
                                                             actor=context.actor)
             source_root = self.settings.research_editor_source_root
@@ -238,13 +245,22 @@ class PostgresAuthoringHost:
                 brief = decisions.evidence.get_brief(grant.pins.definition_ref, grant.pins.formal_report_ref)
                 sources = editor_revision(sources, brief)
             coding = build_coding_workspace_service_provider(self.environment, investigation_sources=sources)
-            provider = build_authoring_service_provider(artifact_store_provider=lambda: artifacts,
-                component_decision_store=decisions.store, conversation_store=conversations.store,
-                coding_workspace_service_provider=coding,
-                component_evidence_provider=lambda active: configured_component_evidence(
+            def evidence_for(active: AuthoringToolContext):
+                configured = configured_component_evidence(
                     self.environment.component_corpus_path, PostgresKnowledgeStore.from_connection(connection),
                     requested_by=active.requested_by, scope_id=active.scope_id, conversation_id=active.conversation_id,
-                    open_book_library=open_book_library if self.settings.book_library_dsn else None))
+                    open_book_library=open_book_library if self.settings.book_library_dsn else None,
+                )
+                if self.settings.source_attachment_root is None:
+                    return configured
+                from .source_attachment_composition import attached_component_evidence
+
+                return attached_component_evidence(open_attachment_index(), owner=active.requested_by,
+                                                   scope=active.scope_id, library=configured)
+
+            provider = build_authoring_service_provider(artifact_store_provider=lambda: artifacts,
+                component_decision_store=decisions.store, conversation_store=conversations.store,
+                coding_workspace_service_provider=coding, component_evidence_provider=evidence_for)
             reconciled_revision = None
 
             async def guard() -> None:

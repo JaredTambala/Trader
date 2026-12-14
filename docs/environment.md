@@ -134,19 +134,15 @@ the next start.
 
 ### Model connection
 
-The active development profile uses an exact digest of local Ollama `lfm2.5:8b`. The package profile, environment, and
-served model must agree. `local.env` may contain:
+Select the OpenRouter agent profile explicitly in the worker policy and test environment.
+The review profile in `env.template` is `openrouter-nemotron3-ultra-free-medium-native-v3`.
+Live agent qualification uses its configured OpenRouter credential. Offline adapter tests
+use simulated responses. Ollama's embedding service has its own configuration.
 
-<!-- verified: integration:local-model tests/trader_agents/model_runtime/test_local_model_behavior.py -->
-```bash
-TRADER_AGENTS_LLM_PROVIDER=ollama
-TRADER_AGENTS_LLM_MODEL=lfm2.5:8b
-TRADER_AGENTS_LLM_BASE_URL=http://localhost:11434
-TRADER_AGENTS_LLM_TIMEOUT_SECONDS=120
-```
-
-Runtime composition fails before checkpoint execution if the required values or exact served digest do not match the
-admitted profile. Credentials stay in the provider client and are not persisted in checkpoints or traces.
+For an authorized agent test, capture the public prompt, the provider's public response
+text or tool choice, and the worker's validation result. On failure, show those together
+with the provider and profile. Quote the message the researcher saw separately. Identify
+any missing historical evidence explicitly. Exclude credentials and private reasoning.
 
 ## MCP Data Config
 

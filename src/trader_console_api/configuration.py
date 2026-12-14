@@ -54,6 +54,7 @@ class ConsoleApiSettings(BaseModel):
     research_environment_identity: str | None = Field(default=None, min_length=1, max_length=500)
     component_corpus_path: Path | None = None
     source_review_path: Path | None = None
+    source_attachment_root: Path | None = None
     book_library_dsn: SecretStr | None = None
     research_editor_ports: dict[str, Annotated[int, Field(strict=True, ge=1024, le=65535)]] = Field(default_factory=dict)
     research_editor_owner: str | None = None
@@ -153,6 +154,7 @@ class ConsoleApiSettings(BaseModel):
             book_library_dsn=SecretStr(book_library_dsn) if book_library_dsn else None,
             component_corpus_path=_path(values, "TRADER_MCP_COMPONENT_CORPUS_PATH"),
             source_review_path=_path(values, "TRADER_CONSOLE_SOURCE_REVIEW_PATH"),
+            source_attachment_root=_path(values, "TRADER_CONSOLE_SOURCE_ATTACHMENT_ROOT"),
             research_editor_owner=values.get("TRADER_CONSOLE_RESEARCH_EDITOR_OWNER"),
             research_editor_ports=json.loads(values.get("TRADER_CONSOLE_RESEARCH_EDITOR_PORTS") or "{}"),
             research_editor_source_root=_path(values, "TRADER_CONSOLE_RESEARCH_EDITOR_SOURCE_ROOT"),

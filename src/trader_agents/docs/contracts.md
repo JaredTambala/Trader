@@ -42,7 +42,7 @@ database rows, another specialist's private history, arbitrary repository conten
 
 `StrategyResearchAgenda` is the strategy provider projection of canonical `CoordinatorAgenda`: identical fields,
 Data/Engineering tasks only. `AuthoringDelegationChoice` instead carries a component task projection admitting
-Methods/Engineering. The outer object takes only `task`. Its `role` selects a closed branch. Only the Methods branch declares `question`, `component_kind`, `source_fields`, `evidence_notes` and `unresolved_fields`. When book locations are available, the Methods branch also requires `book_indexes`. Select starting locations for the books used, or an empty list for an independent idea. Trader supplies the corresponding `book_links` to Methods. After an exact assertion read the Supervisor selects field names, for example `parameters`. Trader binds the observed value and source reference. When two passages disagree it records both alternatives and keeps the field unresolved. Saved human answers travel separately in the Methods request with their original event identities. Trader supplies the hard join and empty scope list for both branches. Legal role/work-kind alternatives, runtime checks and public `allowed_responsibilities` all
+Methods/Engineering. The outer object takes only `task`. Its `role` selects a closed branch. Only the Methods branch declares `question`, `component_kind`, `source_fields`, `evidence_notes` and `unresolved_fields`. For a new proposal with available book locations, the Methods branch requires `book_indexes`. Select starting locations for the books used, or an empty list for an independent idea. On a successor, omitting the list preserves the exact bookmarks on the selected predecessor. Explicit indexes replace the selection and an explicit empty list removes the reading. A predecessor without a bookmark stays unsourced when the list is omitted. Trader supplies the corresponding `book_links` to Methods. After an exact assertion read the Supervisor selects field names, for example `parameters`. Trader binds the observed value and source reference. When two passages disagree it records both alternatives and keeps the field unresolved. Saved human answers travel separately in the Methods request with their original event identities. Trader supplies the hard join and empty scope list for both branches. Legal role/work-kind alternatives, runtime checks and public `allowed_responsibilities` all
 derive from `contracts/responsibilities.py`. Each schema alternative preserves the complete task fields and rejects
 unknown fields; unsupported role/work pairs cannot be advertised as executable options. No purpose discriminator is
 added to persisted tasks: their authority comes from the actual immutable session and operation. Strategy admission
@@ -246,6 +246,17 @@ Delegated Methods component search uses the owner's configured approved corpus. 
 Methods final replies use an object schema supported by native function calling; runtime validation requires exactly one question or conclusion. Engineering's phase tool exposes only the valid next phase, including return to construction for an authorised correction.
 
 Methods exposes host_attributed_fields in its origin policy. The definition schema and instructions require origins only for the other material fields; Trader attaches the verified source origins itself. This avoids requiring the model to supply a source origin that its tool schema forbids.
+
+### Exploration and researcher decisions
+
+The public API accepts `explore` or `propose` at revision zero. `explore` can start a bounded read-only
+source discussion. The Coordinator can read the conversation and delegate one kind of task, a
+read-only investigation by Methods. Only Methods receives the source tools. The Coordinator's next request can include
+up to six prior public exploration or disposition turns as `prior_exploration` and their existing verified
+book locations. The model reads these as prior context; the current authenticated intent controls the tools.
+Stored public replies use their existing `book_links`. Separate `defer` and `decline` turns retain the user's
+words and cancel outstanding dispatches without starting a new attempt. A subsequent `propose` deliberately
+starts or revises definition work using the ordinary Methods path.
 
 ## Methods request, native tools, and conclusion
 

@@ -152,6 +152,12 @@ async def _exercise(tmp_path):
         with pytest.raises(ConversationConflict, match="attempt or delegation identity"):
             await worker._previous_result(damaged, follow_up)
 
+        # The URI alone is insufficient when a report's content pin has changed.
+        substituted = replace(checked, metadata={"payload_sha256": "0" * 64})
+        mismatched = cmd.context.model_copy(update={"evidence_refs": (substituted,)})
+        with pytest.raises(ConversationConflict, match="formal report"):
+            await worker._previous_result(state, follow_up.model_copy(update={"context": mismatched}))
+
         receipt = service.submit(state.conversation_id, cmd)
         state = await worker.run_turn(state.conversation_id, receipt.turn_id)
         peer.save(tmp_path, "methods")

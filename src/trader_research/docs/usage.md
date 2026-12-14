@@ -67,6 +67,34 @@ unambiguous:
 The root package intentionally has no broad re-export. Importing from a context facade makes it clear which context
 owns the operation and which package must change when its contract changes.
 
+## Reopen a registered edition
+
+The knowledge ingestion service checks the edition digest before it extracts new passages. The extractor accepts the
+same digest for a direct check. This example shows what happens when a registered local source has changed.
+
+<!-- verified: doctest -->
+```pycon
+>>> from hashlib import sha256
+>>> from pathlib import Path
+>>> from tempfile import TemporaryDirectory
+>>> from trader_research.knowledge.extractors import extract_text
+>>> with TemporaryDirectory() as directory:
+...     path = Path(directory) / "method.txt"
+...     original = b"Use completed sessions."
+...     _ = path.write_bytes(original)
+...     digest = sha256(original).hexdigest()
+...     print(extract_text(path, expected_file_hash=digest).sections[0].text)
+...     _ = path.write_bytes(b"Use a different window.")
+...     try:
+...         extract_text(path, expected_file_hash=digest)
+...     except ValueError as error:
+...         print(error)
+Use completed sessions.
+Source bytes differ from the registered edition. Register the changed file as a new source.
+```
+
+See the [knowledge ingestion reference](knowledge.md#ingestion-and-retrieval) for cached passages and PDF page fidelity.
+
 ## Common service shape
 
 Application operations validate a typed request or normalized mapping, call injected ports, persist canonical evidence

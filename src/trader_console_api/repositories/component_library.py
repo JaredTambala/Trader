@@ -502,7 +502,7 @@ class ComponentLibraryRepository:
             return detail.model_copy(update={"checked_workspace_id": folder})
         return detail
 
-    async def evidence(self, owner: str, definition_id: str, artifact_type: ComponentEvidenceKind,
+    async def evidence(self, owner: str, definition_id: str | None, artifact_type: ComponentEvidenceKind,
                        artifact_id: str, *, offset: int, limit: int) -> ComponentEvidencePage:
         """Reopen a pinned check and bounded full case rows without rerunning it.
 
@@ -526,13 +526,17 @@ class ComponentLibraryRepository:
                 _pin(row[0])
                 return row[0]
 
+            record = await load(artifact_type, artifact_id)
+            payload = record["payload"]
+            if definition_id is None:
+                if artifact_type != "component_formal_report":
+                    raise ComponentLibraryInvalid("A definition is required for this evidence type")
+                definition_id = payload["definition"]["uri"].rsplit("/", 1)[-1]
             definition_record = await load("component_definition", definition_id)
             definition = ComponentDefinition.from_dict(definition_record["payload"])
             if definition.definition_id != definition_id or (definition.requested_by, definition.scope_id) != (owner, self._scope_id):
                 raise ComponentLibraryInvalid("Component meaning differs from the requested owner or identity")
             definition_ref = _pin(definition_record)
-            record = await load(artifact_type, artifact_id)
-            payload = record["payload"]
             cases: list[dict[str, Any]] = []
             if artifact_type == "component_formal_report":
                 bound = payload.get("definition") == definition_ref

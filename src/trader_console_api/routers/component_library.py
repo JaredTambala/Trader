@@ -133,6 +133,18 @@ async def component_passage(definition_id: Identity, citation_id: Annotated[str,
     return result
 
 
+@router.get("/formal-reports/{artifact_id}", response_model=ComponentEvidencePage, responses=_ERRORS)
+async def formal_report(artifact_id: Annotated[str, Path(min_length=1, max_length=200)], response: Response,
+                        principal: Principal, service: Service) -> ComponentEvidencePage | JSONResponse:
+    """Reopen the cited formal report and the exact definition recorded by its validator."""
+    try:
+        result = await service.evidence(principal, None, "component_formal_report", artifact_id, offset=0, limit=1)
+    except Exception as exc:
+        return _failure(exc)
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
 @router.get("/{definition_id}/evidence/{artifact_id}", response_model=ComponentEvidencePage, responses=_ERRORS)
 async def component_evidence(definition_id: Identity, artifact_id: Annotated[str, Path(min_length=1, max_length=200)],
                              artifact_type: ComponentEvidenceKind, response: Response,

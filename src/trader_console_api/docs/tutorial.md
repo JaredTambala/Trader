@@ -829,6 +829,14 @@ authorized work. GET the conversation after navigation or restart; request its p
 `/turns?limit=30`, then use `next_after_sequence` to continue. A new turn uses the current revision and a fresh operation
 key. To recover a lost response, resend the exact original command with its original key and revision.
 
+To start from a book instead, choose **Explore books** and ask an open question. Read the first
+shortlist and the verified PDF page numbers beside it. After adding a source, keep the same conversation
+and ask what it corroborates or changes. **Defer the current idea** and **Decline the current idea**
+retain what you decide without starting another worker. When you want a definition, choose
+**Propose a definition** and name the idea. Methods receives the selected hypothesis and its chosen readings.
+The [conversation discovery qualification](../../../tests/trader_agents/application_runtime/test_conversation_book_discovery.py)
+exercises both books and the separate proposal using a scripted provider and real tools.
+
 When Methods or the human has defined a rule, its Library record provides the exact definition and canonical lineage
 root. Open that initial root through `POST /api/research/components/open`; this creates operational working state only
 when absent. An original human rule may instead enter through `POST /api/research/components`, which delegates the
@@ -843,9 +851,17 @@ implementation or adopted result. The conversational worker can consume that gra
 Only its retained independent checked implementation/report can later enter a distinct `adopt` or `reject` decision.
 The HTTP boundary cannot launch source code, fabricate a check or turn a conversation reply into approval.
 
-For a deployable signal, ask Methods to show the calculation from completed OHLCV bars. Check the history length and the expected scores in **Research review**. After you accept that revision and authorize Engineering, open **Code workspace** to inspect its `Signal` subclass. The implementation check exercises the actual Trader caller. On an older definition with precomputed inputs, ask Methods in the same conversation for a bar-based revision before authorizing work.
+For a deployable signal, ask Methods to show the calculation from completed OHLCV bars. Check the history length and the expected scores in **Research review**. A repeated synthetic candle appears as individual chronological rows on the saved definition. If a formal check reports the wrong length, revise the named example and check the successor. Under **Source check**, reopen any retained background reading at its bookmarked PDF page before reviewing what the rule itself proposes. After you accept that revision and authorize Engineering, open **Code workspace** to inspect its `Signal` subclass. The implementation check exercises the actual Trader caller. On an older definition with precomputed inputs, ask Methods in the same conversation for a bar-based revision before authorizing work.
 
 To revisit the code, select the exact signal version in **Library** and choose **Open in Signal research**. A matching file opens in the connected local editor. Choose **Research review** to see the definition and results. Without a verified editor target, the drill-down starts in review.
+
+To bring your own paper into a discussion, first
+[enable the authenticated attachment API](usage.md#attach-a-pdf-for-research). Submit a text PDF with a title
+and keep its receipt. When the receipt is indexed, start a new research session and ask the Supervisor to
+find a phrase from the paper and cite the exact page. Open that citation in **Source check** on the resulting
+draft. To change the paper, supply the current attachment ID when uploading the new edition. Once the new
+edition is indexed, a new search uses it and the first draft still opens its original page. An interrupted
+receipt can be reopened and retried after restart.
 
 Before accepting a calculation, open **Source check** in Research review. Suppose you chose a 20%
 weight for an exponential moving average. Compare the recorded choice with the saved calculation and

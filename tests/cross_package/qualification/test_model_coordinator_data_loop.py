@@ -122,6 +122,7 @@ def test_real_supervisor_data_loop_and_fresh_process_terminal_replay(
     profile_id = os.environ["TRADER_AGENTS_MODEL_PROFILE_ID"]
     profiles = development_model_profiles()
     profile = profiles.get(profile_id)
+    assert profile.provider == "openrouter", "The live Coordinator test requires an OpenRouter profile."
     programs = first_slice_programs(model_profile_id=profile_id)
     choice_root = Path(os.environ["TRADER_MODEL_CHOICE_EVIDENCE"])
     choice = json.loads((choice_root / "choice-summary.json").read_text())

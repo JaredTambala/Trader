@@ -10,12 +10,14 @@ from __future__ import annotations
 import json
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import Field, JsonValue, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidateAs, model_validator
 
 from trader_research.foundation import BookLink, json_payload_hash
 from trader_research.methodology import (
     MATERIAL_FIELDS, NAMED_CASE_VALIDATOR, NUMERICAL_SIGNAL_OPERATION, BarRule, NumericalReview, ReviewValue,
 )
+
+from trader_research.methodology import BarExample
 
 from .domain import (
     CanonicalEvidenceRef, SpecialistConclusion, SpecialistDelegation,
@@ -65,6 +67,43 @@ class NumericalProposal(ReviewValue):
     mutation_reason: str = Field(alias="_trader_mutation_reason", min_length=1, max_length=500)
 
 
+OHLCVRow = tuple[str, str, str, str, str]
+
+
+class RepeatedBar(BaseModel):
+    """One explicitly repeated chronological OHLCV observation in a synthetic worked case."""
+
+    model_config = ConfigDict(extra="forbid")
+    repeat: int = Field(strict=True, ge=1, le=512)
+    row: OHLCVRow
+
+
+def _expand_bars(entries: list[OHLCVRow | RepeatedBar]) -> list[OHLCVRow]:
+    rows: list[OHLCVRow] = []
+    for entry in entries:
+        row, count = (entry.row, entry.repeat) if isinstance(entry, RepeatedBar) else (entry, 1)
+        if len(rows) + count > 512:
+            raise ValueError("An expanded OHLCV example may contain at most 512 bars.")
+        rows.extend([row] * count)
+    return rows
+
+
+class AuthoredBarExample(BarExample):
+    """Expand explicit repeats before validating and saving the literal market rows."""
+
+    bars: Annotated[list[OHLCVRow], ValidateAs(
+        Annotated[list[OHLCVRow | RepeatedBar], Field(min_length=1, max_length=512)], _expand_bars,
+    )]
+
+
+class AuthoredBarRule(BarRule):
+    """Methods input syntax for the existing frozen bar-rule contract."""
+
+    examples: Annotated[list[BarExample], ValidateAs(
+        Annotated[list[AuthoredBarExample], Field(min_length=2, max_length=12)], list,
+    )]
+
+
 class BarProposal(ReviewValue):
     """A novel rule over completed OHLCV bars with reviewed input/output examples."""
 
@@ -75,7 +114,7 @@ class BarProposal(ReviewValue):
     history_sessions: int = Field(ge=1, le=512)
     horizon_sessions: int = Field(ge=1, le=4096)
     output_units: str = Field(min_length=1, max_length=80, description="Units of the returned scalar, such as dimensionless or price.")
-    parameters: BarRule
+    parameters: AuthoredBarRule
     mutation_reason: str = Field(alias="_trader_mutation_reason", min_length=1, max_length=500)
 
 
@@ -229,12 +268,12 @@ class MethodsRequest(StrictPublicModel):
         if self.predecessor_ref is not None and self.predecessor_ref.artifact_type != "component_definition":
             raise ValueError("a semantic predecessor must be a component definition")
         if self.failed_check is not None and (
-            self.interface_contract.input_kind != "ohlcv_bars" or self.predecessor_ref is None
+            self.predecessor_ref is None
             or self.failed_check.report_ref.artifact_type != "component_formal_report"
             or self.predecessor_ref not in self.delegation.required_input_refs
             or self.failed_check.report_ref not in self.delegation.required_input_refs
         ):
-            raise ValueError("a bar correction requires its admitted predecessor and failed formal report")
+            raise ValueError("a correction requires its admitted predecessor and failed formal report")
         revisions = [answer.resulting_revision for answer in self.question_answers]
         if revisions != sorted(set(revisions)) or any(revision > self.working_revision for revision in revisions):
             raise ValueError("human answers must be in conversation order and precede or match this request")

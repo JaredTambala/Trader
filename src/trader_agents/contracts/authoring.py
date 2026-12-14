@@ -46,6 +46,15 @@ class PriorClarification(StrictPublicModel):
     reply: MethodsQuestionAnswer
 
 
+class PriorExplorationTurn(StrictPublicModel):
+    """One relevant earlier public turn, projected from the same conversation."""
+
+    turn_id: str = Field(min_length=1, max_length=200)
+    speaker: Literal["human", "research_coordinator"]
+    text: str = Field(min_length=1, max_length=1500)
+    intent: PublicIntent | None
+
+
 class AuthoringInvocation(StrictPublicModel):
     """Host-bound public turn, immutable selection and actual authority facts.
 
@@ -68,6 +77,7 @@ class AuthoringInvocation(StrictPublicModel):
     question_text: str | None = Field(default=None, max_length=2000)
     previous_result: AssignmentResult | None = Field(default=None, exclude_if=lambda value: value is None)
     prior_books: tuple[BookLink, ...] = Field(default=(), max_length=32)
+    prior_exploration: tuple[PriorExplorationTurn, ...] = Field(default=(), max_length=6, exclude_if=lambda value: not value)
     prior_clarifications: tuple[PriorClarification, ...] = Field(default=(), max_length=24)
     original_idea: str | None = Field(default=None, max_length=12_000)
     working_id: str | None = Field(default=None, min_length=1, max_length=200)
@@ -150,6 +160,19 @@ class MethodsDiscussionTask(ResearchQuestionTask):
         return self
 
 
+class ExplorationTask(MethodsDiscussionTask):
+    """Ask Methods to investigate without granting any write authority."""
+
+    work_kind: Literal["investigate"] = "investigate"
+    mutation_requested: Literal[False] = False
+
+
+class ExplorationChoice(StrictPublicModel):
+    """The only new assignment available while exploring an idea."""
+
+    task: ExplorationTask
+
+
 class ObservedMethodsRule(MethodsRule):
     """An exact sourced value, with its provenance fixed by Trader."""
 
@@ -196,7 +219,7 @@ class UnsourcedDelegationChoice(AuthoringDelegationChoice[MethodsDiscussionTask]
 
 
 class SourceSelectionTask(MethodsDiscussionTask):
-    """Select fields from the passages the Supervisor actually read."""
+    """Select fields from the passages Methods actually read."""
 
     source_fields: tuple[str, ...] = Field(default=(), max_length=16,
         description="Names of supported fields to carry into Methods, for example parameters. "
@@ -243,13 +266,11 @@ class MethodsStopReview(StrictPublicModel):
     finding: str = Field(min_length=1, max_length=1050)
     evidence_refs: tuple[CanonicalEvidenceRef, ...] = Field(max_length=24)
 
-    @property
-    def summary(self) -> str:
-        """Combine the artifact finding, stopping reason and available human action."""
-        message = self.finding + " Methods reached its research budget before completing the proposal."
-        if self.evidence_refs:
-            message += " Open the saved definition to review or revise it."
-        return message
+    def summary_for(self, blocker: PublicIssue) -> str:
+        """Combine the verified artifact finding with the specialist's actual stop reason."""
+        action = " Open the saved definition to review or revise it." if self.evidence_refs else ""
+        available = 1500 - len(self.finding) - len(action) - 1
+        return f"{self.finding} {blocker.message[:available]}{action}"
 
 
 class AuthoringCheckpoint(StrictPublicModel):

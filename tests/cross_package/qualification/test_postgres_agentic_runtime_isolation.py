@@ -2,7 +2,7 @@
 
 Subject: Separation of checkpoint, product, operator, model, and frozen-code identities.
 Level: Cross-package controlled qualification.
-Collaborators: Real guarded Postgres roles, served local model metadata, and repository source paths.
+Collaborators: Real guarded Postgres roles, the configured model profile, and repository source paths.
 Guarantees: Checkpoint credentials are least-privilege and runtime identity matches the approved freeze.
 Non-goals: Scenario behavior, MCP execution, recovery, or final acceptance.
 """
@@ -13,8 +13,6 @@ import json
 import os
 from pathlib import Path
 
-import anyio
-from langchain_ollama import ChatOllama
 import psycopg
 from psycopg.rows import dict_row
 import pytest
@@ -29,7 +27,6 @@ from tests.cross_package.qualification.support.postgres_verification import (
     load_qualification_profile,
     load_test_settings,
 )
-from trader_agents.model_runtime.providers import open_chat_model
 from trader_agents.model_runtime.profiles import development_model_profiles
 
 
@@ -89,21 +86,15 @@ def test_agentic_checkpoint_role_can_write_only_its_isolated_schema() -> None:
                 assert allowed == {"allowed": False}
 
 
-def test_agentic_runtime_identity_matches_served_model_and_clean_cutover() -> None:
-    """Verify exact public identity, served model bytes, and retired surfaces."""
+def test_agentic_runtime_identity_matches_configured_profile_and_clean_cutover() -> None:
+    """Verify the selected OpenRouter profile, public identity, and retired surfaces."""
     _require_agentic_profile()
     manifest = build_runtime_manifest(phase=_PHASE)
     identity = manifest["agentic_identity"]
     profile = development_model_profiles().get(
         str(identity["selected_model_profile_id"])
     )
-    async def verify_identity() -> None:
-        async with open_chat_model(profile, environment=os.environ) as model:
-            assert isinstance(model, ChatOllama)
-            # The provider-owned SDK response hook verifies the admitted digest.
-            await model._async_client.list()
-
-    anyio.run(verify_identity)
+    assert profile.provider == "openrouter", "Agent qualification requires an OpenRouter profile."
 
     assert manifest["qualification_profile"] == AGENTIC_VERIFICATION_PROFILE
     assert manifest["checkpoint_schema"] == os.environ.get(

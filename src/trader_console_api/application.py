@@ -80,6 +80,7 @@ from .routers.strategy_candidates import router as strategy_candidate_router
 from .routers.protocol_reviews import router as protocol_review_router
 from .repositories.component_library import ComponentLibraryRepository
 from .services.component_library import ComponentLibraryService
+from .routers.source_attachments import router as source_attachment_router
 from .routers.component_library import router as component_library_router
 from .repositories.research_authoring import ResearchAuthoringRepository
 from .services.research_authoring import ResearchAuthoringService
@@ -239,6 +240,10 @@ def create_app(
         app.state.hypothesis_brief_service = HypothesisBriefService(
             HypothesisBriefRepository(database, configured_settings.scope.scope_id)
         )
+        if configured_settings.source_attachment_root is not None:
+            from .source_attachment_composition import build_source_attachment_service
+
+            app.state.source_attachment_service = build_source_attachment_service(configured_settings)
         app.state.component_library_service = ComponentLibraryService(
             ComponentLibraryRepository(database, configured_settings.scope.scope_id,
                 source_root=configured_settings.research_editor_source_root,
@@ -247,6 +252,7 @@ def create_app(
                 editor_conversations=frozenset(configured_settings.research_editor_ports)),
             source_review_path=configured_settings.source_review_path,
             corpus_path=configured_settings.component_corpus_path, book_dsn=configured_settings.book_library_dsn,
+            attachment_dsn=(configured_settings.database_url if configured_settings.source_attachment_root else None),
         )
         app.state.research_authoring_service = ResearchAuthoringService(
             ResearchAuthoringRepository(database, configured_settings.scope.scope_id,
@@ -345,6 +351,7 @@ def create_app(
     app.include_router(hypothesis_brief_router)
     app.include_router(component_library_router)
     app.include_router(research_authoring_router)
+    app.include_router(source_attachment_router)
     app.include_router(strategy_candidate_router)
     app.include_router(protocol_review_router)
     app.include_router(protocol_proposals_router)

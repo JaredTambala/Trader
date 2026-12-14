@@ -53,6 +53,10 @@ else:
     'mcp': 'import trader_mcp.runtime.server\nfrom mcp.server.fastmcp import FastMCP\nassert FastMCP("installation-check")\n',
     'agents': '''
 import trader_agents
+from trader_research.experiments.implementations.bundles import NUMERICAL_PACKAGES, capture_python_environment
+environment = capture_python_environment()
+assert all(environment["distributions"][name] for name in NUMERICAL_PACKAGES)
+assert len(environment["trader_code_digest"]) == 64
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.postgres import PostgresSaver
 graph = StateGraph(dict)

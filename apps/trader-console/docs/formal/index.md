@@ -66,6 +66,16 @@ If Engineering is authorized and its work awaits adoption, you see **Engineering
 
 Switch between **Code workspace** and **Research review** to see the same draft as code or worked examples. Your existing local Console sign-in opens the editor. Saving a file updates the working draft only. Select **Saved version** from the version menu to inspect the adopted rule or choose **Propose a change** in the conversation to ask about another source. Your saved draft remains available. To reload the editor or open it in a separate tab, use **Editor options** (⋯) beside the version menu.
 
+### Revise a definition from a failed check
+
+Open **View formal report** on the Methods reply and inspect the blockers. If a later check exists,
+this view still shows the report cited by that reply. Choose **Revise from this report**, describe
+the change and select **Send revision request**. The composer identifies the definition and report.
+Cancel the revision to return to the ordinary message composer.
+
+Methods receives the selected result, definition and failed check. Opening the report alone starts
+no work. A revision request gives no permission to implement the proposal or adopt it.
+
 ### Prepare a study from an adopted signal
 
 Open the signal in **Library** or **Signal research** and choose **Next-study handoff**. Bookmark the handoff to reopen the same signal revision and adoption. Its independent report and implementation follow the original human decision even if another implementation is checked or rejected later.
@@ -73,6 +83,14 @@ Open the signal in **Library** or **Signal research** and choose **Next-study ha
 For a signal over six closing prices with a one-session horizon, inspect the observation definitions, timing and agreed calculation. Use **Source check** to return to the cited edition and **Inspect checks and reference cases** to compare saved results with their expectations. **Open adopted implementation** opens the matching investigation file when the Console can identify one verified copy. A missing or ambiguous investigation is shown on the handoff.
 
 The handoff proposes a question about subsequent returns. Select the historical universe, data sample and statistical method for that study. The implementation report records how the code performed on its reference cases.
+
+### Attach and find a source
+
+Open the saved edition’s receipt to check page coverage. If the indexer found no text on a physical PDF page, the receipt lists that page. **Open original PDF** starts at the first such page. Use the reader’s page control to inspect others. Pages with searchable text remain available for research. If extraction coverage is unavailable, the receipt says so and the original still opens.
+
+Open **Source attachments** in the Research dialogue, choose **Attach a PDF**, select a nonempty PDF up to 32 MiB and enter its title. **Upload PDF** opens the receipt. It shows whether the edition is queued, indexing, indexed or failed. An indexed edition shows its source ID and file digest. If indexing fails, read the reason before choosing **Retry indexing**.
+
+In another signed-in session, open **Source attachments** and search by title. Choose a result to inspect its edition. **Replace edition** submits a new PDF against the selected current edition. The previous edition stays available for earlier citations after its replacement is indexed. Use **Source check** on a saved definition to see which passage or researcher choice supports a particular rule.
 
 ### Check where a rule came from
 

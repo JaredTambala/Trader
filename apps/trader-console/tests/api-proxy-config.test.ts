@@ -10,6 +10,7 @@ it("forwards only declared resources to the configured origin with a finite sour
   vi.resetModules();
   const { default: config } = await import("../next.config");
   expect(config.experimental?.proxyTimeout).toBe(70_000);
+  expect(config.experimental?.proxyClientMaxBodySize).toBe("32mb");
   const rewrites = await config.rewrites!();
   expect(Array.isArray(rewrites)).toBe(true);
   if (!Array.isArray(rewrites)) throw new Error("Expected the explicit rewrite list");
@@ -17,6 +18,10 @@ it("forwards only declared resources to the configured origin with a finite sour
   expect(rewrites).toContainEqual({ source: "/api/data-scopes/:saved_scope_id", destination: "http://127.0.0.1:39999/api/data-scopes/:saved_scope_id" });
   expect(rewrites).toContainEqual({ source: "/api/named-experiments", destination: "http://127.0.0.1:39999/api/named-experiments" });
   expect(rewrites).toContainEqual({ source: "/api/named-experiments/:experiment_id", destination: "http://127.0.0.1:39999/api/named-experiments/:experiment_id" });
+  for (const suffix of ["", "/:attachment_id", "/:attachment_id/retry"]) {
+    const path = "/api/research/source-attachments" + suffix;
+    expect(rewrites).toContainEqual({ source: path, destination: "http://127.0.0.1:39999" + path });
+  }
   expect(rewrites.every((route) => route.destination === `http://127.0.0.1:39999${route.source}`)).toBe(true);
   expect(rewrites.some((route) => route.source.includes(":path*"))).toBe(false);
 });

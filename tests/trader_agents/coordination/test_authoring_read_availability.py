@@ -95,7 +95,7 @@ def test_model_source_menu_contains_only_observed_field_names():
 
 
 def test_corpus_search_does_not_request_unavailable_source_identifiers():
-    """Supervisor searches the trusted corpus without supplying a session ID as a source filter."""
+    """Methods can restrict a search only to editions from its own directory."""
     from langchain_core.tools import StructuredTool
     from trader_agents.specialists.methods_policy import corpus_search_tool
     def search(query: str, source_ids: list[str] | None = None, top_k: int = 5):
@@ -107,6 +107,13 @@ def test_corpus_search_does_not_request_unavailable_source_identifiers():
     assert set(scoped.args_schema["properties"]) == {"query", "top_k"}
     assert "source_ids" in tool.args_schema["properties"]
     assert search(query="sector momentum") is None
+    listed = corpus_search_tool(tool, ("study-a", "study-b"))
+    from jsonschema import Draft202012Validator
+
+    validate = Draft202012Validator(listed.args_schema).is_valid
+    assert validate({"query": "momentum"})
+    assert validate({"query": "momentum", "source_ids": ["study-b"]})
+    assert not validate({"query": "momentum", "source_ids": ["another-owner"]})
 
 
 def test_book_selection_is_bound_to_a_read_and_optional_for_original_ideas():
@@ -131,3 +138,28 @@ def test_book_selection_is_bound_to_a_read_and_optional_for_original_ideas():
     args["task"]["book_indexes"] = [1]
     with pytest.raises(PolicyViolation):
         bind_source_selection(args, [], books)
+
+def test_revision_distinguishes_inheritance_replacement_removal_and_no_reading():
+    """Resolve omitted choices from the predecessor and explicit choices only from verified bookmarks."""
+    from trader_agents.coordination.source_review import bind_source_selection, observed_books, source_selection_schema
+    from trader_agents.mcp.policy import PolicyViolation
+    from tests.trader_agents.application_runtime.support.conversation import delegate
+
+    chunks = [dict(hash_verified=True, exploratory_book=True, source_id="book", file_sha256="a"*64,
+                   generation_sha256="b"*64, source_title="Study", locator={"page": page}) for page in (39, 102)]
+    reads = [_observation("research_get_component_evidence", [], {"chunks": chunks})]
+    books = observed_books(reads, "conversation")
+    inherited = (books[1],)
+    args = delegate({}).tool_calls[0]["args"]
+    schema = source_selection_schema(reads, books, inherited)
+    assert schema.model_validate(args).task.book_indexes == (1,)
+    assert bind_source_selection(args, reads, books, inherited).task.book_links == inherited
+    assert not bind_source_selection(args, reads, books, ()).task.book_links
+    with pytest.raises(PolicyViolation):
+        bind_source_selection(args, reads, books)
+    for indexes, selected in (([0], (books[0],)), ([], ())):
+        args["task"]["book_indexes"] = indexes
+        assert bind_source_selection(args, reads, books, inherited).task.book_links == selected
+    args["task"]["book_indexes"] = [2]
+    with pytest.raises(PolicyViolation):
+        bind_source_selection(args, reads, books, inherited)

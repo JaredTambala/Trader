@@ -118,6 +118,8 @@ async def test_definition_review_skill_reaches_only_eligible_wire_requests(case,
         "AuthoringDecision", "task", skills.DEFINITION_REVIEW_TOOL,
         "research_get_conversation", "research_get_conversation_history",
     }
+    assert not {"research_browse_component_evidence", "research_search_component_evidence",
+                "research_get_component_evidence"}.intersection(first_tools)
     assert first_tools[skills.DEFINITION_REVIEW_TOOL]["parameters"]["properties"] == {}
     if case == "unselected":
         assert retained.definition_review_skill is None

@@ -98,7 +98,7 @@ STRATEGY_ENGINEERING_TOOLS = (
 EXPERIMENT_DESIGN_AGENT_TOOLS = ("research_create_experiment_protocol_proposal",)
 
 QUANTITATIVE_METHODS_TOOLS = (
-    "research_search_component_evidence", "research_get_component_evidence",
+    "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence",
     "research_define_component", "research_validate_component", "research_get_component",
     "knowledge_register_source",
     "knowledge_ingest_documents",

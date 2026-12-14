@@ -13,7 +13,7 @@ export class ResearchRequestError extends Error {
 }
 
 /** Preserve transport uncertainty: a missing reply is not a rejected command. */
-function result<T>(response: { data?: T; error?: unknown; response: Response }): T {
+export function result<T>(response: { data?: T; error?: unknown; response: Response }): T {
   if (response.data !== undefined) return response.data;
   const error = response.error;
   const message = error && typeof error === "object" && "message" in error && typeof error.message === "string"
@@ -59,9 +59,14 @@ export async function loadSourceDocument(definitionId: string, citation: Schema[
     params: { path: { definition_id: definitionId, citation_id: citation.citation_id } },
     parseAs: "arrayBuffer", signal,
   }));
+  return verifiedPdf(data, citation.edition);
+}
+
+/** Verify the retained bytes before passing the edition to the PDF renderer. */
+export async function verifiedPdf(data: ArrayBuffer, edition: string | null) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
   const hash = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
-  if (hash !== citation.edition) throw new Error("The document does not match the cited edition.");
+  if (hash !== edition) throw new Error("The document does not match the cited edition.");
   return new Uint8Array(data);
 }
 
@@ -132,6 +137,15 @@ export async function loadCheckEvidence(definitionId: string, reference: ExactRe
     path: { definition_id: definitionId, artifact_id: referenceId(reference) }, query: { artifact_type: kind, offset, limit: 10 },
   }, signal }));
   if (!sameReference(page.artifact_ref, reference)) throw new Error("The returned check does not match the selected exact evidence.");
+  return page;
+}
+
+/** Resolve an immutable report from a conversation even if its definition has since been checked again. */
+export async function loadFormalReport(reference: ExactReference, signal?: AbortSignal): Promise<Schema["ComponentEvidencePage"]> {
+  const page = result(await client.GET("/api/library/components/formal-reports/{artifact_id}", {
+    params: { path: { artifact_id: referenceId(reference) } }, signal,
+  }));
+  if (!sameReference(page.artifact_ref, reference)) throw new Error("The saved report does not match this conversation.");
   return page;
 }
 

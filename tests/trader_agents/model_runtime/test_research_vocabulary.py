@@ -66,8 +66,8 @@ def test_vocabulary_programmes_replace_previous_names_without_aliases():
     """The glossary cutover cannot silently select a previous prompt identity."""
     programs = first_slice_programs().public_manifest()["programs"]
     assert {item["program_id"] for item in programs} == {
-        "research-coordinator-v45", "data-research-v15",
-        "strategy-engineering-v32", "quantitative-methods-v20",
+        "research-coordinator-v46", "data-research-v15",
+        "strategy-engineering-v32", "quantitative-methods-v21",
     }
 
 
@@ -81,3 +81,16 @@ def test_methods_prompt_distinguishes_missing_and_proposed_values():
     operation = " ".join(program.instruction_for("methods_turn").split())
     assert "you have no permission to propose, finish with MethodsFinal.question" in operation
     assert "an empty unresolved_fields list" in operation
+
+
+def test_explore_uses_read_only_investigation_and_its_own_reply_contract():
+    """A source question goes to Methods while direct replies use the public answer contract."""
+    programs = first_slice_programs()
+    program = programs.for_role(AgentRole.RESEARCH_COORDINATOR)
+    explore = program.instruction_for("explore")
+    assert "call the offered AuthoringDecision tool" in explore
+    assert "work_kind investigate" in explore
+    assert "dispatch Strategy Engineering" not in explore
+    assert "dispatch Strategy Engineering" in program.instruction_for("component_turn")
+    methods = programs.for_role(AgentRole.QUANTITATIVE_METHODS)
+    assert "read exact passages before citing them" in methods.instruction_for("methods_turn")

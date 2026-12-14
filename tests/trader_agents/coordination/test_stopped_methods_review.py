@@ -14,7 +14,7 @@ from trader_agents.contracts.domain import (
     SpecialistReturn, build_delegation,
 )
 from trader_agents.coordination.proposal_review import (
-    bind_stopped_methods_review, methods_stopped_for_budget, stopped_methods_draft,
+    bind_stopped_methods_review, needs_methods_stop_review, stopped_methods_draft,
 )
 from trader_agents.specialists.methods_policy import tool_reference
 
@@ -24,7 +24,7 @@ def pin(kind, name, digest):
                                 domain_owner="Knowledge/Methodology", payload_sha256=digest * 64)
 
 
-@pytest.mark.parametrize("scenario", ["draft", "input_only", "other_writer", "other_report"])
+@pytest.mark.parametrize("scenario", ["draft", "input_only", "other_writer", "other_report", "revised"])
 def test_budget_stop_keeps_only_attributable_drafts_and_matching_checks(scenario):
     """A blocked review cites the current assignment's draft and only its own exact formal finding."""
     ingredient = pin("component_definition", "input", "1")
@@ -48,9 +48,21 @@ def test_budget_stop_keeps_only_attributable_drafts_and_matching_checks(scenario
         records[-1].update(producer_tool="research_validate_component", payload={
             "definition": tool_reference(ingredient if scenario == "other_report" else draft),
             "valid": False, "blockers": ["Missing instruments"]})
+    if scenario == "revised":
+        successor = pin("component_definition", "revised-draft", "4")
+        passed = pin("component_formal_report", "revised-formal", "5")
+        refs = [*refs, successor, passed]
+        returned = returned.model_copy(update={"evidence_refs": refs})
+        records.extend([
+            {"reference": successor.model_dump(mode="json"), "actor": "agent:" + delegation.attempt_id,
+             "producer_tool": "research_define_component"},
+            {"reference": passed.model_dump(mode="json"), "actor": "agent:" + delegation.attempt_id,
+             "producer_tool": "research_validate_component", "payload": {"definition": tool_reference(successor),
+                                                                         "valid": True, "blockers": []}},
+        ])
     if scenario == "other_writer":
         records[1]["actor"] = "agent:earlier-attempt"
-    assert methods_stopped_for_budget(delegation, returned)
+    assert needs_methods_stop_review(delegation, returned)
     finding = stopped_methods_draft(delegation, returned, records)
     decision = CoordinatorDecision(action="stop_fail_closed", summary="No proposal was produced.",
         blockers=[issue], criteria_applied=["formal result"], reviewed_delegation_ids=[delegation.delegation_id],
@@ -58,8 +70,13 @@ def test_budget_stop_keeps_only_attributable_drafts_and_matching_checks(scenario
     public = bind_stopped_methods_review(decision, finding, [delegation.model_dump(mode="json")],
                                          [returned.model_dump(mode="json")])
     expected = {"draft": [draft, report], "other_report": [draft]}.get(scenario, [])
+    if scenario == "revised":
+        expected = [draft, report, successor, passed]
+        assert "check for draft 1 rejected" in public.summary
+        assert "check for draft 2 passed" in public.summary
     assert public.cited_evidence_refs == expected
     assert ("No new Methods draft" in public.summary) == (not expected)
-    assert ("Missing instruments" in public.summary) == (scenario == "draft")
+    assert ("Missing instruments" in public.summary) == (scenario in {"draft", "revised"})
     assert ("Open the saved definition" in public.summary) == bool(expected)
+    assert issue.message in public.summary
     assert public.action == decision.action and public.blockers == [issue]

@@ -292,7 +292,7 @@ def _methods_definitions() -> list[ToolDefinition]:
     """Expose formal meaning only, without coding, conversations or outcome evidence."""
     names = {"research_get_component", "research_get_component_brief", "research_get_component_work",
              "research_get_component_receipt", "research_define_component", "research_validate_component",
-             "research_search_component_evidence", "research_get_component_evidence"}
+             "research_browse_component_evidence", "research_search_component_evidence", "research_get_component_evidence"}
     phases = (AgentPhase.INVESTIGATE, AgentPhase.CONSTRUCT, AgentPhase.REVIEW)
     return [ToolDefinition(name=name, role=AgentRole.QUANTITATIVE_METHODS, expected_owner=agent_owner_for_tool(name),
         description=COMPONENT_TOOL_DESCRIPTIONS[name], side_effect=side_effect_for_operation(name), phases=phases,

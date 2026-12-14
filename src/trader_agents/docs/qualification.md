@@ -381,10 +381,10 @@ oracle. The relevant files live under their owning package test contexts; the fr
 
 ### Reading approved notes during a proposal
 
-The Supervisor searches the selected corpus by keyword and reads the matching
-passage before attributing a rule to it. An empty search calls for a narrower
-query. If the Supervisor still cannot locate a passage, the Console should say
-what it could not find. After reading a passage, the Supervisor can explain
+The Supervisor delegates the source question to Methods. Methods searches the
+selected corpus and reads the matching passage before attributing a rule to it. An empty search calls for a narrower
+query. If Methods still cannot locate a passage, the Console should say
+what it could not find. After reviewing the findings, the Supervisor can explain
 which choices it supports and which remain for the researcher. Methods receives
 the supported values through the existing task and cites the saved definition,
 report and cases using the exact references Trader returned.

@@ -110,6 +110,7 @@ model arguments nor diagnostic `_meta` grant owner, role or delegation authority
 
 | Tool | Steward | Side effect | Returned evidence and gate |
 | --- | --- | --- | --- |
+| `research_browse_component_evidence` | Quantitative Methods | `read_only` | Lists permitted editions or pages and sections of a selected edition. It provides locations for a subsequent exact read. |
 | `research_search_component_evidence` | Quantitative Methods | `read_only` | Lexical search across approved text/Markdown, or hybrid search across a conversation’s explicitly pinned exploratory textbooks. Returns ranked passage identities, retrieval mode and embedding count. |
 | `research_get_component_evidence` | Quantitative Methods | `read_only` | Bounded exact passages with checked identities. Exploratory PDF reads retain page locators. Only complete approved text assertions can bind fields. |
 | `research_define_component` | Quantitative Methods Agent | `local_mutating` | Immutable owner-scoped definition; root proposals idempotently open their working record, without selection of a successor or human acceptance. Exact content replay retains both identities. |
@@ -123,11 +124,10 @@ model arguments nor diagnostic `_meta` grant owner, role or delegation authority
 | `research_get_component_attempt` | Research Coordinator | `read_only` | One actual reservation and retained outcome; never relaunches it. |
 | `research_get_component_receipt` | Research Coordinator | `read_only` | One immutable human decision from the delegated working record. |
 
-Stewardship is distinct from allowed reads. Coordinator and Engineering may inspect scoped public conversation
-evidence. Methods receives only the six formal reads/writes listed below, with no conversation history. Only Methods
-may define or formally validate;
-only Engineering may use coding or submit code. Coordinator and Engineering can read the scoped implementation
-catalogue. The existing catalogue tools inject the actual decision service for component records; a known URI cannot
+The Coordinator can inspect the scoped conversation. Methods can read the permitted corpus
+and the assigned component evidence. Only Methods may define or formally validate a component.
+Engineering can inspect the scoped implementation catalogue and is the only specialist that may
+use the coding tools or submit code. The existing catalogue tools inject the actual decision service for component records; a known URI cannot
 cross the owner/scope boundary. A technical pass alone is never Library adoption.
 
 On a context-bound server, coding operations additionally resolve the actual workspace and match its attempt and

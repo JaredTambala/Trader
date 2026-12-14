@@ -23,7 +23,7 @@ from trader_research.governance import (
 from trader_agents.checkpointing import coordinator_thread_config
 from trader_agents.checkpointing.session_writer import SessionWriterBusyError, SessionWriterLostError
 from trader_agents.contracts.authoring import (
-    AuthoringCheckpoint, AuthoringDelegationChoice, AuthoringHostPolicy, AuthoringInvocation, PriorClarification,
+    AuthoringCheckpoint, AuthoringDelegationChoice, AuthoringHostPolicy, AuthoringInvocation, PriorClarification, PriorExplorationTurn,
 )
 from trader_agents.contracts.domain import AgentRole, AgenticSliceResult, SpecialistDelegation, SpecialistReturn
 from trader_agents.contracts.methods import MethodsQuestion, MethodsQuestionAnswer
@@ -82,6 +82,19 @@ def _clarification_history(state: PublicConversation, turn: PublicTurn) -> tuple
         clarifications.append(PriorClarification(question_text=asked.text, reply=reply))
         basis = original
     return basis, clarifications
+
+
+def _recent_exploration(state: PublicConversation, turn: PublicTurn) -> tuple[PublicTurn, ...]:
+    if turn.intent not in {PublicIntent.EXPLORE, PublicIntent.PROPOSE}:
+        return ()
+    prior = tuple(item for item in state.turns if item.sequence < turn.sequence)
+    explorations = {item.turn_id for item in prior if item.role == "human" and item.intent is PublicIntent.EXPLORE}
+    if not explorations:
+        return ()
+    return tuple(item for item in prior if
+        (item.role == "human" and item.intent in {PublicIntent.EXPLORE, PublicIntent.DEFER, PublicIntent.DECLINE})
+        or (item.role == AgentRole.RESEARCH_COORDINATOR.value and item.in_reply_to_turn_id in explorations)
+    )[-6:]
 
 
 @dataclass(kw_only=True)
@@ -402,6 +415,11 @@ class ConversationAuthoringWorker:
             *reply.context.evidence_refs, reply.context.selected_ref
         ):
             raise ConversationConflict("The selected version does not belong to this specialist reply")
+        if selected_id and any(
+            ref.artifact_type == "component_formal_report" and ref not in reply.context.evidence_refs
+            for ref in turn.context.evidence_refs
+        ):
+            raise ConversationConflict("The selected formal report does not belong to this specialist reply")
         prior, request_id = await self._reply_checkpoint(reply)
         if not prior or request_id not in prior["authoring"]["verified_delegation_ids"]:
             raise ConversationConflict("The selected result has no verified public handoff")
@@ -465,8 +483,15 @@ class ConversationAuthoringWorker:
         current_answer = clarifications.pop(0) if turn.intent is PublicIntent.ANSWER else None
         last_read = next((reply.book_links for reply in reversed(state.turns)
                           if reply.sequence < turn.sequence and reply.book_links), ())
-        prior = tuple(dict.fromkeys((*(selected.book_links if selected else ()), *last_read)))
-        return AuthoringInvocation(prior_books=prior, conversation_id=state.conversation_id, scope_id=state.scope_id,
+        exploration = _recent_exploration(state, turn)
+        discussions = tuple(PriorExplorationTurn(
+            turn_id=item.turn_id, speaker="human" if item.role == "human" else "research_coordinator",
+            text=item.text[:1500], intent=item.intent,
+        ) for item in exploration)
+        exploration_books = tuple(link for item in reversed(exploration) for link in item.book_links)
+        prior = tuple(dict.fromkeys((*(selected.book_links if selected else ()), *last_read, *exploration_books)))[:32]
+        return AuthoringInvocation(prior_books=prior, prior_exploration=discussions,
+            conversation_id=state.conversation_id, scope_id=state.scope_id,
             turn_id=turn.turn_id, turn_revision=turn.revision, attempt_id=attempt_id, writer_id=writer,
             intent=turn.intent, text=turn.text, context=turn.context, question=turn.question,
             answer=current_answer.reply if current_answer else None,
