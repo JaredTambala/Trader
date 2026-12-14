@@ -116,7 +116,10 @@ def test_actual_proposal_formal_cases_return_for_human_acceptance():
     assert outcome.budget_used.model_calls == 4 and outcome.budget_used.tool_calls == 3
     assert outcome.budget_used.mutations == 2 and outcome.budget_used.revisions == 1
     assert all(len(json.dumps(request.public_context).encode()) < 96_000 for request in script.requests)
-    definition_menu = {"research_define_component", "research_search_component_evidence", "research_get_component_evidence"}
+    definition_menu = {
+        "research_define_component", "research_browse_component_evidence",
+        "research_search_component_evidence", "research_get_component_evidence",
+    }
     validation_menu = definition_menu | {"research_validate_component", "research_get_component"}
     brief_menu = validation_menu | {"research_get_component_brief"}
     assert [set(turn.tool_names) - {"MethodsFinal"} for turn in script.requests] == [
