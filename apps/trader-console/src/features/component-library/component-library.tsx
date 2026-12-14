@@ -8,6 +8,7 @@ import { IdentityInspector } from "../shell/identity-inspector";
 import { studyHandoffHref, workspaceHref } from "../shell/workspace-context";
 import { CollectionTable } from "../workbench/collection-table";
 import { WorkbenchButton, WorkbenchStatus } from "../workbench/workbench";
+import { SourceAttachments } from "../research-authoring/source-attachments";
 import { CheckEvidence } from "../research-authoring/check-evidence";
 import { loadDefinition, type DefinitionDetail } from "../research-authoring/client";
 import { loadLibrary, type LibraryItem, type LibraryPage } from "./client";
@@ -83,7 +84,7 @@ function Library() {
   }
   const item = detail?.item;
   return <AuthoringWorkspaceFrame title="Library" selection={item ? { definition: { definitionId: item.definition_id, name: item.name, kind: item.kind } } : undefined}
-    actions={<WorkbenchButton onClick={() => { if (params.has("cursor")) navigate({ cursor: null }); else setRefresh(value => value + 1); }} disabled={loading}>Refresh</WorkbenchButton>}>
+    actions={<><SourceAttachments library /><WorkbenchButton onClick={() => { if (params.has("cursor")) navigate({ cursor: null }); else setRefresh(value => value + 1); }} disabled={loading}>Refresh</WorkbenchButton></>}>
     <div className={styles.workspace}>
       <div className={styles.collection}>
         {history && <div className={styles.history}><strong>Version history</strong><WorkbenchButton onClick={() => navigate({ history: null }, true)}>All components</WorkbenchButton></div>}

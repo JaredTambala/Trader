@@ -84,7 +84,33 @@ For a signal over six closing prices with a one-session horizon, inspect the obs
 
 The handoff proposes a question about subsequent returns. Select the historical universe, data sample and statistical method for that study. The implementation report records how the code performed on its reference cases.
 
+### Ask about a document
+
+1. In **Signal research**, draft a question such as “Which lookback does the author use for momentum?”
+   Use **Add document** to save a PDF in your private Library. You can also choose **Choose from Library**,
+   open an edition and select **Use this edition**.
+2. Check the selected title and the first twelve characters of its SHA-256 digest. If indexing fails,
+   correct the reported problem and select **Retry indexing**. If indexing was interrupted, select **Resume interrupted indexing**. The message stays in the composer.
+   Once every selected edition is indexed, choose **Send**. Uploading alone never sends the draft.
+3. Select the page beside a verified reading to inspect the exact saved PDF. Close the reader to
+   continue drafting a follow-up. An unavailable edition cannot be replaced with a newer one automatically.
+4. Ask a follow-up in **Explore books**. Select another edition to compare texts, or remove an edition
+   from this question. Removing the last selection restores search across all available sources.
+   Removing a selection leaves the saved PDF intact.
+5. To ask a separate question, open **Library → Library sources**, choose the saved title and select
+   **Ask about this document**. A fresh investigation starts when you send the new question.
+
 ### Attach and find a source
+
+From **Library**, choose **Add document**. Select a text-bearing PDF up to 32 MiB and check its title.
+The original remains available to your account in the current research scope. The configured embedding
+provider receives document text for indexing. Check that this provider is appropriate for the material
+before you choose **Upload PDF**. The import check verifies local settings without contacting the provider.
+
+Open **Library sources** to find the edition by title later. Uploading the same bytes again returns the
+existing current edition, even under another filename. A saved original can be readable before its text
+is searchable. Check for **Indexed** on the current edition and the exact source ID before relying on it.
+Saving a document does not submit a question or restrict a conversation to that document.
 
 Open the saved edition’s receipt to check page coverage. If the indexer found no text on a physical PDF page, the receipt lists that page. **Open original PDF** starts at the first such page. Use the reader’s page control to inspect others. Pages with searchable text remain available for research. If extraction coverage is unavailable, the receipt says so and the original still opens.
 

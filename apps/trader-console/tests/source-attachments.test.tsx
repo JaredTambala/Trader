@@ -2,16 +2,32 @@
  * Controlled client responses exercise delayed work, ambiguous uploads and a change of access.
  * The signed-in browser test exercises the real HTTP API and indexed storage.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createRef } from "react";
+import { ConversationPane } from "../src/features/research-authoring/conversation-pane";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SourceAttachments } from "../src/features/research-authoring/source-attachments";
 import * as api from "../src/features/research-authoring/source-attachments-client";
 
 const indexed: api.SourceAttachment = { attachment_id: "a1", title: "Volume", status: "indexed", source_id: "book1",
   content_sha256: "a".repeat(64), replaces_attachment_id: null, is_current: true, failure_code: null, failure_message: null };
 const pdf = new File(["%PDF-1.7\n"], "Volume.pdf", { type: "application/pdf" });
+beforeEach(() => {
+  vi.spyOn(api, "importReadiness").mockResolvedValue({ originals_writable: true, embeddings_configured: true });
+});
 afterEach(() => vi.unstubAllGlobals());
+
+it("discloses persistence and missing indexing settings before importing from Library", async () => {
+  vi.mocked(api.importReadiness).mockResolvedValue({ originals_writable: false, embeddings_configured: false });
+  const user = userEvent.setup();
+  render(<SourceAttachments library />);
+  await user.click(screen.getByRole("button", { name: "Add document" }));
+  expect(await screen.findByText(/embedding provider and model/)).toBeVisible();
+  expect(screen.getByText(/not writable/)).toBeVisible();
+  expect(screen.getByText(/private Library/)).toBeVisible();
+  expect(screen.getByLabelText(/32 MiB/)).toBeVisible();
+});
 
 function submitUpload(name: string) {
   const button = screen.getByRole("button", { name }) as HTMLButtonElement;
@@ -116,4 +132,94 @@ it("shows a recovery action when polling a pending receipt fails while its origi
   expect(screen.getByRole("alert")).toHaveFocus();
   await user.click(refresh);
   expect(await screen.findByRole("button", { name: "Open original PDF" })).toBeVisible();
+});
+
+it("selects an exact Library edition without submitting the draft and explicitly clears it", async () => {
+  const user = userEvent.setup();
+  const run = vi.fn().mockResolvedValue(false);
+  vi.spyOn(api, "listAttachments").mockResolvedValue({ items: [indexed], next_offset: null });
+  vi.spyOn(api, "readAttachment").mockResolvedValue({ ...indexed, pages_without_text: [] });
+  render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={null}
+    selection={null} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+  const draft = screen.getByLabelText("Message");
+  await user.type(draft, "What is the signal?");
+  await user.click(screen.getByRole("button", { name: "Choose from Library" }));
+  await user.click(await screen.findByRole("button", { name: "Volume" }));
+  await user.click(await screen.findByRole("button", { name: "Use this edition" }));
+  expect(run).not.toHaveBeenCalled();
+  expect(draft).toHaveValue("What is the signal?");
+  expect(screen.getByLabelText("Intent")).toHaveValue("explore");
+  const send = screen.getByRole("button", { name: "Send" });
+  await waitFor(() => expect(send).toBeEnabled());
+  await user.click(send);
+  expect(run.mock.calls[0]![0].body.context.document_editions).toEqual([
+    { source_id: indexed.source_id, content_sha256: indexed.content_sha256 },
+  ]);
+  await user.click(screen.getByRole("button", { name: "Remove Volume" }));
+  expect(screen.getByText(/Search all available sources/)).toBeVisible();
+  await user.click(send);
+  expect(run.mock.calls[1]![0].body.context.document_editions).toEqual([]);
+});
+
+it("blocks keyboard submission if a Library link cannot resolve its edition", async () => {
+  const run = vi.fn();
+  vi.spyOn(api, "readAttachment").mockRejectedValue(new Error("Edition unavailable"));
+  render(<ConversationPane attachmentId="missing" input={createRef<HTMLTextAreaElement>()} conversation={null}
+    selection={null} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+  expect(await screen.findByText("Edition unavailable")).toBeVisible();
+  const draft = screen.getByLabelText("Message");
+  fireEvent.change(draft, { target: { value: "What does this passage mean?" } });
+  fireEvent.keyDown(draft, { key: "Enter", ctrlKey: true });
+  expect(run).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+});
+
+it("leaves a later Library selection alone when a dismissed upload finishes", async () => {
+  const user = userEvent.setup();
+  let finish!: (value: api.SourceAttachment) => void;
+  const receipt = new Promise<api.SourceAttachment>(resolve => { finish = resolve; });
+  vi.spyOn(api, "attachPdf").mockReturnValue(receipt);
+  vi.spyOn(api, "listAttachments").mockResolvedValue({ items: [], next_offset: null });
+  const choose = vi.fn();
+  render(<SourceAttachments choose={choose} />);
+  await user.click(screen.getByRole("button", { name: "Add document" }));
+  await user.upload(screen.getByLabelText(/PDF file/), pdf);
+  submitUpload("Upload PDF");
+  expect(screen.getByText(/Closing now/)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Close Source attachments" }));
+  await user.click(screen.getByRole("button", { name: "Choose from Library" }));
+  await act(async () => { finish(indexed); await receipt; });
+  expect(choose).not.toHaveBeenCalled();
+  expect(screen.getByRole("dialog", { name: "Source attachments" })).toBeVisible();
+});
+
+it("resumes a queued Library receipt without uploading another copy", async () => {
+  const queued = { ...indexed, status: "queued" as const, source_id: null };
+  vi.spyOn(api, "listAttachments").mockResolvedValue({ items: [queued], next_offset: null });
+  vi.spyOn(api, "readAttachment").mockResolvedValueOnce(queued).mockResolvedValue(indexed);
+  const retry = vi.spyOn(api, "retryAttachment").mockResolvedValue(queued);
+  const { user } = await open();
+  await user.click(await screen.findByRole("button", { name: "Volume" }));
+  await user.click(await screen.findByRole("button", { name: "Resume interrupted indexing" }));
+  expect(retry).toHaveBeenCalledWith("a1");
+  expect(await screen.findByRole("button", { name: "Replace edition" })).toBeVisible();
+});
+
+it("keeps the draft blocked until the interrupted attachment is indexed", async () => {
+  const user = userEvent.setup();
+  const interrupted = { ...indexed, status: "indexing" as const, source_id: null };
+  vi.spyOn(api, "readAttachment").mockResolvedValueOnce(interrupted).mockResolvedValue(indexed);
+  const retry = vi.spyOn(api, "retryAttachment").mockResolvedValue(interrupted);
+  const run = vi.fn();
+  render(<ConversationPane attachmentId="a1" input={createRef<HTMLTextAreaElement>()} conversation={null}
+    selection={null} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+  const draft = screen.getByLabelText("Message");
+  await user.type(draft, "What is the signal?");
+  const send = screen.getByRole("button", { name: "Send" });
+  expect(send).toBeDisabled();
+  await user.click(await screen.findByRole("button", { name: "Resume interrupted indexing" }));
+  expect(retry).toHaveBeenCalledWith("a1");
+  await waitFor(() => expect(send).toBeEnabled());
+  expect(draft).toHaveValue("What is the signal?");
+  expect(run).not.toHaveBeenCalled();
 });

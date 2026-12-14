@@ -24,6 +24,7 @@ from trader_agents.contracts.domain import (
     CoordinatorDecision,
     PublicIssue,
     SpecialistConclusion,
+    SpecialistDelegation,
     SpecialistReturn,
     ToolObservation,
 )
@@ -51,6 +52,16 @@ _SAFE_OBSERVATION_SCALARS = frozenset(
 )
 
 
+def project_delegation(delegation: SpecialistDelegation) -> dict[str, Any]:
+    """Expose stable grant identity without the instruction, tool inputs or model prose."""
+    return {
+        "assignment_id": delegation.assignment_id,
+        "task_id": delegation.task.task_id,
+        "work_kind": delegation.task.work_kind,
+        "join_mode": delegation.task.join_mode,
+    }
+
+
 def project_coordinator_agenda(
     agenda: CoordinatorAgenda | StrategyResearchAgenda,
     *,
@@ -66,7 +77,7 @@ def project_coordinator_agenda(
         JSON-native fields safe to attach to an agenda event.
     """
     info = {
-        "objective_summary": agenda.objective_summary,
+        "plan_revision": json_payload_hash(agenda.model_dump(mode="json")),
         "material_ambiguity_count": len(agenda.material_ambiguities),
         "task_count": len(agenda.tasks),
         "tasks": [

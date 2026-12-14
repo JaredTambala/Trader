@@ -1482,21 +1482,30 @@ Configure `TRADER_CONSOLE_SOURCE_ATTACHMENT_ROOT` as a private, persistent direc
 API and conversation worker. Both use the same Console application database. Before enabling
 uploads, install pgvector in that database's `public` schema, install the `knowledge` extra and run
 `python -m trader_console_api.repositories.source_attachments_schema` against the Console
-configuration. The installer prepares the attachment journal and private canonical Knowledge tables.
+configuration. Rerun the installer when upgrading an existing attachment store. It prepares the private
+Knowledge tables and records the original operation key for each saved receipt. An older store cannot
+recover additional keys that were never recorded for duplicate uploads.
 Keep the directory at the same path and retain it with the database so citations can reopen
 the originals. Configure the API's usual `TRADER_RESEARCH_EMBEDDINGS_PROVIDER` and matching
-model settings for indexing. Choose a local embedding endpoint for PDF text that should stay
+`TRADER_RESEARCH_EMBEDDINGS_MODEL` for indexing. For a local OpenAI-compatible embedding
+endpoint, set the provider to `openai_compatible` and supply `TRADER_RESEARCH_EMBEDDINGS_BASE_URL`.
+Select a model served by that endpoint and restart the API after configuration changes.
+Choose a local embedding endpoint for PDF text that should stay
 on the workstation. Searching these attachments uses the existing lexical index in fresh
 conversations.
 
 | Authenticated request | Result |
 | --- | --- |
+| `GET /api/research/source-attachments/readiness` | Checks permissions for the originals directory or its nearest existing parent and validates embedding configuration locally. Returns `originals_writable` and `embeddings_configured`. It neither verifies a remote service nor proves successful indexing. An unconfigured attachment service responds with HTTP 503. |
 | `POST /api/research/source-attachments?operation_key=…&title=…` with a raw `application/pdf` body | HTTP 202 and a receipt for a PDF up to 32 MiB. Retain the operation key and resend the same request if the response is lost. |
 | `GET /api/research/source-attachments/{attachment_id}` | The current status, original SHA-256 and indexed source ID. On an indexed edition, `pages_without_text` lists one-based physical PDF pages from the matching extraction report. An empty list means no such warnings were recorded. A null value means the coverage could not be verified. |
 | `GET /api/research/source-attachments/{attachment_id}/document` | The authenticated owner’s exact original PDF, checked against its receipt digest. Available for failed and previous editions as well. |
+| `GET /api/research/source-attachments?source_id=…` | Restrict the current owner’s scoped history to an exact source ID. For cited PDFs, match the stored SHA-256 with the citation before reading the attachment. An inaccessible edition returns an empty list. |
 | `GET /api/research/source-attachments?q=…&offset=0&limit=50` | The same owner's receipts, filtered by a literal title substring. Follow `next_offset` while present. |
-| `POST /api/research/source-attachments/{attachment_id}/retry` | HTTP 202 for recovery of the same saved bytes. Poll the same receipt. |
+| `POST /api/research/source-attachments/{attachment_id}/retry` | HTTP 202 with a queued receipt for a failed or interrupted upload. Active or completed work retains its status. Poll the same receipt. |
 | Upload with a new key and `replaces_attachment_id` | Prepare a successor to the specified current edition. Discovery switches on successful indexing. Archived citations keep the original edition. |
+
+In **Library**, choose **Add document** to begin. **Library sources** and the conversation's **Source attachments** share a collection. The receipt's `attachment_id` opens the authenticated PDF. Use its `source_id` and `content_sha256` to identify the indexed edition. A new admission of identical bytes in this scope reuses the current edition and its existing title. If indexing settings were missing, restore them and retry the original receipt.
 
 A receipt progresses from `queued` through `indexing` to `indexed` or `failed`. An
 image-only PDF fails with a readable explanation because indexing needs extractable text.
@@ -1510,6 +1519,22 @@ uses PostgreSQL and two newly generated PDF editions. It exercises retry after a
 and the original document read after replacing an edition.
 
 ### Explore books and choose an idea
+
+To ask about one uploaded PDF, copy `source_id` and `content_sha256` from its indexed
+receipt into an object in the `context.document_editions` array of the Explore command.
+Use `POST /api/research/conversations` to start with a question such as “How does the
+author define momentum?” Keep the same conversation ID for follow-ups.
+
+- Omit the field to continue using the same edition after restart or replacement.
+- Specify the complete new list to compare editions. An empty list restores general discovery.
+- A missing or unauthorised pin rejects the whole selection with HTTP 404. A successful
+  search without matching text leaves the question unsupported. No alternative book is
+  substituted for a selected edition.
+
+The selected reader uses hybrid retrieval when the worker has a configured query embedding
+provider and otherwise searches indexed text lexically. Use the same embedding model used
+at ingestion for vector retrieval. See the [two-edition HTTP example](../../../tests/trader_console_api/application/test_selected_document_questions_postgres.py).
+
 
 Start a conversation with `intent=explore` and an open question about the permitted books. The
 Coordinator delegates source questions to Methods, which can read the permitted books. Public replies contain the shortlist in

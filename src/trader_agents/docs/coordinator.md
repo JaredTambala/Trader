@@ -74,3 +74,76 @@ To investigate a stop, compare the latest result for each agenda task with the e
 The specialist owns its findings. The Coordinator owns the decision about what those findings permit the session
 to do next. The [authority map](roles_and_authority.md#canonical-artifact-authority) explains the attribution
 fields on both records.
+
+## Assignment observations
+
+```mermaid
+sequenceDiagram
+    participant C as Coordinator
+    participant E as Existing event stream
+    participant S as Specialist
+    participant R as Authorised reader
+    C->>E: Accepted agenda revision and task identities
+    C->>E: Assigned grant, parent branch and specialist attempt
+    C->>S: Invoke the admitted assignment
+    S->>E: Started after validation, before graph execution
+    alt Return available
+        S->>E: Returned status and evidence references
+        S->>C: Structured return
+        C->>E: Admission result
+    else Execution interrupted
+        C->>E: Session interruption when confirmed by runtime
+    end
+    opt Plan changes
+        C->>E: New agenda revision, retaining earlier observations
+    end
+    E->>R: Session-scoped public observations
+```
+
+An accepted agenda describes intended work. In strategy sessions it precedes scheduling.
+During component authoring each sealed specialist request extends the current agenda.
+The Coordinator may fail before it names a specialist. An empty observation history for
+specialists then means no delegation was observed. It gives no evidence of a search.
+
+The Coordinator owns the agenda revision and the submitted delegation. The specialist
+owns its actual start and return. Recovering a finished checkpoint supplies a result
+without reporting a new start. Return admission and subsequent evidence verification
+are separate. A stopped session alone cannot confirm that an individual tool stopped.
+
+### Reading the public stream
+
+The existing runtime emitter allocates a process identity and increasing sequence.
+A consumer first resolves an authorised investigation to a session. Pass its typed
+observations, in delivery order, to
+`trader_agents.observability.supervision.supervision_observations`. The version 1
+projection carries the original event name, observation time and correlation.
+A null field means unavailable. An empty evidence list means the producer reported
+none. A positive omitted count signals that only the first references were exposed.
+
+| Observation | Origin and identity |
+| --- | --- |
+| Session start | Component authoring supplies the conversation, turn and parent attempt. Other sessions retain their own session ID. |
+| Accepted agenda | The revision fingerprints the accepted plan. Each task identifies the intended role and work kind. |
+| Assigned | The Coordinator links that revision and parent branch to the original assignment, current delegation and attempt. The original assignment survives follow-up. |
+| Started | The specialist has passed admission and is entering its graph. A recovered terminal checkpoint does not start it again. |
+| Operation | The event correlation identifies the caller, branch and model or tool call. Each genuine retry has its own call ID. |
+| Returned | The specialist reports its outcome. A separate Coordinator observation records admission. Evidence references are subject to the reader's existing access checks. |
+| Session outcome | The runtime reports completion, cancellation, failure or interruption. No branch result is inferred from it. |
+
+A specialist reopening a terminal checkpoint reports the saved result again
+without another start. In authoring, if a reply fails decoding or admission,
+the Coordinator identifies the rejected attempt from the original grant.
+The rejection carries a fixed error code and no evidence from the untrusted reply.
+
+The projection drops identical redeliveries, rejects conflicting returns and
+rejects events from another session. Sequence is local to a process. A consumer
+cannot rank observations from different workers by sequence alone.
+`tests/trader_agents/observability/support/supervision_v1.py` provides a deterministic
+fixture for two sessions with overlapping work and a changed plan. Real authoring
+currently extends its agenda one delegation at a time. The fixture exercises the
+consumer contract without implying concurrent authoring support.
+
+The Console's existing role summary remains a last-observation view. It cannot
+identify two different assignments with the same role. The stream projection is
+independent of that summary and of diagnostic log verbosity. The Console still
+needs an authorised snapshot and delivery mechanism to show the full history.

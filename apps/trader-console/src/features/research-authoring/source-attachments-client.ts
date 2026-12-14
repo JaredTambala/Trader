@@ -3,6 +3,10 @@ import { ResearchRequestError, result, verifiedPdf, type Schema } from "./client
 
 export type SourceAttachment = Schema["SourceAttachment"];
 
+export async function importReadiness(signal: AbortSignal) {
+  return result(await client.GET("/api/research/source-attachments/readiness", { signal }));
+}
+
 export async function listAttachments(q: string, offset: number, signal: AbortSignal) {
   return result(await client.GET("/api/research/source-attachments", {
     params: { query: { q: q || undefined, offset, limit: 10 } }, signal,
@@ -44,4 +48,15 @@ export async function attachPdf(file: File, title: string, key: string, replaces
   }
   if (typeof payload?.attachment_id !== "string") throw new Error("The server did not confirm the attachment.");
   return payload;
+}
+
+/** Resolve an exact saved revision, including an edition since replaced in the Library. */
+export async function findEdition(pin: Schema["DocumentEdition"], signal: AbortSignal) {
+  const page = result(await client.GET("/api/research/source-attachments", {
+    params: { query: { source_id: pin.source_id } }, signal,
+  }));
+  const item = page.items.find(row => row.status === "indexed" && row.source_id === pin.source_id
+    && row.content_sha256 === pin.content_sha256);
+  if (!item) throw new Error("This exact PDF edition is unavailable in your Library.");
+  return item;
 }

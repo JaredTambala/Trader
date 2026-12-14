@@ -1319,6 +1319,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research/source-attachments/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Source Import Readiness
+         * @description Report local storage and embedding configuration for an authenticated human.
+         */
+        get: operations["source_import_readiness_api_research_source_attachments_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research/source-attachments/{attachment_id}": {
         parameters: {
             query?: never;
@@ -3844,6 +3864,11 @@ export interface components {
          */
         "ConversationContext-Input": {
             /**
+             * Document Editions
+             * @description Explore exact saved PDFs. Omit to continue, or use [] to clear the selection.
+             */
+            document_editions?: components["schemas"]["DocumentEdition"][] | null;
+            /**
              * Evidence Refs
              * @default []
              */
@@ -3857,6 +3882,11 @@ export interface components {
          * @description Exact selection and evidence captured at submission, independent of panes.
          */
         "ConversationContext-Output": {
+            /**
+             * Document Editions
+             * @description Explore exact saved PDFs. Omit to continue, or use [] to clear the selection.
+             */
+            document_editions?: components["schemas"]["DocumentEdition"][] | null;
             /** Evidence Refs */
             evidence_refs?: {
                 [key: string]: unknown;
@@ -4337,6 +4367,16 @@ export interface components {
          * @enum {string}
          */
         DispatchStatus: "ready" | "queued" | "dispatched" | "cancelled" | "stale";
+        /**
+         * DocumentEdition
+         * @description Exact uploaded edition selected by the researcher, subject to host authorisation.
+         */
+        DocumentEdition: {
+            /** Content Sha256 */
+            content_sha256: string;
+            /** Source Id */
+            source_id: string;
+        };
         /**
          * DraftComparison
          * @description One worked or independent case and its separate container output.
@@ -6833,6 +6873,16 @@ export interface components {
             status: "available" | "unavailable" | "unverified";
             /** Title */
             title: string;
+        };
+        /**
+         * SourceImportReadiness
+         * @description Local import configuration only. No external availability probe or secrets.
+         */
+        SourceImportReadiness: {
+            /** Embeddings Configured */
+            embeddings_configured: boolean;
+            /** Originals Writable */
+            originals_writable: boolean;
         };
         /**
          * SourcePassage
@@ -12169,6 +12219,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                source_id?: string | null;
                 offset?: number;
                 limit?: number;
             };
@@ -12285,6 +12336,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceAttachment"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    source_import_readiness_api_research_source_attachments_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceImportReadiness"];
                 };
             };
             /** @description Unauthorized */

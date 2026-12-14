@@ -23,7 +23,7 @@ from ..repositories.source_attachments import AttachmentWork, SourceAttachmentRe
 from ..repositories.source_documents import read_regular_file
 from ..source_attachment_contracts import (
     MAX_ATTACHMENT_BYTES, SourceAttachment, SourceAttachmentAuthorityError, SourceAttachmentConflict, SourceAttachmentInspection, SourceAttachmentMediaError,
-    SourceAttachments, SourceAttachmentsUnavailable, SourceAttachmentTooLarge,
+    SourceAttachments, SourceAttachmentsUnavailable, SourceAttachmentTooLarge, SourceImportReadiness,
 )
 
 _LOG = logging.getLogger(__name__)
@@ -67,6 +67,23 @@ class SourceAttachmentService:
         self._root = root.resolve()
         self._embedding_provider = embedding_provider
 
+    def readiness(self, principal: TraderPrincipal) -> SourceImportReadiness:
+        """Check local permissions and provider construction without writing or embedding."""
+        _owner(principal)
+        location = self._root
+        try:
+            while not location.exists() and location != location.parent:
+                location = location.parent
+            writable = location.is_dir() and os.access(location, os.W_OK | os.X_OK)
+        except OSError:
+            writable = False
+        try:
+            provider = self._embedding_provider()
+            configured = bool(provider.provider.strip() and provider.model.strip())
+        except EmbeddingConfigurationError:
+            configured = False
+        return SourceImportReadiness(originals_writable=writable, embeddings_configured=configured)
+
     async def submit(self, principal: TraderPrincipal, *, operation_key: str, title: str, data: bytes,
                      replaces: str | None) -> SourceAttachment:
         """Store the admitted bytes and replay a stable operation key."""
@@ -84,9 +101,9 @@ class SourceAttachmentService:
         return await asyncio.to_thread(self._repository.submit, owner, identity, title=title,
                                        digest=sha256(data).hexdigest(), data=data, replaces=replaces)
 
-    async def get(self, principal: TraderPrincipal, attachment_id: str) -> SourceAttachment:
-        """Read one exact command in the authenticated researcher's scope."""
-        return await asyncio.to_thread(self._repository.get, _owner(principal), attachment_id)
+    async def retry(self, principal: TraderPrincipal, attachment_id: str) -> SourceAttachment:
+        """Request recovery in the authenticated researcher's scope."""
+        return await asyncio.to_thread(self._repository.retry, _owner(principal), attachment_id)
 
     async def inspect(self, principal: TraderPrincipal, attachment_id: str) -> SourceAttachmentInspection:
         """Read the receipt and page extraction evidence for this owner."""
@@ -96,16 +113,17 @@ class SourceAttachmentService:
         """Reopen the exact original even when indexing failed or a successor exists."""
         return await asyncio.to_thread(self._repository.original, _owner(principal), attachment_id)
 
-    async def list(self, principal: TraderPrincipal, *, query: str, offset: int, limit: int) -> SourceAttachments:
+    async def list(self, principal: TraderPrincipal, *, query: str, offset: int, limit: int,
+                   source_id: str | None = None) -> SourceAttachments:
         """Find historical and current attachments by title without revealing other owners."""
         return await asyncio.to_thread(self._repository.list, _owner(principal), query=query.strip(),
-                                       offset=offset, limit=limit)
+                                       offset=offset, limit=limit, source_id=source_id)
 
-    def index(self, principal: TraderPrincipal, attachment_id: str, *, retry: bool) -> None:
-        """Finish queued work or explicitly recover one interrupted or failed edition."""
+    def index(self, principal: TraderPrincipal, attachment_id: str) -> None:
+        """Process one queued edition while holding its indexing lease."""
         owner = _owner(principal)
         try:
-            with self._repository.claim(owner, attachment_id, retry=retry) as work:
+            with self._repository.claim(owner, attachment_id) as work:
                 if work is not None:
                     self._index_claimed(owner, work)
         except SourceAttachmentsUnavailable:
@@ -155,10 +173,10 @@ class SourceAttachmentService:
             pin = ComponentSourcePin(source["source_id"], source["file_hash"], component_generation_digest(chunks))
             self._repository.finish(owner, work, pin)
         except EmbeddingConfigurationError:
-            self._repository.fail(owner, work, "embedding_unavailable", "The configured document indexer is unavailable.")
+            self._repository.fail(owner, work, "embedding_unavailable", "Configure the embedding provider and model for the Console API, then retry this edition.")
         except ImportError:
             self._repository.fail(owner, work, "pdf_reader_unavailable", "The configured PDF reader is unavailable.")
-        except SourceAttachmentConflict:
-            self._repository.fail(owner, work, "replacement_conflict", "Another edition already replaced this source.")
+        except SourceAttachmentConflict as exc:
+            self._repository.fail(owner, work, "replacement_conflict", str(exc))
         except KnowledgeStoreError:
             self._repository.fail(owner, work, "indexing_failed", "The PDF could not be indexed. Retry this edition.")

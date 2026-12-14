@@ -40,7 +40,7 @@ from trader_mcp.protocol.authoring import AuthoringToolContext, AuthoringToolDen
 from trader_mcp.runtime.authoring_transport import open_authoring_session
 from trader_mcp.runtime.composition import build_authoring_service_provider, build_coding_workspace_service_provider
 from trader_research.governance import AttemptStatus, ComponentDecisionService, ConversationService
-from trader_research.infrastructure import CanonicalComponentEvidence, validate_component_conversation_context
+from trader_research.infrastructure import CanonicalComponentEvidence
 from trader_research.infrastructure.postgres import (
     PostgresComponentDecisionStore, PostgresConversationStore, PostgresKnowledgeStore, PostgresResearchArtifactStore,
 )
@@ -49,6 +49,7 @@ from trader_research.knowledge.embeddings import build_embedding_provider_from_e
 from trader_research.methodology.component_reference import component_validator_digest
 
 from .configuration import ConsoleApiSettings
+from .repositories.document_editions import validate_turn_context
 from .diagnostics import emit
 from .research_authoring_contracts import ActivityStage, ConversationActivity, ObservedAgentActivity
 
@@ -166,8 +167,7 @@ class PostgresAuthoringHost:
             raise AuthoringToolDenied("The exact conversation attempt is no longer authorized to call tools")
         if context.retained_candidate and state.context.selected_ref != invocation.context.selected_ref:
             raise AuthoringToolDenied("The selected definition changed before the retained check")
-        validate_component_conversation_context(decisions.artifacts, invocation.context,
-            requested_by=self.requested_by, scope_id=self.settings.scope.scope_id)
+        conversations.validate_context(invocation.context)
         if invocation.working_id is not None:
             revision = invocation.working_revision
             if revision is None:
@@ -246,6 +246,14 @@ class PostgresAuthoringHost:
                 sources = editor_revision(sources, brief)
             coding = build_coding_workspace_service_provider(self.environment, investigation_sources=sources)
             def evidence_for(active: AuthoringToolContext):
+                if invocation.context.document_editions:
+                    if self.settings.source_attachment_root is None:
+                        raise AuthoringToolDenied("Selected PDF index is unavailable.")
+                    from .source_attachment_composition import selected_document_evidence
+
+                    return selected_document_evidence(open_attachment_index(), invocation.context,
+                        owner=active.requested_by, scope=active.scope_id,
+                        embedding_env=self.environment.embeddings_env())
                 configured = configured_component_evidence(
                     self.environment.component_corpus_path, PostgresKnowledgeStore.from_connection(connection),
                     requested_by=active.requested_by, scope_id=active.scope_id, conversation_id=active.conversation_id,
@@ -309,8 +317,8 @@ def _services(connection: psycopg.Connection[DictRow], settings: ConsoleApiSetti
     decisions = ComponentDecisionService(PostgresComponentDecisionStore(connection), artifacts,
         requested_by=owner, scope_id=scope, actor=actor, evidence=evidence, is_human=is_human_operator_principal)
     conversations = ConversationService(PostgresConversationStore(connection), requested_by=owner, scope_id=scope,
-        validate_context=lambda selected: validate_component_conversation_context(
-            artifacts, selected, requested_by=owner, scope_id=scope))
+        validate_context=lambda selected: validate_turn_context(
+            connection, artifacts, selected, owner=owner, scope=scope))
     return artifacts, decisions, conversations
 
 

@@ -11,6 +11,8 @@ from .events import AgentObservabilityEvent, ObservabilityEventSink
 # Public semantic events retain their complete typed projections in recording and
 # trace sinks. Console exposes bounded scalar facts, never arbitrary prose.
 _FIELDS = frozenset((
+    'assignment_id', 'parent_branch_id', 'plan_revision', 'work_kind', 'turn_id',
+    'conversation_id', 'parent_attempt_id', 'join_mode',
     'operation', 'lifecycle_operation', 'status', 'tool_name', 'side_effect', 'task_id',
     'duration_ms', 'elapsed_ms', 'artifact_count', 'warning_count', 'error_count',
     'authorized', 'cached', 'reused', 'recovered', 'transition_sequence', 'next_sequence',

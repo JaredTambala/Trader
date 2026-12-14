@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense, useState, type ReactNode } from "react";
 import { AuthoringWorkspaceFrame } from "../shell/authoring-workspace-frame";
@@ -63,6 +64,7 @@ function ResearchSignIn({ title, refresh }: { title: string; refresh(): void }) 
 
 function Workspace({ kind, title, renderDefinition }: Props) {
   const state = useResearchWorkspace();
+  const attachmentId = useSearchParams().get("attachment_id") ?? undefined;
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -125,7 +127,7 @@ function Workspace({ kind, title, renderDefinition }: Props) {
   };
   return <AuthoringWorkspaceFrame title={title} selection={selection}
     actions={<Link className={styles.libraryLink} href={workspaceHref("library", state.context)}>Open Library</Link>}
-    conversation={<ConversationPane input={state.composer} key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null}
+    conversation={<ConversationPane attachmentId={attachmentId} input={state.composer} key={state.conversation?.conversation_id ?? attachmentId ?? "new"} conversation={state.conversation ?? null}
       originUnavailable={state.loaded && !state.context.conversationId && detail?.item.human === "adopted" && !detail.originating_conversation_id}
       selection={detail?.item.definition_ref ?? null} busy={disabled} refresh={state.refresh} run={state.run} reviewDefinition={definitionId => { setEditingId(null); state.navigate({ definitionId }); }} />}>
     <div className={styles.surface}>

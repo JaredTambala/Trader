@@ -383,6 +383,7 @@ class BoundAuthoringExecution:
         return MethodsRequest(delegation=delegation, working_revision=invocation.turn_revision, failed_check=failed_check,
             component_kind=kind, purpose=purpose,
             entry=ComponentResearchEntry(public_event_id=invocation.turn_id, constraints=constraints,
+                document_editions=invocation.context.document_editions or (),
                 known_rules=task.source_rules, evidence_notes=task.evidence_notes, book_links=task.book_links,
                 unresolved_fields=task.unresolved_fields,
                 ingredient_refs=tuple(ref for ref in delegation.required_input_refs

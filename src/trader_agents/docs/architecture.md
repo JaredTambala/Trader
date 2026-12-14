@@ -516,9 +516,11 @@ Coordinator evidence review boundaries. Manual working-state changes invalidate 
 
 ### Book discovery before definition
 
-An Explore books turn receives its own bounded Coordinator attempt. The graph allocates no specialist tool
-while serving it. It exposes exact scoped source and conversation reads, and checks the intent again at tool
-admission. It can read passages in several books in one attempt. Only a small set of excerpts survives between
+An Explore books turn receives its own bounded Coordinator attempt. The Coordinator delegates source work to
+Methods using an investigation task. Only Methods receives the read-only evidence tools. The host copies
+the turn’s exact document editions into the Methods request and restricts the attached reader to those pins.
+Public exchanges from unrelated selections and bookmarks outside the selected editions are excluded from
+the next exploration summary. When editions are selected the Coordinator cannot reopen the unfiltered conversation or its history through a tool. Methods can read passages in several selected books in one attempt. Only a small set of excerpts survives between
 model requests in memory. Retained public replies carry verified edition and page bookmarks; the excerpts remain
 untrusted input and are not stored as tool transcripts.
 

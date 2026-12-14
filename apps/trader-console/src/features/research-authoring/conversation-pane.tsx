@@ -4,6 +4,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { TurnFormalReport } from "./turn-formal-report";
 import { AgentActivity, roles } from "./agent-activity";
 import { ChildPicker } from "../component-definition/child-picker";
+import { DocumentScope, Reading, useDocumentScope } from "./document-scope";
 import { SourceAttachments } from "./source-attachments";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
 import { exactReference, loadHistory, referenceId, sameReference, type Conversation, type ExactReference, type History, type ResearchCommand, type Schema } from "./client";
@@ -12,8 +13,8 @@ import styles from "./research-authoring.module.css";
 const dispatchLabels: Record<string, string> = { ready: "Saved · awaiting dispatch", queued: "Queued", dispatched: "Dispatched", cancelled: "Cancelled", stale: "Superseded before execution" };
 const attemptLabels: Record<string, string> = { reserved: "Execution reserved", running: "Research in progress", succeeded: "Completed", failed: "Failed", cancelled: "Cancelled", ambiguous: "Outcome uncertain · recovery required" };
 
-export function ConversationPane({ input, conversation, originUnavailable, selection, busy, refresh, run, reviewDefinition }: {
-  originUnavailable?: boolean;
+export function ConversationPane({ attachmentId, input, conversation, originUnavailable, selection, busy, refresh, run, reviewDefinition }: {
+  attachmentId?: string; originUnavailable?: boolean;
   input: RefObject<HTMLTextAreaElement | null>; conversation: Conversation | null; selection: ExactReference | null; busy: boolean; refresh(): void;
   run(command: ResearchCommand): Promise<boolean>; reviewDefinition(id: string): void;
 }) {
@@ -23,12 +24,16 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
   const [text, setText] = useState("");
   const [ingredients, setIngredients] = useState<{ reference: ExactReference; name: string }[]>([]);
   const [choosingIngredients, setChoosingIngredients] = useState(false);
-  const [intent, setIntent] = useState<Schema["PublicIntent"]>("propose");
+  const documents = useDocumentScope(conversation, attachmentId);
+  const [intent, setIntent] = useState<Schema["PublicIntent"]>(documents.items.length ? "explore" : "propose");
+
   const availableIntent = conversation || intent === "explore" ? intent : "propose";
   const [answer, setAnswer] = useState<Schema["PublicTurn"] | null>(null);
   const [revisionSource, setRevisionSource] = useState<{
     definition: ExactReference; report: ExactReference; turnId: string; revision: number;
   } | null>(null);
+  const exploring = intent === "explore" && !answer && !revisionSource;
+  const documentBlocked = exploring && !documents.ready;
   const [filter, setFilter] = useState("all");
   const after = page ?? Math.max(0, (conversation?.snapshot.last_turn_sequence ?? 0) - 20);
   const conversationId = conversation?.conversation_id;
@@ -51,6 +56,7 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
     return { kind: "conversation", conversationId: conversationId ?? null, body: {
       operation_key: crypto.randomUUID(), expected_revision: conversation?.revision ?? 0, intent: nextIntent, text: message,
       context: { selected_ref: source?.definition ?? (question ? exactReference(answer?.context.selected_ref) : selection),
+        ...(nextIntent === "explore" ? { document_editions: documents.pins } : {}),
         ...(source ? { result_turn_id: source.turnId } : {}),
         evidence_refs: (question ? answer?.context.evidence_refs ?? []
           : ["stop", "defer", "decline"].includes(nextIntent) ? conversation?.context.evidence_refs ?? []
@@ -64,7 +70,7 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
   }
   const revisionStale = Boolean(revisionSource && revisionSource.revision !== revision);
   async function submit() {
-    if (!text.trim() || busy || revisionStale) return;
+    if (!text.trim() || busy || revisionStale || documentBlocked || answerStale) return;
     try {
       if (await run(command(revisionSource ? "revise" : answer ? "answer" : availableIntent, text.trim()))) {
         if (intent === "defer" || intent === "decline") setIntent("explore");
@@ -113,7 +119,7 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
           <p>{turn.text}</p>
           {turn.book_links?.length ? <ul aria-label="Verified readings">
             {turn.book_links.map(link => <li key={link.source_id + ":" + link.generation_sha256 + ":" + link.page}>
-              {link.title} · PDF page {link.page}
+              <Reading link={link} />
             </li>)}
           </ul> : null}
           {turn.intent === "defer" && <span className={styles.dispatch}>Deferred by you</span>}
@@ -175,10 +181,12 @@ export function ConversationPane({ input, conversation, originUnavailable, selec
           setIngredients(values => values.length >= 32 || values.some(item => sameReference(item.reference, reference)) ? values : [...values, { reference, name }]);
         }} />}
       </>}
+      {!answer && !revisionSource && <DocumentScope scope={documents} busy={busy} exploring={exploring}
+        activate={() => { setIntent("explore"); input.current?.focus(); }} />}
       <WorkbenchField label={revisionSource ? "Revision instructions" : answer ? "Your answer" : "Message"}><textarea ref={input} value={text} onChange={event => setText(event.target.value)} maxLength={12000} rows={3} disabled={busy} onKeyDown={event => {
         if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); void submit(); }
       }} /></WorkbenchField>
-      <div className={styles.composerActions}><WorkbenchButton type="submit" variant="primary" disabled={busy || !text.trim() || answerStale || revisionStale}>{busy ? "Saving…" : revisionSource ? "Send revision request" : answer ? "Send answer" : "Send"}</WorkbenchButton>
+      <div className={styles.composerActions}><WorkbenchButton type="submit" variant="primary" disabled={busy || !text.trim() || documentBlocked || answerStale || revisionStale}>{busy ? "Saving…" : revisionSource ? "Send revision request" : answer ? "Send answer" : "Send"}</WorkbenchButton>
         {(activeRunning || latestPending) && <WorkbenchButton disabled={busy || Boolean(active?.stop_requested)} onClick={() => void run(command("stop", "Stop the current research work."))}>Stop</WorkbenchButton>}
       </div>
     </form>

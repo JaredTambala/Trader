@@ -77,6 +77,27 @@ def install_source_attachment_schema(connection: psycopg.Connection[Any]) -> Non
         )
     """)
     connection.execute("""
+        CREATE TABLE IF NOT EXISTS console_app.source_attachment_requests (
+            owner_id TEXT NOT NULL,
+            scope_id TEXT NOT NULL,
+            request_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            replaces_attachment_id TEXT,
+            attachment_id TEXT NOT NULL,
+            PRIMARY KEY (owner_id, scope_id, request_id),
+            FOREIGN KEY (owner_id, scope_id, attachment_id)
+                REFERENCES console_app.source_attachments (owner_id, scope_id, attachment_id) ON DELETE CASCADE
+        )
+    """)
+    # Earlier journals derived each original receipt ID from the scoped operation key.
+    connection.execute("""
+        INSERT INTO console_app.source_attachment_requests
+            (owner_id, scope_id, request_id, title, replaces_attachment_id, attachment_id)
+        SELECT owner_id, scope_id, attachment_id, title, replaces_attachment_id, attachment_id
+        FROM console_app.source_attachments
+        ON CONFLICT (owner_id, scope_id, request_id) DO NOTHING
+    """)
+    connection.execute("""
         CREATE UNIQUE INDEX IF NOT EXISTS source_attachments_current
         ON console_app.source_attachments (owner_id, scope_id, lineage_id)
         WHERE is_current

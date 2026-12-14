@@ -5219,6 +5219,22 @@
         "additionalProperties": false,
         "description": "Exact selection and evidence captured at submission, independent of panes.",
         "properties": {
+          "document_editions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DocumentEdition"
+                },
+                "maxItems": 16,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Explore exact saved PDFs. Omit to continue, or use [] to clear the selection.",
+            "title": "Document Editions"
+          },
           "evidence_refs": {
             "default": [],
             "items": {
@@ -5259,6 +5275,22 @@
         "additionalProperties": false,
         "description": "Exact selection and evidence captured at submission, independent of panes.",
         "properties": {
+          "document_editions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DocumentEdition"
+                },
+                "maxItems": 16,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Explore exact saved PDFs. Omit to continue, or use [] to clear the selection.",
+            "title": "Document Editions"
+          },
           "evidence_refs": {
             "items": {
               "additionalProperties": true,
@@ -6471,6 +6503,30 @@
         ],
         "title": "DispatchStatus",
         "type": "string"
+      },
+      "DocumentEdition": {
+        "additionalProperties": false,
+        "description": "Exact uploaded edition selected by the researcher, subject to host authorisation.",
+        "properties": {
+          "content_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "source_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "content_sha256"
+        ],
+        "title": "DocumentEdition",
+        "type": "object"
       },
       "DraftComparison": {
         "additionalProperties": false,
@@ -13154,6 +13210,26 @@
           "reason"
         ],
         "title": "SourceCitation",
+        "type": "object"
+      },
+      "SourceImportReadiness": {
+        "additionalProperties": false,
+        "description": "Local import configuration only. No external availability probe or secrets.",
+        "properties": {
+          "embeddings_configured": {
+            "title": "Embeddings Configured",
+            "type": "boolean"
+          },
+          "originals_writable": {
+            "title": "Originals Writable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "originals_writable",
+          "embeddings_configured"
+        ],
+        "title": "SourceImportReadiness",
         "type": "object"
       },
       "SourcePassage": {
@@ -20908,6 +20984,24 @@
           },
           {
             "in": "query",
+            "name": "source_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
+            }
+          },
+          {
+            "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
@@ -21177,6 +21271,108 @@
           }
         },
         "summary": "Submit Source Attachment",
+        "tags": [
+          "source-attachments"
+        ]
+      }
+    },
+    "/api/research/source-attachments/readiness": {
+      "get": {
+        "description": "Report local storage and embedding configuration for an authenticated human.",
+        "operationId": "source_import_readiness_api_research_source_attachments_readiness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceImportReadiness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Source Import Readiness",
         "tags": [
           "source-attachments"
         ]

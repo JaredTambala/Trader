@@ -42,6 +42,9 @@ from trader_agents.model_runtime.supervisor_harness import ComponentTaskDeclarat
 from trader_agents.model_runtime.providers import capture_model_response
 from trader_agents.model_runtime.request_budget import prepared_request_bound
 from trader_agents.observability.events import AgentErrorCategory, AgentEventError, AgentEventName
+from trader_agents.observability.projections import (
+    project_coordinator_agenda, project_delegation, project_specialist_return,
+)
 
 if TYPE_CHECKING:
     from .coordinator import ResearchCoordinator
@@ -88,7 +91,8 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
     """Wrap a native Supervisor in immutable session and decision receipt effects."""
     from .coordinator import (
         _accept_specialist_returns, _branch_id, _coordinator_policy_context, _correlation, _dump_refs,
-        _ledger, _merge_refs, _refs_from_state, _validate_state_session,
+        _ledger, _merge_refs, _refs_from_state, _validate_state_session, _delegation_correlation,
+        _return_review_correlation,
     )
     invocation = binding.invocation
     inherited_books = binding.predecessor_books
@@ -151,6 +155,8 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 remaining=_delegated_budget(grant), checkpointer=checkpointer)
 
         exploring = invocation.intent is PublicIntent.EXPLORE
+        # A full transcript would reintroduce evidence excluded by the edition filter.
+        read_tools = frozenset() if invocation.context.document_editions else AUTHORING_READ_TOOLS
         operation = "explore" if exploring else "component_turn"
         tasks = SupervisorTasks([
             assignment_worker("quant_methods_agent", "Clarify and formally check component meaning.", perform),
@@ -173,7 +179,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             if current.verification_issue is not None:
                 raise PolicyViolation(current.verification_issue.code, current.verification_issue.message)
             books = book_options(current)
-            admitted_tools = [tool for tool in tools.for_context(context(role, ledger)) if tool.name in AUTHORING_READ_TOOLS]
+            admitted_tools = [tool for tool in tools.for_context(context(role, ledger)) if tool.name in read_tools]
             if not binding.reconciling:
                 if exploring:
                     schema: type = ExplorationChoice
@@ -194,7 +200,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 "turn": invocation.model_dump(mode="json", exclude={"prior_books"}), "specialist_returns": role["specialist_returns"],
                 "evidence_refs": role["evidence_refs"],
                 "observations": [item.model_dump(mode="json") for item in current.observations
-                                 if item.tool_name in AUTHORING_READ_TOOLS],
+                                 if item.tool_name in read_tools],
                 "budget_used": ledger.usage.model_dump(mode="json"),
                 "authority_facts": {"definition_work_authorized": invocation.definition_work_authorized,
                     "human_meaning_receipt_id": invocation.meaning_receipt_id,
@@ -266,7 +272,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             if name == DEFINITION_REVIEW_TOOL:
                 return skill.seal(call_id, arguments, invocation, lifecycle(role).definition_review_skill)
             if name != _TASK_TOOL:
-                if name not in AUTHORING_READ_TOOLS:
+                if name not in read_tools:
                     raise PolicyViolation("authoring_coordinator_tool_forbidden", "Delegate this research operation to its specialist.")
                 return PendingCommand.seal(name, call_id, arguments, recovery="replay")
             try:
@@ -285,6 +291,10 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                     ),
                 )
                 raise
+
+        def extended_agenda(role, delegation):
+            tasks = CoordinatorAgenda.model_validate(role["agenda"]).tasks if role["agenda"] else []
+            return CoordinatorAgenda(objective_summary=session.objective, tasks=[*tasks, delegation.task])
 
         def seal_delegation(call_id, arguments, role, ledger):
             if binding.reconciling:
@@ -327,13 +337,20 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                     "authoring_delegation_grant_invalid", "Trader could not construct the specialist's admitted grant.",
                 ) from None
             try:
-                return PendingCommand.seal(_TASK_TOOL, call_id,
+                sealed = PendingCommand.seal(_TASK_TOOL, call_id,
                     {"choice": choice.model_dump(mode="json"), "delegation": delegation.model_dump(mode="json"),
                      "support_duration_ms": support_duration, "review_request_tokens": prepared_review_tokens}, recovery="reconcile")
             except ValueError:
                 raise PolicyViolation(
                     "authoring_delegation_seal_invalid", "Trader could not retain the bounded specialist command.",
                 ) from None
+
+            coordinator.event_emitter.emit(
+                name=AgentEventName.AGENDA_ACCEPTED, correlation=correlation(role),
+                role=AgentRole.RESEARCH_COORDINATOR.value, call_id=call_id,
+                fields=project_coordinator_agenda(extended_agenda(role, delegation)),
+            )
+            return sealed
 
         async def execute(request, handler, command, role, ledger):
             if command.tool_name == DEFINITION_REVIEW_TOOL:
@@ -342,7 +359,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 return ToolOutcome(pin.model_dump(mode="json"), {**role, "authoring": checkpoint.model_dump(mode="json")})
             if command.tool_name != _TASK_TOOL:
                 tools = await coordinator._native_tools(ledger)
-                if command.tool_name not in AUTHORING_READ_TOOLS:
+                if command.tool_name not in read_tools:
                     raise PolicyViolation("authoring_coordinator_tool_forbidden", "Delegate this research operation to its specialist.")
                 result = await authorize_tool_call(request, handler, role_tools=tools, context=context(role, ledger),
                     ledger=ledger, correlation=correlation(role), trace_sink=coordinator.trace_sink,
@@ -362,16 +379,57 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             _validate_delegation(choice, invocation, role)
             await binding.validate_evidence(delegation.required_input_refs)
             arguments = assignment_call(delegation, choice=command.arguments["choice"])
+            agenda = extended_agenda(role, delegation)
+            coordinator.event_emitter.emit(
+                name=AgentEventName.DELEGATION_ASSIGNED,
+                correlation=_delegation_correlation(
+                    session=session, delegation=delegation, programs=coordinator.programs,
+                    tool_catalog_id=coordinator.tool_catalogue.catalogue_id,
+                ),
+                role=delegation.task.role, call_id=command.call_id,
+                fields={
+                    **project_delegation(delegation),
+                    "plan_revision": project_coordinator_agenda(agenda)["plan_revision"],
+                    "parent_branch_id": role["branch_id"],
+                    "recovered": command.recovering,
+                },
+            )
             result = await handler(request.override(tool_call={**request.tool_call, "args": arguments}))
-            returned = assignment_return(result, command.call_id)
-            tasks = CoordinatorAgenda.model_validate(role["agenda"]).tasks if role["agenda"] else []
             joined = {**role,
-                "agenda": CoordinatorAgenda(objective_summary=session.objective, tasks=[*tasks, delegation.task]).model_dump(mode="json"),
+                "agenda": agenda.model_dump(mode="json"),
                 "delegations": [*role["delegations"], delegation.model_dump(mode="json")],
                 "task_attempts": {**role["task_attempts"], choice.task.task_id: 1},
                 "branch_by_task": {**role["branch_by_task"], choice.task.task_id: delegation.branch_id}}
-            accepted, digests = _accept_specialist_returns(joined, delegations=[delegation], results=[returned],
-                current_attempts=joined["task_attempts"], programs=coordinator.programs)
+            review_correlation = _return_review_correlation(
+                delegation, session=session, program_id=program.program_id,
+                tool_catalog_id=coordinator.tool_catalogue.catalogue_id,
+            )
+            try:
+                returned = assignment_return(result, command.call_id)
+                accepted, digests = _accept_specialist_returns(
+                    joined, delegations=[delegation], results=[returned],
+                    current_attempts=joined["task_attempts"], programs=coordinator.programs,
+                )
+            except ValueError:
+                coordinator.event_emitter.emit(
+                    name=AgentEventName.SPECIALIST_RETURN_REJECTED,
+                    correlation=review_correlation,
+                    role=AgentRole.RESEARCH_COORDINATOR.value,
+                    fields={},
+                    error=AgentEventError(
+                        code="specialist_return_rejected",
+                        category=AgentErrorCategory.DOMAIN_VALIDATION,
+                        message="A specialist return failed coordinator admission.",
+                    ),
+                )
+                raise
+            for admitted in accepted:
+                coordinator.event_emitter.emit(
+                    name=AgentEventName.SPECIALIST_RETURN_ACCEPTED,
+                    correlation=review_correlation,
+                    role=AgentRole.RESEARCH_COORDINATOR.value,
+                    fields=project_specialist_return(admitted),
+                )
             if command.recovering:
                 settle_delegation(ledger, delegation, returned.budget_used)
             else:

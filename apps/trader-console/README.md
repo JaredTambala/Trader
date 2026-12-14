@@ -21,9 +21,24 @@ The first tutorial ends when you can explain a ready, empty environment. You can
 
 Choose **Next-study handoff** on an adopted signal in Library or Signal research. The bookmark retains the decision, its exact implementation check, input requirements and source links. The [researcher guide](docs/formal/index.md#prepare-a-study-from-an-adopted-signal) walks through the evidence and the proposed question.
 
+## Ask about a PDF
+
+In **Signal research**, type a question and choose **Add document** or **Choose from Library**.
+For a saved source, open its receipt and choose **Use this edition**. Selecting a PDF switches the draft
+to **Explore books**. Check the edition and wait for **Indexed**, then press **Send**. If indexing fails,
+choose **Retry indexing**. If indexing was interrupted, select **Resume interrupted indexing**. The draft stays unsent. To start a separate investigation, open the saved
+edition in **Library** and choose **Ask about this document**.
+
+The [document walkthrough](docs/formal/index.md#ask-about-a-document) explains follow-ups, scope and citations.
+For the controlled browser check use a fresh, disposable development PostgreSQL database with pgvector,
+the Console dependencies and Playwright Chromium installed. Select its development manifest and run
+`CONSOLE_BROWSER_TESTS=1 python -m pytest tests/cross_package/workflows/test_document_question_browser.py`
+from the repository root. The test builds the Console, installs the read contract and exercises a simulated
+embedding outage and controlled model replies against real document storage.
+
 ## Attach a research source
 
-Open **Source attachments** from the signed-in Research dialogue to upload a PDF, follow indexing, retry a failed import or search existing editions by title. Reopening a saved source reads the attachment from the authenticated API. The [researcher guide](docs/formal/index.md#attach-and-find-a-source) walks through attaching and replacing an edition.
+Choose **Library → Add document** to import a PDF. Open **Library sources** to find an edition by title, check indexing or retry a failed import. **Source attachments** in the signed-in Research dialogue opens the same collection. Reopening a saved source reads the attachment from the authenticated API. The [researcher guide](docs/formal/index.md#attach-and-find-a-source) walks through attaching and replacing an edition.
 
 The signed-in browser check runs with `npm run test:e2e -- tests/e2e/source-attachments-real.spec.ts`. Point `CONSOLE_TEST_WEB_ORIGIN` at a disposable Console serving the attachment API and `CONSOLE_SOURCE_ATTACHMENT_RUNTIME` at its private directory containing `browser-auth.private.json`. Set `CONSOLE_SOURCE_ATTACHMENT_OTHER_ORIGIN` and `CONSOLE_SOURCE_ATTACHMENT_OTHER_RUNTIME` for a second signed-in researcher on the same test database to exercise restricted access. The check creates synthetic editions and uses the fixture’s local embedding provider.
 

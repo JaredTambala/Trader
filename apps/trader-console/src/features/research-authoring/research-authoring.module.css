@@ -178,3 +178,11 @@
 .ingredients { margin: 0; padding-left: 24px; max-height: 160px; overflow: auto; }
 .ingredients li { padding: 4px 0; }
 .ingredients li > span { margin-right: 8px; }
+
+.documentScope { display: grid; gap: 6px; min-width: 0; }
+.documentScope small { color: var(--muted); }
+.documentScope ul { margin: 0; padding: 0; max-height: 120px; overflow: auto; }
+.documentScope li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; overflow-wrap: anywhere; }
+.documentScope li span:first-child { flex: 1 1 9rem; }
+.composer { max-height: 62%; overflow-y: auto; }
+.composerActions { flex-wrap: wrap; }

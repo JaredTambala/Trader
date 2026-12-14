@@ -19,7 +19,7 @@ from trader_research.governance.agentic import (
     ConversationAttempt, ConversationContext, ConversationNotFound, ConversationService,
     PublicSnapshot, PublicTurn, TurnDispatch,
 )
-from trader_research.infrastructure import CanonicalComponentEvidence, validate_component_conversation_context
+from trader_research.infrastructure import CanonicalComponentEvidence
 from trader_research.infrastructure.postgres import (
     PostgresComponentDecisionStore, PostgresConversationStore, PostgresKnowledgeStore, PostgresResearchArtifactStore,
 )
@@ -31,6 +31,7 @@ from ..research_authoring_contracts import (
     ConversationActivity, ConversationHistoryItem, ConversationHistoryPage, ConversationView, ObservedAgentActivity,
 )
 from .database import ConsoleDatabase
+from .document_editions import validate_turn_context
 from ..contracts import ConsoleDatabaseUnavailable
 from .research_authoring_bridge import SynchronousConnectionBridge, run_transaction_service
 
@@ -242,7 +243,8 @@ class ResearchAuthoringRepository:
                             evidence=evidence, is_human=is_human_operator_principal)
                         conversations = ConversationService(PostgresConversationStore(bridge),
                             requested_by=owner, scope_id=self._scope_id,
-                            validate_context=lambda context: validate_component_conversation_context(artifacts, context, requested_by=owner, scope_id=self._scope_id))
+                            validate_context=lambda context: validate_turn_context(
+                                bridge, artifacts, context, owner=owner, scope=self._scope_id))
                         try:
                             return operation(ResearchAuthoringSession(
                                 ComponentServices(artifacts, requested_by=owner, scope_id=self._scope_id, actor=owner,

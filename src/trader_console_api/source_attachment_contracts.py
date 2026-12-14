@@ -11,6 +11,15 @@ MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024
 AttachmentStatus = Literal["queued", "indexing", "indexed", "failed"]
 
 
+class SourceImportReadiness(BaseModel):
+    """Local import configuration only. No external availability probe or secrets."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    originals_writable: bool
+    embeddings_configured: bool
+
+
 class SourceAttachment(BaseModel):
     """Transport status and canonical identity, with original paths kept private."""
 

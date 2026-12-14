@@ -36,7 +36,7 @@ from trader_agents.model_runtime.profiles import AgentProgram, ModelProfile
 from trader_agents.model_runtime.providers import capture_model_response
 from trader_agents.observability.emitter import AgentEventEmitter
 from trader_agents.observability.events import AgentEventName
-from trader_agents.observability.projections import project_checkpoint, project_specialist_return
+from trader_agents.observability.projections import project_checkpoint, project_delegation, project_specialist_return
 from trader_agents.observability.tracing import NoOpTraceSink, TraceCorrelation, TraceSink
 from trader_research.foundation import json_payload_hash
 from trader_research.governance import AgentBudget, ResearchSession
@@ -113,6 +113,10 @@ class DataResearchAgent:
         )
         initial = initial_agent_state(pins, invocation.initial_state())
         await invocation.guard(initial["role_state"])
+        self.event_emitter.emit(
+            name=AgentEventName.DELEGATION_STARTED, correlation=correlation,
+            role=program.role.value, fields=project_delegation(delegation),
+        )
         if checkpointer is None:
             output = await graph.ainvoke(initial, config)
         else:

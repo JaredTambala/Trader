@@ -59,6 +59,7 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
         "/api/research/conversations/{conversation_id}/turns",
         "/api/research/conversations/{conversation_id}/signal-draft",
         "/api/research/source-attachments",
+        "/api/research/source-attachments/readiness",
         "/api/research/source-attachments/{attachment_id}",
         "/api/research/source-attachments/{attachment_id}/document",
         "/api/research/source-attachments/{attachment_id}/retry",
@@ -143,6 +144,7 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
     }
     for path, method, code, model in [
         (attachment_path, "get", "200", "SourceAttachments"),
+        (f"{attachment_path}/readiness", "get", "200", "SourceImportReadiness"),
         (attachment_path, "post", "202", "SourceAttachment"),
         (f"{attachment_path}/{{attachment_id}}", "get", "200", "SourceAttachmentInspection"),
         (f"{attachment_path}/{{attachment_id}}/retry", "post", "202", "SourceAttachment"),

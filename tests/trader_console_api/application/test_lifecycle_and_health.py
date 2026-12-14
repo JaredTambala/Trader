@@ -281,6 +281,7 @@ def test_openapi_exposes_no_client_database_or_scope_override() -> None:
             "/api/research/components/{working_id}/receipts",
             "/api/research/components/{working_id}/attempts",
             "/api/research/source-attachments",
+            "/api/research/source-attachments/readiness",
             "/api/research/source-attachments/{attachment_id}",
             "/api/research/source-attachments/{attachment_id}/document",
             "/api/research/source-attachments/{attachment_id}/retry",

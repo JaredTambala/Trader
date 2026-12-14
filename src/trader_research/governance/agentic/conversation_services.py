@@ -124,7 +124,13 @@ class ConversationService:
             if _replay(state, command.operation_key, digest):
                 return state
             _revision(state, command.expected_revision)
-            self.validate_context(command.context)
+            context = command.context
+            if command.intent is PublicIntent.EXPLORE and context.document_editions is None:
+                # Resolve under the same lock as admission, after exact receipt replay.
+                prior = next((item.context.document_editions for item in reversed(state.turns)
+                              if item.role == "human" and item.intent is PublicIntent.EXPLORE), None)
+                context = context.model_copy(update={"document_editions": prior})
+            self.validate_context(context)
             if command.question is not None:
                 _answer_question(state, command)
             turn = PublicTurn(
@@ -142,7 +148,7 @@ class ConversationService:
                 role="human",
                 intent=command.intent,
                 text=command.text,
-                context=command.context,
+                context=context,
                 question=command.question,
                 created_at=self.clock(),
                 snapshot=(
@@ -192,7 +198,7 @@ class ConversationService:
             return state.model_copy(
                 update={
                     "revision": turn.revision,
-                    "context": command.context,
+                    "context": context,
                     "turns": state.turns + (turn,),
                     "receipts": state.receipts + (receipt,),
                     "dispatches": dispatches,

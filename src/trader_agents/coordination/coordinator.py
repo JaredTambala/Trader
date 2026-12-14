@@ -65,6 +65,7 @@ from trader_agents.observability.events import (
 from trader_agents.observability.emitter import AgentEventEmitter
 from trader_agents.observability.projections import (
     project_coordinator_agenda,
+    project_delegation,
     project_coordinator_decision,
     project_specialist_return,
 )
@@ -335,7 +336,7 @@ class ResearchCoordinator:
                     )
                     new_delegations.append(delegation)
                     self.event_emitter.emit(
-                        name=AgentEventName.DELEGATION_STARTED,
+                        name=AgentEventName.DELEGATION_ASSIGNED,
                         correlation=_delegation_correlation(
                             session=session,
                             delegation=delegation,
@@ -344,9 +345,9 @@ class ResearchCoordinator:
                         ),
                         role=delegation.task.role,
                         fields={
-                            "task_id": delegation.task.task_id,
-                            "work_kind": delegation.task.work_kind,
-                            "join_mode": delegation.task.join_mode,
+                            **project_delegation(delegation),
+                            "parent_branch_id": str(state["branch_id"]),
+                            "plan_revision": json_payload_hash(agenda.model_dump(mode="json")),
                             "reserved_model_calls": delegation.reserved_model_calls,
                             "reserved_tool_calls": delegation.reserved_tool_calls,
                             "reserved_tokens": delegation.reserved_tokens,
@@ -1992,13 +1993,13 @@ def _delegation_correlation(
 
 
 def _return_review_correlation(
-    result: SpecialistReturn,
+    result: SpecialistReturn | SpecialistDelegation,
     *,
     session: ResearchSession,
     program_id: str,
     tool_catalog_id: str,
 ) -> TraceCorrelation:
-    """Build coordinator identities while retaining returned delegation lineage."""
+    """Use the grant or an admitted result to identify a Coordinator review."""
     return TraceCorrelation(
         session_id=result.session_id,
         branch_id=result.branch_id,

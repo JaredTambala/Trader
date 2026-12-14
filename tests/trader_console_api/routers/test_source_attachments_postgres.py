@@ -35,7 +35,7 @@ from trader_console_api.source_attachment_composition import attached_component_
 from trader_console_api.services.source_attachments import SourceAttachmentService
 from trader_research.foundation import BookLink
 from trader_research.infrastructure.postgres import PostgresKnowledgeStore
-from trader_research.knowledge.embeddings import DeterministicEmbeddingProvider
+from trader_research.knowledge.embeddings import DeterministicEmbeddingProvider, build_embedding_provider_from_env
 from tests.cross_package.qualification.support.development_postgres import assert_selected_development_connection
 
 
@@ -219,6 +219,12 @@ def test_owned_replacement_remains_searchable_and_original_citation_survives(att
         assert initial["is_current"] and initial["content_sha256"] == sha256(original).hexdigest()
         assert _submit(client, "original", original).json() == _summary(initial)
         assert _submit(client, "original", replacement).status_code == 409
+        assert _submit(client, "another-browser", original, title="Renamed").json() == _summary(initial)
+        assert _submit(client, "another-browser", replacement, title="Renamed").status_code == 409
+        assert _submit(client, "another-browser", original, title="Changed").status_code == 409
+        assert _submit(client, "another-browser", original, title="Renamed",
+                       replaces=initial["attachment_id"]).status_code == 409
+        assert len(client.get(PREFIX).json()["items"]) == 1
         with psycopg.connect(dsn, row_factory=dict_row) as db:
             evidence = attached_component_evidence(db, owner="human:alice", scope=scope, library=None)
             assert evidence is not None
@@ -245,7 +251,15 @@ def test_owned_replacement_remains_searchable_and_original_citation_survives(att
         new = _status(client, new_id)
         assert new["status"] == "indexed", new
         assert new["is_current"] and new["source_id"] != old_id
-        assert not _status(client, initial["attachment_id"])["is_current"]
+        cited = client.get(PREFIX, params={"source_id": old_id}).json()
+        assert cited == {"items": [_summary(_status(client, initial["attachment_id"]))], "next_offset": None}
+        assert client.get(PREFIX, params={"source_id": old_id, "q": "unknown"}).json()["items"] == []
+        archived = _status(client, initial["attachment_id"])
+        assert not archived["is_current"]
+        assert _submit(client, "another-browser", original, title="Renamed").json() == _summary(archived)
+        assert sorted(row["attachment_id"] for row in client.get(PREFIX).json()["items"]) == sorted(
+            [initial["attachment_id"], bad["attachment_id"], new_id]
+        )
         page = client.get(PREFIX, params={"q": "synthetic reference", "limit": 1}).json()
         assert page == {"items": [_summary(new)], "next_offset": 1}
         assert client.get(PREFIX, params={"q": "unknown"}).json() == {"items": [], "next_offset": None}
@@ -302,11 +316,28 @@ def test_owned_replacement_remains_searchable_and_original_citation_survives(att
     with TestClient(foreign, base_url=ORIGIN) as client:
         client.auth = ("bob", PASSWORD)
         assert client.get(PREFIX).json() == {"items": [], "next_offset": None}
+        assert client.get(PREFIX, params={"source_id": old_id}).json()["items"] == []
         assert client.get(f"{PREFIX}/{new_id}").status_code == 404
         assert client.post(f"{PREFIX}/{new_id}/retry").status_code == 404
         assert _submit(client, "foreign", original, replaces=new_id).status_code == 404
     assert book_context(None, None, "human:bob", scope, check, (link,), citation.citation_id, SecretStr(dsn)) is None
     assert check.context[-1].status == "unavailable"
+
+
+def test_installer_recovers_operation_identity_from_prior_journal(attachment_database, tmp_path):
+    """Installing over an existing receipt preserves its key and original digest across reruns."""
+    dsn, scope = attachment_database
+    app, _ = attachment_app(dsn, tmp_path, scope, "alice")
+    with TestClient(app, base_url=ORIGIN) as client:
+        client.auth = ("alice", PASSWORD)
+        data = pdf("Historical research receipt.")
+        identity = _submit(client, "prior", data).json()["attachment_id"]
+        with psycopg.connect(dsn) as db:
+            db.execute("DELETE FROM console_app.source_attachment_requests WHERE scope_id = %s", (scope,))
+            install_source_attachment_schema(db)
+            install_source_attachment_schema(db)
+        assert _submit(client, "prior", data).json()["attachment_id"] == identity
+        assert _submit(client, "prior", pdf("Different edition.")).status_code == 409
 
 
 def test_retry_recovers_interrupted_work_and_rejects_unsupported_bytes(attachment_database, tmp_path):
@@ -318,15 +349,17 @@ def test_retry_recovers_interrupted_work_and_rejects_unsupported_bytes(attachmen
     queued = asyncio.run(app.state.source_attachment_service.submit(
         principal, operation_key="interrupted", title="Interrupted paper", data=original, replaces=None,
     ))
-    with repository.claim(principal.principal_id, queued.attachment_id, retry=False) as claimed:
+    with repository.claim(principal.principal_id, queued.attachment_id) as claimed:
         assert claimed is not None and claimed.data == original
-        with repository.claim(principal.principal_id, queued.attachment_id, retry=True) as duplicate:
+        assert repository.retry(principal.principal_id, queued.attachment_id).status == "indexing"
+        with repository.claim(principal.principal_id, queued.attachment_id) as duplicate:
             assert duplicate is None
     recovered, _ = attachment_app(dsn, tmp_path, scope, "alice")
     with TestClient(recovered, base_url=ORIGIN) as client:
         client.auth = ("alice", PASSWORD)
         assert _status(client, queued.attachment_id)["status"] == "indexing"
-        assert client.post(f"{PREFIX}/{queued.attachment_id}/retry").status_code == 202
+        retry = client.post(f"{PREFIX}/{queued.attachment_id}/retry")
+        assert retry.status_code == 202 and retry.json()["status"] == "queued"
         indexed = _status(client, queued.attachment_id)
         assert indexed["status"] == "indexed", indexed
         assert client.post(f"{PREFIX}/{queued.attachment_id}/retry").json() == _summary(indexed)
@@ -356,9 +389,10 @@ def test_store_loss_returns_a_public_error_and_does_not_advance_queued_work(atta
             assert response.status_code == 503
             assert response.json()["code"] == "source_attachments_unavailable"
             assert "private database connection detail" not in response.text
-            service.index(principal, queued.attachment_id, retry=False)
+            service.index(principal, queued.attachment_id)
         assert _status(client, queued.attachment_id)["status"] == "queued"
-        assert client.post(f"{PREFIX}/{queued.attachment_id}/retry").status_code == 202
+        retry = client.post(f"{PREFIX}/{queued.attachment_id}/retry")
+        assert retry.status_code == 202 and retry.json()["status"] == "queued"
         assert _status(client, queued.attachment_id)["status"] == "indexed"
 
 
@@ -421,3 +455,60 @@ def test_mixed_pdf_receipt_names_missing_pages_and_reopens_exact_owned_bytes(att
             client.auth = (other_owner, PASSWORD)
             assert client.get(url).status_code == 404
             assert client.get(f"{PREFIX}/{identity}").status_code == 404
+
+
+def test_configuration_recovery_reuses_original_and_never_discloses_settings(attachment_database, tmp_path):
+    """Missing embeddings are visible before submit and recover on the same edition."""
+    dsn, scope = attachment_database
+    app, repository = attachment_app(dsn, tmp_path, scope, "alice")
+    settings = {"TRADER_RESEARCH_EMBEDDINGS_API_KEY": "private-marker"}
+    app.state.source_attachment_service = SourceAttachmentService(
+        repository, tmp_path, lambda: build_embedding_provider_from_env(settings),
+    )
+    path = f"{PREFIX}/readiness"
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.get(path).status_code == 401
+        client.auth = ("alice", PASSWORD)
+        readiness = client.get(path)
+        assert readiness.headers["cache-control"] == "no-store"
+        assert readiness.json() == {"originals_writable": True, "embeddings_configured": False}
+        original = pdf("Research reproducibility example.")
+        edition = _submit(client, "missing", original).json()["attachment_id"]
+        failure = _status(client, edition)
+        assert failure["failure_code"] == "embedding_unavailable"
+        assert "private-marker" not in str(failure)
+        assert _submit(client, "different-key", original).json()["attachment_id"] == edition
+        assert client.get(f"{PREFIX}/{edition}/document").content == original
+
+    restored, _ = attachment_app(dsn, tmp_path, scope, "alice")
+    with TestClient(restored, base_url=ORIGIN) as client:
+        client.auth = ("alice", PASSWORD)
+        assert client.get(path).json() == {"originals_writable": True, "embeddings_configured": True}
+        retry = client.post(f"{PREFIX}/{edition}/retry")
+        assert retry.status_code == 202
+        assert retry.json() == {**_summary(failure), "status": "queued", "failure_code": None, "failure_message": None}
+        assert _status(client, edition)["status"] == "indexed"
+        assert len(client.get(PREFIX).json()["items"]) == 1
+
+
+def test_recovered_upload_cannot_duplicate_an_already_published_replacement(attachment_database, tmp_path):
+    """A previously failed standalone upload and a later replacement share one discovery edition."""
+    dsn, scope = attachment_database
+    app, repository = attachment_app(dsn, tmp_path, scope, "alice")
+    original = pdf("Earlier reference.")
+    revised = pdf("Same bytes after recovery.")
+    with TestClient(app, base_url=ORIGIN) as client:
+        client.auth = ("alice", PASSWORD)
+        active = _submit(client, "previous", original).json()["attachment_id"]
+        app.state.source_attachment_service = SourceAttachmentService(
+            repository, tmp_path, lambda: build_embedding_provider_from_env({}),
+        )
+        failed = _submit(client, "standalone", revised).json()["attachment_id"]
+        assert _status(client, failed)["failure_code"] == "embedding_unavailable"
+        app.state.source_attachment_service = SourceAttachmentService(repository, tmp_path, DeterministicEmbeddingProvider)
+        successor = _submit(client, "replacement", revised, replaces=active).json()["attachment_id"]
+        assert _status(client, successor)["is_current"]
+        assert client.post(f"{PREFIX}/{failed}/retry").status_code == 202
+        assert _status(client, failed)["failure_code"] == "replacement_conflict"
+        current = [item["attachment_id"] for item in client.get(PREFIX).json()["items"] if item["is_current"]]
+        assert current == [successor]

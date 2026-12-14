@@ -6,7 +6,7 @@ import { loadAttachmentDocument } from "./source-attachments-client";
 import { createPortal } from "react-dom";
 import { JourneyDialog } from "../shell/journey-dialog";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
-import { attachPdf, listAttachments, readAttachment, retryAttachment, type SourceAttachment } from "./source-attachments-client";
+import { attachPdf, importReadiness, listAttachments, readAttachment, retryAttachment, type SourceAttachment } from "./source-attachments-client";
 import styles from "./source-attachments.module.css";
 
 type Page = Awaited<ReturnType<typeof listAttachments>>;
@@ -44,14 +44,29 @@ function useSourceRead<T>(load: (signal: AbortSignal) => Promise<T>, needsUpdate
   return state;
 }
 
+const once = () => false;
+
+function ImportConfiguration() {
+  const { value, error } = useSourceRead(importReadiness, once);
+  if (error) return <p role="alert">Cannot check import settings. Check the Console attachment store before uploading.</p>;
+  if (!value) return <p role="status">Checking import settings…</p>;
+  return <>
+    {!value.originals_writable && <p role="alert">The originals folder is not writable. Check the Console attachment directory.</p>}
+    {!value.embeddings_configured && <p role="alert">Indexing needs an embedding provider and model. Configure them on the Console API, then retry the saved edition.</p>}
+    {value.originals_writable && value.embeddings_configured &&
+      <p>Storage and embedding settings configured. Search requires successful indexing.</p>}
+  </>;
+}
+
 function Upload({ replaces, done, back }: {
-  replaces?: SourceAttachment; done(id: string): void; back(): void;
+  replaces?: SourceAttachment; done(item: SourceAttachment): void; back(): void;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState(replaces?.title ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const operation = useRef("");
+  const form = useRef<HTMLFormElement>(null);
   async function upload() {
     if (!file || !title.trim() || saving) return;
     if (file.size === 0 || file.size > 32 * 1024 * 1024) {
@@ -64,13 +79,17 @@ function Upload({ replaces, done, back }: {
     setSaving(true); setError("");
     try {
       const accepted = await attachPdf(file, title.trim(), operation.current, replaces?.attachment_id);
-      done(accepted.attachment_id);
+      // Dismissal leaves the server upload intact but detaches it from the draft.
+      if (form.current) done(accepted);
     } catch (cause) {
       setError(message(cause));
     } finally { setSaving(false); }
   }
-  return <form className={styles.form} onSubmit={event => { event.preventDefault(); void upload(); }}>
+  return <form ref={form} className={styles.form} onSubmit={event => { event.preventDefault(); void upload(); }}>
     <h3>{replaces ? "Replace source edition" : "Attach a PDF"}</h3>
+    <p>The PDF stays in your private Library for this research scope. Its text goes to the configured embedding provider for indexing. Saving does not send a question.</p>
+    <ImportConfiguration />
+    {saving && <p role="status">Closing now leaves the upload running. You can find the saved PDF in your Library.</p>}
     {replaces && <p>The current edition stays available while its replacement indexes.</p>}
     <WorkbenchField label="PDF file (up to 32 MiB)"><input type="file" accept=".pdf,application/pdf" required disabled={saving}
       onChange={event => {
@@ -88,7 +107,10 @@ function Upload({ replaces, done, back }: {
   </form>;
 }
 
-function Receipt({ id, replace, back, reload }: {
+type Choice = (item: SourceAttachment) => void;
+
+function Receipt({ id, replace, back, reload, choose, library }: {
+  choose?: Choice; library: boolean;
   id: string; replace(item: SourceAttachment): void; back(): void; reload(): void;
 }) {
   const load = useCallback((signal: AbortSignal) => readAttachment(id, signal), [id]);
@@ -119,15 +141,23 @@ function Receipt({ id, replace, back, reload }: {
       : !value ? <p role="status">Loading source…</p> : <>
       <h3>{value.title}</h3>
       <p role="status"><Status item={value} /></p>
+      {value.status === "indexed" && value.is_current && value.source_id &&
+        <p>This edition is indexed for source searches. Open the original to inspect the text and page coverage.</p>}
       {value.failure_message && <p>{value.failure_message}</p>}
       {value.status === "indexed" && (value.pages_without_text == null
         ? <p>Page-level text extraction could not be verified for this edition.</p>
         : value.pages_without_text.length > 0 && <p>PDF pages with no extractable text: {value.pages_without_text.join(", ")}.</p>)}
+      {value.status === "indexed" && value.source_id && (library
+        ? <a href={`/signals?attachment_id=${encodeURIComponent(value.attachment_id)}`}>Ask about this document</a>
+        : choose && <WorkbenchButton variant="primary" onClick={() => choose(value)}>Use this edition</WorkbenchButton>)}
       <WorkbenchButton onClick={event => { opener.current = event.currentTarget; setReading(true); }}>Open original PDF</WorkbenchButton>
-      <dl className={styles.identity}><dt>Edition SHA-256</dt><dd>{value.content_sha256}</dd>
+      <dl className={styles.identity}><dt>Attachment ID</dt><dd>{value.attachment_id}</dd>
+        <dt>Edition SHA-256</dt><dd>{value.content_sha256}</dd>
         {value.source_id && <><dt>Indexed source ID</dt><dd>{value.source_id}</dd></>}
       </dl>
-      {value.status === "failed" && <WorkbenchButton disabled={retrying} onClick={() => void retry()}>{retrying ? "Retrying…" : "Retry indexing"}</WorkbenchButton>}
+      {value.status !== "indexed" && <WorkbenchButton disabled={retrying} onClick={() => void retry()}>
+        {retrying ? "Retrying…" : pending(value) ? "Resume interrupted indexing" : "Retry indexing"}
+      </WorkbenchButton>}
       {value.status === "indexed" && value.is_current && <WorkbenchButton onClick={() => replace(value)}>Replace edition</WorkbenchButton>}
       {failure && <p role="alert">{failure}</p>}
     </>}
@@ -155,8 +185,8 @@ function SavedSources({ query, offset, previous, next, open, reload }: {
   </>;
 }
 
-function Sources() {
-  const [view, setView] = useState<View>({ kind: "list" });
+function Sources({ initial, library, choose }: { initial: View; library: boolean; choose?: Choice }) {
+  const [view, setView] = useState<View>(initial);
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
@@ -164,9 +194,9 @@ function Sources() {
   const reload = () => setRevision(value => value + 1);
   const open = (id: string) => setView({ kind: "receipt", id });
   const back = () => setView({ kind: "list" });
-  if (view.kind === "receipt") return <Receipt key={view.id + revision} id={view.id} reload={reload} back={back}
+  if (view.kind === "receipt") return <Receipt library={library} choose={choose} key={view.id + revision} id={view.id} reload={reload} back={back}
     replace={replaces => setView({ kind: "upload", replaces })} />;
-  if (view.kind === "upload") return <Upload replaces={view.replaces} done={open} back={() => view.replaces ? open(view.replaces.attachment_id) : back()} />;
+  if (view.kind === "upload") return <Upload replaces={view.replaces} done={item => choose ? choose(item) : open(item.attachment_id)} back={() => view.replaces ? open(view.replaces.attachment_id) : back()} />;
   return <section className={styles.saved}>
     <div className={styles.heading}><h3>Saved sources</h3><WorkbenchButton onClick={() => setView({ kind: "upload" })}>Attach a PDF</WorkbenchButton></div>
     <form className={styles.search} onSubmit={event => { event.preventDefault(); setQuery(text.trim()); setOffset(0); reload(); }}>
@@ -178,10 +208,18 @@ function Sources() {
   </section>;
 }
 
-export function SourceAttachments() {
-  const [open, setOpen] = useState(false);
+export function SourceAttachments({ library = false, choose, disabled }: {
+  library?: boolean; choose?: Choice; disabled?: boolean;
+}) {
+  const [initial, setInitial] = useState<View | null>(null);
+  const title = library ? "Library sources" : "Source attachments";
   return <>
-    <WorkbenchButton variant="subtle" aria-haspopup="dialog" onClick={() => setOpen(true)}>Source attachments</WorkbenchButton>
-    {open && createPortal(<JourneyDialog open title="Source attachments" onClose={() => setOpen(false)}><Sources /></JourneyDialog>, document.body)}
+    {(library || choose) && <WorkbenchButton disabled={disabled} aria-haspopup="dialog" onClick={() => setInitial({ kind: "upload" })}>Add document</WorkbenchButton>}
+    <WorkbenchButton disabled={disabled} variant="subtle" aria-haspopup="dialog" onClick={() => setInitial({ kind: "list" })}>{choose ? "Choose from Library" : title}</WorkbenchButton>
+    {initial && createPortal(<JourneyDialog open title={title} onClose={() => setInitial(null)}>
+      <div onSubmit={event => event.stopPropagation()}>
+        <Sources initial={initial} library={library} choose={choose && (item => { setInitial(null); choose(item); })} />
+      </div>
+    </JourneyDialog>, document.body)}
   </>;
 }

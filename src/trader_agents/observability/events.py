@@ -111,6 +111,7 @@ class AgentEventName(str, Enum):
     SESSION_FAILED = "agent.session.failed"
     AGENDA_ACCEPTED = "agent.coordinator.agenda_accepted"
     SCHEDULING_COMPLETED = "agent.coordinator.scheduling_completed"
+    DELEGATION_ASSIGNED = "agent.delegation.assigned"
     DELEGATION_STARTED = "agent.delegation.started"
     JOIN_COMPLETED = "agent.coordinator.join_completed"
     MODEL_CALL_STARTED = "agent.model.call_started"
@@ -241,6 +242,10 @@ _EVENT_RULES: Mapping[AgentEventName, _EventRule] = {
     ),
     AgentEventName.AGENDA_ACCEPTED: _EventRule(AgentEventLevel.INFO),
     AgentEventName.SCHEDULING_COMPLETED: _EventRule(AgentEventLevel.DEBUG),
+    AgentEventName.DELEGATION_ASSIGNED: _EventRule(
+        AgentEventLevel.INFO,
+        delegation_required=True,
+    ),
     AgentEventName.DELEGATION_STARTED: _EventRule(
         AgentEventLevel.INFO,
         delegation_required=True,

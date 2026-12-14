@@ -83,6 +83,7 @@ from .next_decisions import (
 )
 from .agentic import (
     ConversationContext,
+    DocumentEdition,
     ConversationService,
     ConversationStore,
     ConversationError,
@@ -213,6 +214,7 @@ from .studies import StudyDesign, StudyVariant, StudyPeriod, StudyBinding
 
 
 __all__ = [
+    "DocumentEdition",
     "ConversationContext", "ConversationService", "ConversationStore", "ConversationError",
     "PublicConversation", "PublicTurn", "QuestionReference", "PublicIntent", "AttemptStatus",
     "DispatchStatus", "ConversationAttempt", "TurnCommand", "ConversationConflict", "ConversationBusy", "ConversationNotFound",

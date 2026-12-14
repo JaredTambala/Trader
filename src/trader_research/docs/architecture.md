@@ -820,6 +820,15 @@ one current reader and writer contract, with no fallback shape or dual-write rep
 use these services with trusted principal/scope and must not make direct SQL writes. Library projections and
 component authoring adapters consume these exact immutable references.
 
+### Document selection on public research questions
+
+The conversation ledger hashes the submitted command before resolving optional exploration defaults.
+Under the admission lock it binds an omitted document selection to the most recent human exploration
+in that conversation. An explicit empty list restores ordinary discovery. Each accepted turn captures
+its effective selection. Replaying an operation therefore recovers its original receipt even when later
+questions selected other books. The host validates the selected source IDs and file digests on admission
+and again before dispatch. Component approvals stay independent of document selection.
+
 ## Human component decisions and checked adoption
 
 Governance owns the operational `ComponentWorkingState`, not a second copy of component meaning. The root ID is the

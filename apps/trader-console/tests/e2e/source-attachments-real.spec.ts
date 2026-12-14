@@ -100,7 +100,18 @@ test("a researcher indexes, reopens, replaces and retries their own PDFs across 
 
   const fresh = await browser.newContext({ baseURL, httpCredentials: credentials });
   try {
-    const later = await openSources(await fresh.newPage());
+    const library = await fresh.newPage();
+    await library.goto("/api/authentication?sign_in=true");
+    await library.goto("/library");
+    await library.getByRole("button", { name: "Add document" }).click();
+    const later = library.getByRole("dialog", { name: "Library sources" });
+    await expect(later.getByText(/private Library/)).toBeVisible();
+    await expect(later.getByText(/Storage and embedding settings configured/)).toBeVisible();
+    await later.getByLabel("PDF file").setInputFiles(first.file);
+    await later.getByRole("button", { name: "Upload PDF" }).click();
+    await expect(later.getByText(attachment_id, { exact: true })).toBeVisible();
+    await library.keyboard.press("Escape");
+    await library.getByRole("button", { name: "Library sources" }).click();
     await later.getByLabel("Search by title").fill(title);
     await later.getByRole("button", { name: "Search sources" }).click();
     await later.getByRole("button", { name: title, exact: true }).click();
@@ -128,5 +139,80 @@ test("a researcher indexes, reopens, replaces and retries their own PDFs across 
     expect((await retryResponse).status()).toBe(202);
     await expect(later.getByRole("button", { name: "Retry indexing" })).toBeEnabled({ timeout: 25_000 });
     await expect(later.getByText(scan.sha)).toBeVisible();
+  } finally { await fresh.close(); }
+});
+
+test("a question keeps its saved PDF through retry, cited answers and a fresh conversation", async ({ page, browser, baseURL }) => {
+  test.skip(!runtime || !process.env.CONSOLE_DOCUMENT_QUESTION_FIXTURE,
+    "Requires an isolated signed-in Console, recoverable indexing outage and controlled Methods worker.");
+  test.setTimeout(180_000);
+  const title = "Momentum study " + randomUUID();
+  const first = await makePdf(page, "The author measures momentum using the previous twelve months.");
+  const question = "How does the author measure momentum?";
+  await page.goto("/api/authentication?sign_in=true");
+  await page.goto("/signals");
+  const draft = page.getByLabel("Message", { exact: true });
+  const send = page.getByRole("button", { name: "Send", exact: true });
+  await draft.fill(question);
+  const add = page.getByRole("button", { name: "Add document" });
+  await add.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Source attachments" });
+  await dialog.getByLabel("PDF file").setInputFiles(first.file);
+  await dialog.getByLabel("Source title").fill(title);
+  await dialog.getByRole("button", { name: "Upload PDF" }).click();
+  const selected = page.getByRole("list", { name: "Selected documents" });
+  await expect(selected).toContainText(title);
+  await expect(draft).toHaveValue(question);
+  await expect(send).toBeDisabled();
+  await selected.getByRole("button", { name: "Retry indexing" }).click({ timeout: 30000 });
+  await expect(selected).toContainText("Indexed", { timeout: 30000 });
+  await expect(draft).toHaveValue(question);
+  await expect(page.getByLabel("Intent")).toHaveValue("explore");
+  const list = await page.request.get("/api/research/source-attachments", { params: { q: title } });
+  const { items } = await list.json();
+  expect(items).toHaveLength(1);
+  const pin = { source_id: items[0].source_id, content_sha256: first.sha };
+  async function ask(view: Page, text: string) {
+    const response = view.waitForResponse(r => r.request().method() === "POST" && /\/conversations(?:\/[^/]+\/turns)?$/.test(r.url()));
+    await view.getByRole("button", { name: "Send", exact: true }).click();
+    const saved = await response;
+    expect(saved.ok()).toBeTruthy();
+    expect(saved.request().postDataJSON()).toMatchObject({ text, intent: "explore", context: { document_editions: [pin] } });
+    return (await saved.json()).conversation.conversation_id;
+  }
+  async function read(view: Page, note: string) {
+    const message = view.getByLabel("Message", { exact: true });
+    await expect(view.getByRole("list", { name: "Selected documents" })).toContainText(title);
+    await message.fill(note);
+    const link = view.getByRole("button", { name: title + " · PDF page 1" }).last();
+    await link.click({ timeout: 45000 });
+    const reader = view.getByRole("dialog", { name: "Cited document" });
+    await expect(reader.locator('[data-page-number="1"] canvas')).toBeVisible();
+    await view.keyboard.press("Escape");
+    await expect(reader).toBeHidden();
+    await expect(message).toHaveValue(note);
+  }
+  const id = await ask(page, question);
+  const follow = "What lookback does that imply?";
+  await expect(page.getByText("The author uses twelve months.", { exact: true }).first()).toBeVisible({ timeout: 45000 });
+  await read(page, follow);
+  expect(await ask(page, follow)).toBe(id);
+  await expect(page.getByText("The lookback is twelve months.", { exact: true }).first()).toBeVisible({ timeout: 45000 });
+  await read(page, "Keep this draft.");
+  const fresh = await browser.newContext({ baseURL, httpCredentials: credentials });
+  try {
+    const view = await fresh.newPage();
+    await view.goto("/api/authentication?sign_in=true");
+    await view.goto("/library");
+    await view.getByRole("button", { name: "Library sources" }).click();
+    await view.getByRole("button", { name: title, exact: true }).click();
+    await view.getByRole("link", { name: "Ask about this document" }).click();
+    await expect(view.getByRole("list", { name: "Selected documents" })).toContainText(title);
+    await view.getByLabel("Message", { exact: true }).fill(question);
+    expect(await ask(view, question)).not.toBe(id);
+    await read(view, "A new investigation.");
+    const again = await view.request.get("/api/research/source-attachments", { params: { q: title } });
+    expect((await again.json()).items).toMatchObject([{ ...pin, attachment_id: items[0].attachment_id }]);
   } finally { await fresh.close(); }
 });

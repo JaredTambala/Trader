@@ -65,13 +65,25 @@ class SourceAttachmentRepository:
             (owner, self.scope_id, attachment_id),
         ).fetchone()
 
+    def _lock_edition(self, db: psycopg.Connection[dict[str, Any]], owner: str, digest: str) -> None:
+        # A retry and a fresh upload can publish the same bytes under different operation keys.
+        db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (f"{owner}:{self.scope_id}:{digest}",))
+
     def submit(self, owner: str, attachment_id: str, *, title: str, digest: str, data: bytes,
                replaces: str | None) -> SourceAttachment:
         """Save bytes with the queued command, or reopen the exact same submission."""
         with self._connect() as db, db.transaction():
             db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (attachment_id,))
-            if prior := self._read(db, owner, attachment_id):
-                if (prior["title"], prior["content_sha256"], prior["replaces_attachment_id"]) != (title, digest, replaces):
+            request = db.execute(
+                f"""SELECT attachment_id, title, replaces_attachment_id FROM console_app.source_attachment_requests
+                    WHERE {_OWNED} AND request_id = %s""",
+                (owner, self.scope_id, attachment_id),
+            ).fetchone()
+            if request:
+                prior = self._read(db, owner, request["attachment_id"])
+                if prior is None:
+                    raise SourceAttachmentsUnavailable("The saved attachment receipt is unavailable.")
+                if (request["title"], prior["content_sha256"], request["replaces_attachment_id"]) != (title, digest, replaces):
                     raise SourceAttachmentConflict("The operation key belongs to a different attachment request.")
                 return SourceAttachment.model_validate(prior)
             lineage = attachment_id
@@ -86,22 +98,61 @@ class SourceAttachmentRepository:
                 if not predecessor["is_current"]:
                     raise SourceAttachmentConflict("Only a current indexed edition can be replaced.")
                 lineage = predecessor["lineage_id"]
-            row = db.execute(
-                f"""INSERT INTO console_app.source_attachments
-                    (attachment_id, owner_id, scope_id, title, content_sha256, original_bytes,
-                     lineage_id, replaces_attachment_id, status)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'queued') RETURNING {_PUBLIC}""",
-                (attachment_id, owner, self.scope_id, title, digest, data, lineage, replaces),
+            self._lock_edition(db, owner, digest)
+            existing = db.execute(
+                f"""SELECT {_PUBLIC} FROM console_app.source_attachments
+                    WHERE owner_id=%s AND scope_id=%s AND content_sha256=%s
+                    AND (is_current OR status IN ('queued','indexing')
+                         OR (status='failed' AND replaces_attachment_id IS NOT DISTINCT FROM %s))
+                    ORDER BY is_current DESC, created_at DESC, attachment_id LIMIT 1""",
+                (owner, self.scope_id, digest, replaces),
             ).fetchone()
+            if existing:
+                if replaces and replaces not in (existing["attachment_id"], existing["replaces_attachment_id"]):
+                    raise SourceAttachmentConflict("This PDF belongs to another saved edition.")
+                row = existing
+            else:
+                row = db.execute(
+                    f"""INSERT INTO console_app.source_attachments
+                        (attachment_id, owner_id, scope_id, title, content_sha256, original_bytes,
+                         lineage_id, replaces_attachment_id, status)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'queued') RETURNING {_PUBLIC}""",
+                    (attachment_id, owner, self.scope_id, title, digest, data, lineage, replaces),
+                ).fetchone()
+            db.execute(
+                """INSERT INTO console_app.source_attachment_requests
+                    (owner_id, scope_id, request_id, title, replaces_attachment_id, attachment_id)
+                    VALUES (%s,%s,%s,%s,%s,%s)""",
+                (owner, self.scope_id, attachment_id, title, replaces, row["attachment_id"]),
+            )
             return SourceAttachment.model_validate(row)
 
-    def get(self, owner: str, attachment_id: str) -> SourceAttachment:
-        """Reopen the persisted command without returning the original bytes."""
-        with self._connect() as db:
-            row = self._read(db, owner, attachment_id)
-        if row is None:
-            raise SourceAttachmentNotFound("The attachment is unavailable.")
-        return SourceAttachment.model_validate(row)
+    def retry(self, owner: str, attachment_id: str) -> SourceAttachment:
+        """Requeue a failed or interrupted claim before returning the admission receipt."""
+        with self._connect() as db, db.transaction():
+            row = db.execute(
+                f"SELECT {_PUBLIC} FROM console_app.source_attachments WHERE {_EXACT} FOR UPDATE",
+                (owner, self.scope_id, attachment_id),
+            ).fetchone()
+            if row is None:
+                raise SourceAttachmentNotFound("The attachment is unavailable.")
+            if row["status"] == "indexing":
+                lease = db.execute(
+                    "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0)) AS obtained", (attachment_id,)
+                ).fetchone()
+                if not lease["obtained"]:
+                    return SourceAttachment.model_validate(row)
+            if row["status"] == "failed":
+                # The previous worker may still hold its session lease after publishing failure.
+                db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (attachment_id,))
+            if row["status"] in {"failed", "indexing"}:
+                row = db.execute(
+                    f"""UPDATE console_app.source_attachments
+                        SET status='queued', failure_code=NULL, failure_message=NULL
+                        WHERE {_EXACT} RETURNING {_PUBLIC}""",
+                    (owner, self.scope_id, attachment_id),
+                ).fetchone()
+            return SourceAttachment.model_validate(row)
 
     def inspect(self, owner: str, attachment_id: str) -> SourceAttachmentInspection:
         """Reopen a scoped receipt and the extraction report for its exact published generation."""
@@ -136,14 +187,16 @@ class SourceAttachmentRepository:
             raise SourceAttachmentConflict("The retained PDF does not match this edition.")
         return data
 
-    def list(self, owner: str, *, query: str, offset: int, limit: int) -> SourceAttachments:
+    def list(self, owner: str, *, query: str, offset: int, limit: int,
+             source_id: str | None = None) -> SourceAttachments:
         """Read bounded owner history, optionally narrowed by literal title text."""
         with self._connect() as db:
             rows = db.execute(
                 f"""SELECT {_PUBLIC} FROM console_app.source_attachments
                     WHERE {_OWNED} AND position(lower(%s) in lower(title)) > 0
+                      AND (%s::text IS NULL OR source_id = %s)
                     ORDER BY created_at DESC, attachment_id DESC OFFSET %s LIMIT %s""",
-                (owner, self.scope_id, query, offset, limit + 1),
+                (owner, self.scope_id, query, source_id, source_id, offset, limit + 1),
             ).fetchall()
         return SourceAttachments(
             items=tuple(SourceAttachment.model_validate(row) for row in rows[:limit]),
@@ -151,7 +204,7 @@ class SourceAttachmentRepository:
         )
 
     @contextmanager
-    def claim(self, owner: str, attachment_id: str, *, retry: bool) -> Iterator[AttachmentWork | None]:
+    def claim(self, owner: str, attachment_id: str) -> Iterator[AttachmentWork | None]:
         """Fence duplicate processing with a connection-lifetime lock and reopen interrupted work."""
         with self._connect() as db:
             lock = db.execute(
@@ -163,9 +216,9 @@ class SourceAttachmentRepository:
             row = db.execute(
                 f"""UPDATE console_app.source_attachments
                     SET status='indexing', failure_code=NULL, failure_message=NULL
-                    WHERE {_EXACT} AND (status = 'queued' OR (%s AND status IN ('indexing','failed')))
+                    WHERE {_EXACT} AND status = 'queued'
                     RETURNING {_PUBLIC}, original_bytes""",
-                (owner, self.scope_id, attachment_id, retry),
+                (owner, self.scope_id, attachment_id),
             ).fetchone()
             if row is None:
                 yield None
@@ -180,6 +233,12 @@ class SourceAttachmentRepository:
         identity = work.state.attachment_id
         db = work._connection
         with db.transaction():
+            self._lock_edition(db, owner, pin.file_sha256)
+            if db.execute(
+                f"SELECT 1 FROM console_app.source_attachments WHERE {_OWNED} AND content_sha256=%s AND is_current",
+                (owner, self.scope_id, pin.file_sha256),
+            ).fetchone():
+                raise SourceAttachmentConflict("This PDF already has a current edition in your Library.")
             if work.state.replaces_attachment_id is not None:
                 retired = db.execute(
                     f"UPDATE console_app.source_attachments SET is_current=FALSE WHERE {_EXACT} AND is_current",

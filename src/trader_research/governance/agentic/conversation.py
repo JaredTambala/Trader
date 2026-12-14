@@ -137,12 +137,32 @@ def exact_reference(value: ArtifactReference) -> ArtifactReference:
     )
 
 
+class DocumentEdition(_PublicValue):
+    """Exact uploaded edition selected by the researcher, subject to host authorisation."""
+
+    source_id: str = Field(min_length=1, max_length=200, pattern=r"^[A-Za-z0-9_.:-]+$")
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class ConversationContext(_PublicValue):
     """Exact selection and evidence captured at submission, independent of panes."""
 
     selected_ref: ArtifactReference | None = None
     result_turn_id: str | None = Field(default=None, min_length=1, max_length=200, exclude_if=lambda value: value is None)
     evidence_refs: tuple[ArtifactReference, ...] = Field(default=(), max_length=24)
+
+    document_editions: tuple[DocumentEdition, ...] | None = Field(
+        default=None, max_length=16, exclude_if=lambda value: value is None,
+        description="Explore exact saved PDFs. Omit to continue, or use [] to clear the selection.",
+    )
+
+    @field_validator("document_editions")
+    @classmethod
+    def unique_editions(cls, values: tuple[DocumentEdition, ...] | None) -> tuple[DocumentEdition, ...] | None:
+        """Reject ambiguous or duplicate source pins."""
+        if values and len({item.source_id for item in values}) != len(values):
+            raise ValueError("Select distinct document editions.")
+        return values
 
     @field_validator("selected_ref")
     @classmethod

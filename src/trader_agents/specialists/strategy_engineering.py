@@ -40,7 +40,7 @@ from trader_agents.model_runtime.profiles import AgentProgram, ModelProfile
 from trader_agents.model_runtime.providers import capture_model_response
 from trader_agents.observability.emitter import AgentEventEmitter
 from trader_agents.observability.events import AgentEventName
-from trader_agents.observability.projections import project_specialist_return
+from trader_agents.observability.projections import project_delegation, project_specialist_return
 from trader_agents.observability.tracing import NoOpTraceSink, TraceCorrelation, TraceSink
 from trader_research.coding import CODING_GET_CANDIDATE_WRITE_STATUS, CODING_WRITE_CANDIDATE_FILE
 from trader_research.foundation import json_payload_hash, stable_research_id
@@ -138,14 +138,18 @@ class StrategyEngineeringAgent:
             await middleware.validate_checkpoint(retained.checkpoint["channel_values"])
         else:
             await invocation.guard(invocation.initial_state())
-        if checkpointer is None:
-            output = await graph.ainvoke(initial_agent_state(pins, invocation.initial_state()), config)
+        snapshot = await graph.aget_state(config) if retained is not None else None
+        if snapshot is not None and not snapshot.next:
+            output = snapshot.values
         else:
-            snapshot = await graph.aget_state(config)
-            if retained is not None and not snapshot.next:
-                output = snapshot.values
+            self.event_emitter.emit(
+                name=AgentEventName.DELEGATION_STARTED, correlation=correlation,
+                role=program.role.value, fields=project_delegation(delegation),
+            )
+            initial = None if retained is not None else initial_agent_state(pins, invocation.initial_state())
+            if checkpointer is None:
+                output = await graph.ainvoke(initial, config)
             else:
-                initial = None if retained is not None else initial_agent_state(pins, invocation.initial_state())
                 output = await graph.ainvoke(initial, config, durability="sync")
         returned = await invocation.finish(output, config, checkpointer, budget)
         self.event_emitter.emit(name=AgentEventName.SPECIALIST_RETURNED, correlation=correlation,

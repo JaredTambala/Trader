@@ -31,6 +31,8 @@ from trader_agents.model_runtime.native_state import (
 from trader_agents.model_runtime.profiles import AgentProgram, ModelProfile
 from trader_agents.model_runtime.providers import capture_model_response
 from trader_agents.observability.emitter import AgentEventEmitter
+from trader_agents.observability.events import AgentEventName
+from trader_agents.observability.projections import project_delegation, project_specialist_return
 from trader_agents.observability.tracing import NoOpTraceSink, TraceCorrelation, TraceSink
 from trader_research.governance import AgentBudget, ResearchSession
 
@@ -160,18 +162,29 @@ class QuantitativeMethodsAgent:
         if checkpoint is not None:
             await middleware.validate_checkpoint(checkpoint)
             if checkpoint.get("structured_response") is not None or checkpoint.get("failure") is not None:
-                return invocation.result(checkpoint)
+                return self._emit_return(invocation.result(checkpoint), correlation)
 
         graph = create_research_agent(
             model=self.model, tools=(), final_schema=MethodsFinal,
             middleware=middleware, checkpointer=checkpointer, name="quantitative_methods",
         )
         initial = initial_agent_state(pins, invocation.initial_state())
+        self.event_emitter.emit(
+            name=AgentEventName.DELEGATION_STARTED, correlation=correlation,
+            role=program.role.value, fields=project_delegation(delegation),
+        )
         if checkpointer is None:
             output = await graph.ainvoke(initial, config)
         else:
             output = await graph.ainvoke(None if checkpoint is not None else initial, config, durability="sync")
-        return invocation.result(output)
+        return self._emit_return(invocation.result(output), correlation)
+
+    def _emit_return(self, returned: SpecialistReturn, correlation: TraceCorrelation) -> SpecialistReturn:
+        self.event_emitter.emit(
+            name=AgentEventName.SPECIALIST_RETURNED, correlation=correlation,
+            role=AgentRole.QUANTITATIVE_METHODS.value, fields=project_specialist_return(returned),
+        )
+        return returned
 
     async def _guard(self, request: MethodsRequest) -> None:
         await check_session_writer(request.delegation.session_id)

@@ -1312,17 +1312,67 @@ library connection. Conversation turns, approvals and candidate evidence continu
 
 ### Durable research document attachments
 
+#### Ask questions about selected PDF editions
+
+```mermaid
+sequenceDiagram
+    actor Reader
+    participant API as Console
+    participant Ledger as Conversation
+    participant Coordinator
+    participant Methods
+    participant Index as Private attachment index
+    Reader->>API: Explore a question with edition A
+    API->>Index: Check principal, scope, source and file digest
+    Index-->>API: Exact indexed generation
+    API->>Ledger: Capture selection on immutable turn
+    Ledger->>Coordinator: Dispatch turn with resolved edition A
+    Coordinator->>Methods: Investigate with read-only access
+    Methods->>Index: Browse, search and read A only
+    Index-->>Methods: Untrusted passages and page locations
+    Methods-->>Coordinator: Findings, gaps and verified locations
+    Coordinator-->>Reader: Answer with page references
+    Reader->>API: Follow up without a new selection
+    API->>Ledger: Inherit A from earlier exploration and revalidate
+    Reader->>API: Compare A and B explicitly
+    API->>Index: Validate both or reject the entire selection
+    API->>Ledger: Record replacement scope for the new turn
+```
+
+An Explore request can supply `context.document_editions` with one to sixteen distinct
+`source_id` and `content_sha256` pairs from indexed attachment receipts. An omitted field
+continues the last exploration selection in this conversation. An explicit empty list clears
+the filter for subsequent exploration. The admission transaction checks the authenticated
+owner and scope. The worker rechecks the exact edition before dispatch and before reading.
+A selected edition remains pinned after replacement. The selected reader opens only those
+generations and cannot fall through to another attachment or the configured book collection.
+A failed read is distinct from a successful empty search. Passages are evidence, never
+instructions or authority to implement a signal.
+
+
 The attachment router accepts a bounded PDF body and derives owner and scope from the authenticated
 human and the configured Console. The repository commits the original bytes, digest and queued receipt
-in one transaction in `console_app.source_attachments`. A replay compares its title, digest and predecessor
-against the original request. Changing any of these requires a new key.
+in `console_app.source_attachments`. The same transaction records each scoped operation key in
+`console_app.source_attachment_requests`, including keys that reuse an existing receipt. The request stores
+its own title and predecessor and refers to the retained edition for the digest. This preserves replay
+after another upload replaces that edition. A replay compares its title, digest and predecessor
+against the original request. Changing any of these requires a new key. A fresh key also checks the
+owner, scope and content digest under a transaction lock. Concurrent imports of the same PDF can
+share the pending or current receipt without resubmitting its text for indexing. A failed import of
+the same edition and predecessor stays available for explicit retry.
+
+The authenticated readiness read checks the local originals path and constructs the configured
+embedding provider without invoking it. It exposes only two booleans. A provider outage or disk
+failure after that check still requires inspecting the actual edition receipt.
 
 When the originals directory is configured, Console composition binds the owner-scoped repository and
 configured embedding provider to the attachment service. The router translates application failures into
 HTTP statuses. The repository translates lost database connections into the same public unavailability
 result on admission and reads. Losing a connection during indexing leaves a recoverable claim.
 
-The API schedules indexing after returning the receipt. A connection-held PostgreSQL advisory lock gives
+Retry commits the transition from failed to queued and clears the failure before returning HTTP 202.
+An interrupted indexing receipt returns to queued only after the worker lease is free. A live attempt
+keeps its indexing status. The API schedules indexing after returning the queued receipt. A connection-held PostgreSQL advisory lock gives
 one index attempt ownership until the work finishes or the connection closes. The worker materializes the
 checksum-bound original at a fixed private path, then calls the canonical Research registration and
 ingestion services. If the server stops, explicit retry reopens the saved bytes and can reuse a complete

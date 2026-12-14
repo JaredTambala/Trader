@@ -9,7 +9,7 @@ from ..contracts import ApiError, TraderPrincipal
 from ..source_attachment_contracts import (
     MAX_ATTACHMENT_BYTES, SourceAttachment, SourceAttachmentAuthorityError, SourceAttachmentConflict,
     SourceAttachmentInspection, SourceAttachmentMediaError, SourceAttachmentNotFound, SourceAttachments, SourceAttachmentsUnavailable,
-    SourceAttachmentTooLarge,
+    SourceAttachmentTooLarge, SourceImportReadiness,
 )
 from .paper_operator_commands import require_operator_principal
 
@@ -85,7 +85,7 @@ async def submit_source_attachment(
         attachment = await service.submit(principal, operation_key=operation_key, title=title,
                                           data=await _pdf_bytes(request), replaces=replaces_attachment_id)
         if attachment.status == "queued":
-            background.add_task(service.index, principal, attachment.attachment_id, retry=False)
+            background.add_task(service.index, principal, attachment.attachment_id)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"
@@ -96,16 +96,30 @@ async def submit_source_attachment(
 async def source_attachment_history(
     request: Request, response: Response, principal: _principal,
     q: Annotated[str, Query(max_length=300)] = "",
+    source_id: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
     offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> SourceAttachments | JSONResponse:
     """Find a bounded page of the owner's attachments and their current state."""
     try:
-        page = await _service(request).list(principal, query=q, offset=offset, limit=limit)
+        page = await _service(request).list(principal, query=q, offset=offset, limit=limit, source_id=source_id)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"
     return page
+
+
+@router.get("/readiness", response_model=SourceImportReadiness, responses=_errors)
+def source_import_readiness(
+    request: Request, response: Response, principal: _principal,
+) -> SourceImportReadiness | JSONResponse:
+    """Report local storage and embedding configuration for an authenticated human."""
+    try:
+        readiness = _service(request).readiness(principal)
+    except Exception as exc:
+        return _failure(exc)
+    response.headers["Cache-Control"] = "no-store"
+    return readiness
 
 
 @router.get("/{attachment_id}", response_model=SourceAttachmentInspection, responses=_errors)
@@ -143,9 +157,9 @@ async def retry_source_attachment(
     """Ask the worker to recover the same bytes and operation identity."""
     try:
         service = _service(request)
-        attachment = await service.get(principal, attachment_id)
-        if attachment.status != "indexed":
-            background.add_task(service.index, principal, attachment_id, retry=True)
+        attachment = await service.retry(principal, attachment_id)
+        if attachment.status == "queued":
+            background.add_task(service.index, principal, attachment_id)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"

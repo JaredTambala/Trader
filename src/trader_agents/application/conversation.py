@@ -88,11 +88,15 @@ def _recent_exploration(state: PublicConversation, turn: PublicTurn) -> tuple[Pu
     if turn.intent not in {PublicIntent.EXPLORE, PublicIntent.PROPOSE}:
         return ()
     prior = tuple(item for item in state.turns if item.sequence < turn.sequence)
-    explorations = {item.turn_id for item in prior if item.role == "human" and item.intent is PublicIntent.EXPLORE}
+    editions = turn.context.document_editions
+    explorations = {item.turn_id for item in prior if item.role == "human" and item.intent is PublicIntent.EXPLORE
+                    and (not editions or item.context.document_editions and
+                         set(item.context.document_editions).issubset(editions))}
     if not explorations:
         return ()
     return tuple(item for item in prior if
-        (item.role == "human" and item.intent in {PublicIntent.EXPLORE, PublicIntent.DEFER, PublicIntent.DECLINE})
+        item.turn_id in explorations
+        or (not editions and item.role == "human" and item.intent in {PublicIntent.DEFER, PublicIntent.DECLINE})
         or (item.role == AgentRole.RESEARCH_COORDINATOR.value and item.in_reply_to_turn_id in explorations)
     )[-6:]
 
@@ -490,6 +494,9 @@ class ConversationAuthoringWorker:
         ) for item in exploration)
         exploration_books = tuple(link for item in reversed(exploration) for link in item.book_links)
         prior = tuple(dict.fromkeys((*(selected.book_links if selected else ()), *last_read, *exploration_books)))[:32]
+        if turn.context.document_editions:
+            permitted = {(item.source_id, item.content_sha256) for item in turn.context.document_editions}
+            prior = tuple(link for link in prior if (link.source_id, link.file_sha256) in permitted)
         return AuthoringInvocation(prior_books=prior, prior_exploration=discussions,
             conversation_id=state.conversation_id, scope_id=state.scope_id,
             turn_id=turn.turn_id, turn_revision=turn.revision, attempt_id=attempt_id, writer_id=writer,

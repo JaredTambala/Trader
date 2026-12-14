@@ -131,6 +131,17 @@ class AgenticResearchRuntime:
             async with self._active_session(session.session_id):
                 return await self._start_unlocked(session)
 
+    def _authoring_identity(self) -> dict[str, str]:
+        binding = self.coordinator.authoring_execution
+        if binding is None:
+            return {}
+        invocation = binding.invocation
+        return {
+            "conversation_id": invocation.conversation_id,
+            "turn_id": invocation.turn_id,
+            "parent_attempt_id": invocation.attempt_id,
+        }
+
     async def _start_unlocked(
         self,
         session: ResearchSession,
@@ -149,7 +160,7 @@ class AgenticResearchRuntime:
                 name=AgentEventName.SESSION_RESUMED,
                 correlation=self._event_correlation(session),
                 role=AgentRole.RESEARCH_COORDINATOR.value,
-                fields={"lifecycle_operation": "start", "recovered": True},
+                fields={"lifecycle_operation": "start", "recovered": True, **self._authoring_identity()},
             )
             current = _outcome_if_available(session.session_id, snapshot.values)
             if current is not None:
@@ -181,7 +192,11 @@ class AgenticResearchRuntime:
             name=AgentEventName.SESSION_STARTED,
             correlation=self._event_correlation(session),
             role=AgentRole.RESEARCH_COORDINATOR.value,
-            fields={"lifecycle_operation": "start", "recovered": False},
+            fields={
+                "lifecycle_operation": "start",
+                "recovered": False,
+                **self._authoring_identity(),
+            },
         )
         output = await graph.ainvoke(initial, config, durability="sync")
         self._emit_checkpoint(AgentEventName.CHECKPOINT_SAVED, output)
