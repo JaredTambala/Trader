@@ -30,6 +30,14 @@ _OWNED = "owner_id = %s AND scope_id = %s"
 _EXACT = _OWNED + " AND attachment_id = %s"
 
 
+def _required_row(cursor: psycopg.Cursor[dict[str, Any]]) -> dict[str, Any]:
+    """Require the result of a single-row write or advisory lock query."""
+    row = cursor.fetchone()
+    if row is None:
+        raise SourceAttachmentsUnavailable("The attachment store did not return the expected result.")
+    return row
+
+
 @dataclass(frozen=True)
 class AttachmentWork:
     """Bytes and lineage held by exactly one active indexing connection."""
@@ -113,13 +121,13 @@ class SourceAttachmentRepository:
                     raise SourceAttachmentConflict("This PDF belongs to another saved edition.")
                 row = existing
             else:
-                row = db.execute(
+                row = _required_row(db.execute(
                     f"""INSERT INTO console_app.source_attachments
                         (attachment_id, owner_id, scope_id, title, content_sha256, original_bytes,
                          lineage_id, replaces_attachment_id, status)
                         VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'queued') RETURNING {_PUBLIC}""",
                     (attachment_id, owner, self.scope_id, title, digest, data, lineage, replaces),
-                ).fetchone()
+                ))
             db.execute(
                 """INSERT INTO console_app.source_attachment_requests
                     (owner_id, scope_id, request_id, title, replaces_attachment_id, attachment_id)
@@ -138,21 +146,21 @@ class SourceAttachmentRepository:
             if row is None:
                 raise SourceAttachmentNotFound("The attachment is unavailable.")
             if row["status"] == "indexing":
-                lease = db.execute(
+                lease = _required_row(db.execute(
                     "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0)) AS obtained", (attachment_id,)
-                ).fetchone()
+                ))
                 if not lease["obtained"]:
                     return SourceAttachment.model_validate(row)
             if row["status"] == "failed":
                 # The previous worker may still hold its session lease after publishing failure.
                 db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (attachment_id,))
             if row["status"] in {"failed", "indexing"}:
-                row = db.execute(
+                row = _required_row(db.execute(
                     f"""UPDATE console_app.source_attachments
                         SET status='queued', failure_code=NULL, failure_message=NULL
                         WHERE {_EXACT} RETURNING {_PUBLIC}""",
                     (owner, self.scope_id, attachment_id),
-                ).fetchone()
+                ))
             return SourceAttachment.model_validate(row)
 
     def inspect(self, owner: str, attachment_id: str) -> SourceAttachmentInspection:
