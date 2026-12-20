@@ -28,8 +28,8 @@ Read those results before deciding whether to change anything. A local open orde
 | --- | --- |
 | New admissions must stop | `uv run python run_operator.py configs/example.yaml halt set --reason "manual safety stop"` stores the global halt in PostgreSQL `config_kv`. The cycle checks it before strategy evaluation and again before submission. |
 | The cause of the halt has been resolved | Check the [halt prerequisites](#global-halt-runbook), then use `uv run python run_operator.py configs/example.yaml halt clear`. |
-| Broker evidence confirms that local orders differ | Use `uv run python run_operator.py configs/example.yaml reconcile --json` or `uv run python run_order_recovery.py configs/example.yaml reconcile` to align local history. |
-| A deliberate fresh start requires closing local open-order state | `uv run python run_order_recovery.py configs/example.yaml clean-start` affects local state in the configured universe. Check broker obligations first. |
+| Broker evidence accounts for every local open order and confirms a discrepancy | After checking the [write scope](#order-recovery-runbook), use `uv run python run_operator.py configs/example.yaml reconcile --json` or `uv run python run_order_recovery.py configs/example.yaml reconcile` to align local history. |
+| A deliberate fresh start requires closing local open-order state | After the [same preflight](#order-recovery-runbook), use `uv run python run_order_recovery.py configs/example.yaml clean-start` to close local open orders in the scope described there. |
 
 ### Start or stop a development process
 
@@ -137,15 +137,24 @@ Use the health exit status to decide how far the local record can take you. Pres
 
 For the architectural rationale behind these procedures, see [Runtime Hot Path And Reconciliation](runtime_hot_path_and_reconciliation.md).
 
-- `report`
-  - Use when you want to inspect local open orders, broker open orders, and scope mismatches without mutating anything.
-- `reconcile`
-  - Use when stale local `order_events` are blocking trading or local state appears out of sync with Alpaca.
-  - This reads broker state and repairs local order history.
-  - `run_operator.py ... reconcile` runs the same resume-style repair from the main operator CLI.
-- `clean-start`
-  - Use when you want to close local open orders in the configured universe before a fresh runtime start.
-  - This is local event-store cleanup only. It does not cancel broker orders and it does not start trading.
+Before either mutation, run the read-only `uv run python run_order_recovery.py configs/example.yaml report`
+with the intended paper account and service configuration. Review all of `local_open`, not just the incident
+order or configured symbols. Compare client order IDs with both broker-open lists and check individual broker
+status and fills where needed: absence from the broker-open list does not establish the order's disposition.
+If any local open row is unaccounted for, keep the halt set and run neither repair.
+
+- `reconcile` (including `run_operator.py ... reconcile`) considers every latest local open order in the selected
+  event store, even outside the configured universe and across runs. It can append a broker status update and,
+  when applicable, a fill, or append a local `canceled` event with reason `reconciled_missing` if an order cannot
+  be found. That cancellation is not proof of a venue outcome. Only in-scope broker-open orders with no local
+  history can be adopted, but the universe does not limit repairs to existing local open orders. Local events
+  may already have been appended if the command then fails on an out-of-scope broker-open order.
+- `clean-start` appends local cancellations only for open orders matching the configured symbol set (normalized
+  using the configured asset class). An empty symbol set does not restrict clean-start. Handle broker obligations
+  separately first. This command does not contact the broker, cancel venue orders, or start trading.
+
+For example, with only SPY configured and both SPY and AAPL locally open, reconciliation can change both.
+Clean-start can close SPY locally and leaves AAPL untouched.
 
 ## Broker Universe Mismatch
 
@@ -231,7 +240,9 @@ applicable run/cycle/order identifiers. Versions are host-local observations, no
 1. Run `status --json` and `health --json`.
 2. If halted, inspect `halt.reason` and confirm whether the stop is still intended.
 3. If market data is missing or stale, restart stream/backfill/replay before clearing operational blockers.
-4. If local open orders are stale, run `open-orders --json`, then `reconcile --json`.
+4. If local open orders are stale, follow the [order recovery preflight](#order-recovery-runbook). Reconcile only
+   after accounting for every local open row, including orders outside the configured universe; otherwise keep
+   the halt set and abstain.
 5. If Alpaca reports positions or orders outside the configured universe, resolve the broker-side state manually and
    restart the service.
 6. If latest run or cycle failed, inspect `run_events.error_message`, service logs, and the corresponding order/fill
