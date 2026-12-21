@@ -11,7 +11,9 @@ Non-goals: Model capability, Docker source admission, persistence and profitabil
 
 import asyncio
 from decimal import Decimal
+from hashlib import sha256
 import json
+from unittest.mock import patch
 
 import anyio
 import httpx
@@ -19,6 +21,8 @@ import pytest
 
 from trader_agents.mcp.runtime import MUTATION_REASON_FIELD
 from trader_agents.model_runtime.profiles import OPENAI_MINI_MODEL_PROFILE_ID, NEMOTRON_ULTRA_MODEL_PROFILE_ID, development_model_profiles
+from trader_mcp.catalogue.definitions import MCP_CONFIG_TOOL
+from trader_mcp.runtime.server import create_server
 from tests.cross_package.qualification.support import paired_authoring_campaign as paired
 from tests.cross_package.qualification.support.model_budget import qualification_budget, qualification_transport
 from tests.cross_package.qualification.test_campaign_control import _campaign, _request, _result
@@ -66,19 +70,10 @@ def test_paired_workspace_advertised_check_reaches_pinned_runner(tmp_path, monke
 @pytest.mark.parametrize("arm", ["direct", "supervised"])
 def test_both_arms_reach_real_specialist_under_identical_authority(tmp_path, arm, profile_id):
     """An explicit specialist refusal returns through either real graph without source or adoption."""
-    seen = []
-
     def choose(request):
         public = request.public_context
-        seen.append(public)
         if "build_contract" in public:
-            configuration = [item for item in public["observations"] if item.get("tool_name") == "mcp_get_config"]
-            if not configuration:
-                return native_tool_call("mcp_get_config", {}, call_id="inspect-real-coding-configuration")
-            runtime = configuration[-1]["summary"]["coding_workspace_runtime"]
-            assert runtime["workspace_root_configured"] and runtime["repository_root_configured"]
-            assert runtime["container_image"] == "test@sha256:" + "a" * 64
-            assert runtime["repository_revision"]
+            assert MCP_CONFIG_TOOL not in request.tool_names
             return native_final("SpecialistConclusion", {"status": "blocked", "findings": ["Deliberate offline refusal"],
                 "blockers": [{"code": "definition_decision_required", "message": "An interface convention is unresolved"}],
                 "unresolved_questions": ["Which input supplies the required observation time?"]})
@@ -89,15 +84,30 @@ def test_both_arms_reach_real_specialist_under_identical_authority(tmp_path, arm
     profile = development_model_profiles().get(profile_id)
     model = ScriptedChatModel(model_name=profile.model, steps=[choose] * 6)
     manifest = {"profile": profile.to_dict(), "repository": str(paired.ROOT), "source": {}, "image": "test@sha256:" + "a" * 64}
-    worker, canonical, conversation, calls, events = paired.compose_close_change(tmp_path, arm, model, manifest)
-    if arm == "direct":
-        outcome = asyncio.run(paired.run_direct(worker, conversation))
-        assert outcome["status"] == "blocked"
-    else:
-        asyncio.run(worker.run_pending(conversation.conversation_id))
-    engineering = [item for item in seen if "build_contract" in item]
-    assert len(engineering) == 2
-    assert engineering[0]["build_contract"]["max_repairs"] == 0
+    worker, canonical, conversation, _, _ = paired.compose_close_change(tmp_path, arm, model, manifest)
+    with patch.object(paired, "open_authoring_session", wraps=paired.open_authoring_session) as sessions:
+        if arm == "direct":
+            outcome = asyncio.run(paired.run_direct(worker, conversation))
+        else:
+            asyncio.run(worker.run_pending(conversation.conversation_id))
+            outcome, = model.contexts[-1]["specialist_returns"]
+    assert outcome["status"] == "blocked"
+    assert [issue["code"] for issue in outcome["blockers"]] == ["definition_decision_required"]
+    engineering, = [item for item in model.contexts if "build_contract" in item]
+    assert engineering["build_contract"]["max_repairs"] == 0
+
+    # Inspect the actual Engineering environment through the host's configuration
+    # tool. The role-scoped authoring channel deliberately excludes this tool.
+    environment, = [call.kwargs["environment"] for call in sessions.call_args_list
+                    if call.kwargs["context_provider"]().role == "strategy_engineering_agent"]
+    assert environment.coding_workspace_root == tmp_path / arm / "workspaces"
+    assert environment.coding_repository_root == paired.ROOT
+    config = asyncio.run(create_server(environment).call_tool(MCP_CONFIG_TOOL, {}))
+    assert config.structuredContent and config.structuredContent["ok"]
+    runtime = config.structuredContent["data"]["coding_workspace_runtime"]
+    assert runtime["allowed"] and runtime["workspace_root_configured"] and runtime["repository_root_configured"]
+    assert runtime["container_image"] == manifest["image"]
+    assert runtime["repository_revision"] == sha256(json.dumps(manifest["source"], sort_keys=True).encode()).hexdigest()
     current = canonical["human"].read(canonical["working_id"])
     assert current.receipts[-1].command.budget.max_attempts == 1
     assert current.adoption_receipt_id is None and not current.attempts
