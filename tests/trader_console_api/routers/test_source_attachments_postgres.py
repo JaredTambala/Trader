@@ -11,7 +11,8 @@ Non-goals: External embedding quality, browser rendering and scientific support.
 
 import asyncio
 from hashlib import sha256
-from io import BytesIO
+from io import BytesIO, StringIO
+import json
 from pathlib import Path
 from uuid import uuid4
 
@@ -27,12 +28,14 @@ import pytest
 from trader_console_api.authentication import LocalAuthenticationSettings, LocalBasicAuthenticationProvider
 from trader_console_api.component_library_contracts import ComponentSourceCheck
 from trader_console_api.contracts import TraderPrincipal
+from trader_console_api.diagnostics import console_logging
 from trader_console_api.repositories.source_attachments import SourceAttachmentRepository
 from trader_console_api.repositories.source_attachments_schema import install_source_attachment_schema
 from trader_console_api.repositories.source_documents import book_context
 from trader_console_api.routers.source_attachments import router
 from trader_console_api.source_attachment_composition import attached_component_evidence
 from trader_console_api.services.source_attachments import SourceAttachmentService
+from trader_logging import LogConfig, RuntimeLogger
 from trader_research.foundation import BookLink
 from trader_research.infrastructure.postgres import PostgresKnowledgeStore
 from trader_research.knowledge.embeddings import DeterministicEmbeddingProvider, build_embedding_provider_from_env
@@ -389,7 +392,14 @@ def test_store_loss_returns_a_public_error_and_does_not_advance_queued_work(atta
             assert response.status_code == 503
             assert response.json()["code"] == "source_attachments_unavailable"
             assert "private database connection detail" not in response.text
-            service.index(principal, queued.attachment_id)
+            output = StringIO()
+            with console_logging(RuntimeLogger("test.console", LogConfig(format="json"), stream=output)):
+                service.index(principal, queued.attachment_id)
+            warning = json.loads(output.getvalue())
+            assert warning["event"] == "console.attachment.status_unconfirmed"
+            assert warning["level"] == "WARNING" and warning["correlation"]["operation_id"]
+            assert "private database connection detail" not in output.getvalue()
+            assert queued.attachment_id not in output.getvalue()
         assert _status(client, queued.attachment_id)["status"] == "queued"
         retry = client.post(f"{PREFIX}/{queued.attachment_id}/retry")
         assert retry.status_code == 202 and retry.json()["status"] == "queued"

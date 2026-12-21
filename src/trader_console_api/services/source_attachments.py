@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from hashlib import sha256
-import logging
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -19,14 +18,13 @@ from trader_research.knowledge.sources import register_source
 from trader_research.knowledge.store import KnowledgeStoreError
 
 from ..contracts import TraderPrincipal
+from ..diagnostics import emit
 from ..repositories.source_attachments import AttachmentWork, SourceAttachmentRepository
 from ..repositories.source_documents import read_regular_file
 from ..source_attachment_contracts import (
     MAX_ATTACHMENT_BYTES, SourceAttachment, SourceAttachmentAuthorityError, SourceAttachmentConflict, SourceAttachmentInspection, SourceAttachmentMediaError,
     SourceAttachments, SourceAttachmentsUnavailable, SourceAttachmentTooLarge, SourceImportReadiness,
 )
-
-_LOG = logging.getLogger(__name__)
 
 
 def _owner(principal: TraderPrincipal) -> str:
@@ -129,7 +127,8 @@ class SourceAttachmentService:
         except SourceAttachmentsUnavailable:
             # A lost store connection leaves the durable command recoverable
             # when the owner's explicit retry reacquires the lease.
-            _LOG.warning("Source attachment %s could not update its local status", attachment_id)
+            emit("console.attachment.status_unconfirmed", "Could not confirm the attachment status update",
+                 level="WARNING")
 
     def _index_claimed(self, owner: str, work: AttachmentWork) -> None:
         try:
