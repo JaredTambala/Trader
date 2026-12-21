@@ -125,6 +125,8 @@ def batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, decision_block, reque
         state = harness.run_checks(config, name, "focused")
         assert len(state["checks"]) == 2 and all(item["returncode"] == 0 for item in state["checks"])
         _git(combined, "merge", "--no-ff", "--no-edit", state["commit"])
+    if target == "develop":
+        return config
     decision = harness.scope_template(config, "combined")
     assert decision["decision"] == "proposed" and not decision["authority"]
     decision.update(decision="approve", authority="Human approved this fixture")
@@ -214,7 +216,12 @@ def test_landed_database_journey_stays_in_its_registered_worktree(batch, monkeyp
 def test_develop_approval_cannot_move_to_another_target_or_a_new_base(batch):
     """A focused check belongs to one develop tip, even when main names the same revision."""
     sha = _repair(batch)
+    harness.record_review(batch, "left", "merge", "reviewed in chat")
+    left = next(track for track in batch.tracks if track.track_id == "left")
+    assert harness.track_status(batch, left)["phase"] == "ready-for-integration"
     harness.landing_check(batch, "combined")
+    with pytest.raises(harness.HarnessError, match="approval reference"):
+        harness.approve_landing(batch, "combined", sha, " ")
     harness.approve_landing(batch, "combined", sha, "local test decision")
     _git(batch.root, "switch", "-c", "main")
     with pytest.raises(harness.HarnessError, match="Expected develop"):

@@ -460,7 +460,11 @@ def record_scope(config: HarnessConfig, track_id: str, block_id: str, digest: st
         _write_state(config, track, state)
 
 
-def _verified_scope(config: HarnessConfig, track: Track, state: dict[str, Any]) -> dict[str, str]:
+def _verified_scope(config: HarnessConfig, track: Track, state: dict[str, Any]) -> dict[str, str] | None:
+    # Routine develop work uses the recorded review and exact landing decision.
+    # Always recheck a pinned Notion decision, and require one for releases.
+    if config.base_branch == track.merge.target == "develop" and "scope_review" not in state:
+        return None
     receipt = state.get("scope_review")
     if not isinstance(receipt, dict) or not receipt.get("block_id"):
         raise HarnessError(f"Review the Notion scope decision for {track.track_id}")
@@ -891,7 +895,7 @@ def approve_landing(config: HarnessConfig, track_id: str, commit: str, notes: st
     with _exclusive(config, track_id, *track.merge.after):
         state = _read_state(config, track)
         landing = _validated_landing(config, track, commit, state)
-        landing["scope"] = state["scope_review"]
+        landing["scope"] = state.get("scope_review")
         approval = {
             "target": config.base_branch, "base": landing["inputs"]["base"],
             "commit": commit, "receipt": _receipt(landing), "notes": _string(notes, "approval reference"),
