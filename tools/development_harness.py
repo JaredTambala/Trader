@@ -495,9 +495,11 @@ def test_environment(config: HarnessConfig, track_id: str) -> dict[str, str]:
     return {mode: load_database(tree, mode).name for mode in ("dev", "test")}
 
 
-def _environment(config: HarnessConfig, track_id: str, mode: str, database: bool) -> dict[str, str]:
+def _environment(
+    config: HarnessConfig, track_id: str, mode: str, database: bool, *, landed: bool = False,
+) -> dict[str, str]:
     tree = _registered_tree(config, _track(config, track_id))
-    root = Path(tree.path)
+    root = config.root if landed else Path(tree.path)
     # Never inherit database URLs, PG*, BASH_ENV, credentials, or another
     # checkout's Python imports. Share a prebuilt uv environment only read-only.
     env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TERM") if k in os.environ}
@@ -684,21 +686,20 @@ def _run_with_evidence(check: Check, path: Path, environment: dict[str, str]) ->
     return completed
 
 
-def _execute_checks(config: HarnessConfig, track_id: str, selected: tuple[Check, ...]) -> list[dict[str, Any]]:
+def _execute_checks(
+    config: HarnessConfig, track_id: str, selected: tuple[Check, ...], *, landed: bool = False,
+) -> list[dict[str, Any]]:
     track = _track(config, track_id)
-    path = _worktree(config, track)
-    missing_files = [
-        str(workspace_file.target)
-        for workspace_file in track.workspace_files
-        if not (path / workspace_file.target).is_file()
-    ]
-    if missing_files:
-        raise HarnessError(
-            f"prepare {track_id} before running checks; missing workspace files: {missing_files}"
-        )
     results: list[dict[str, Any]] = []
     for check in selected:
-        command_environment = check_environment(config, track_id, requires_database=check.requires_database)
+        # A test database belongs only to its registered worktree. Verification
+        # pins that worktree and the target to the same commit before and after.
+        on_target = landed and not check.requires_database
+        path = config.root if on_target else _worktree(config, track)
+        missing = [str(f.target) for f in track.workspace_files if not (path / f.target).is_file()]
+        if missing:
+            raise HarnessError(f"prepare {track_id} before running checks; missing workspace files: {missing}")
+        command_environment = _environment(config, track_id, "test", check.requires_database, landed=on_target)
         completed = _run_with_evidence(check, path, command_environment)
         results.append(
             {
@@ -785,26 +786,28 @@ def _item_phase(config: HarnessConfig, track: Track, state: dict[str, Any]) -> s
 
 def _source_tracks(config: HarnessConfig, candidate: Track) -> tuple[Track, ...]:
     order = candidate.merge.after
-    if candidate.merge.mode != "integration" or candidate.merge.target != "main" or config.base_branch != "main":
-        raise HarnessError("Declare an integration track targeting main")
+    target = candidate.merge.target
+    if candidate.merge.mode != "integration" or target not in ("develop", "main") or target != config.base_branch:
+        raise HarnessError("Declare an integration track matching the develop or main base branch")
     if not order or len(set(order)) != len(order) or candidate.track_id in order:
         raise HarnessError("Declare distinct ordered source tracks in merge.after")
     if not set(candidate.depends_on).issubset(order):
         raise HarnessError("Include all candidate dependencies in merge.after")
     sources = tuple(_track(config, name) for name in order)
     for i, track in enumerate(sources):
-        if track.merge.target not in ("main", candidate.branch):
+        if track.merge.target not in (target, candidate.branch):
             raise HarnessError(f"{track.track_id} targets a different integration")
         if not set(track.depends_on + track.merge.after).issubset(order[:i]):
             raise HarnessError(f"Include dependencies before {track.track_id} in merge.after")
-    if not any(check.profile == "journey" for check in candidate.checks):
-        raise HarnessError("Declare a combined journey check on the integration track")
+    required = "journey" if target == "main" else "focused"
+    if not any(check.profile == required for check in candidate.checks):
+        raise HarnessError(f"Declare a combined {required} check on the integration track")
     return sources
 
 
 def _landing_inputs(config: HarnessConfig, candidate: Track) -> dict[str, Any]:
     sources = _source_tracks(config, candidate)
-    base = _clean_head(config, "main", config.root)
+    base = _clean_head(config, config.base_branch, config.root)
     head = _item_commit(config, candidate)
     _git(config.root, "merge-base", "--is-ancestor", base, head)
     history = _git(config.root, "rev-list", "--first-parent", "--reverse", f"{base}..{head}").splitlines()
@@ -825,7 +828,10 @@ def _landing_inputs(config: HarnessConfig, candidate: Track) -> dict[str, Any]:
             raise HarnessError(f"Merge {track.track_id} separately in the declared order")
         previous = included
         pins.append({"track": track.track_id, "commit": commit, "evidence": _fingerprint(state)})
-    return {"base": base, "candidate": head, "sources": pins, "plan": _fingerprint(asdict(config))}
+    return {
+        "target": config.base_branch, "base": base, "candidate": head,
+        "sources": pins, "plan": _fingerprint(asdict(config)),
+    }
 
 
 def _combined_passed(config: HarnessConfig, candidate: Track, landing: dict[str, Any]) -> bool:
@@ -865,7 +871,7 @@ def _validated_landing(config: HarnessConfig, track: Track, commit: str, state: 
         raise HarnessError("Stale landing. Check the exact candidate, base, sources and manifest again.")
     if not _combined_passed(config, track, landing):
         raise HarnessError("Combined checks are incomplete or failed")
-    if not any(check.profile == "ci" for check in track.checks):
+    if config.base_branch == "main" and not any(check.profile == "ci" for check in track.checks):
         raise HarnessError("Declare and pass the candidate CI profile before approval")
     if state.get("human_review", {}).get("decision") in {"pause", "redirect"}:
         raise HarnessError("Resolve the pending candidate decision")
@@ -887,6 +893,7 @@ def approve_landing(config: HarnessConfig, track_id: str, commit: str, notes: st
         landing = _validated_landing(config, track, commit, state)
         landing["scope"] = state["scope_review"]
         approval = {
+            "target": config.base_branch, "base": landing["inputs"]["base"],
             "commit": commit, "receipt": _receipt(landing), "notes": _string(notes, "approval reference"),
             "recorded_at": datetime.now(UTC).isoformat(),
         }
@@ -901,9 +908,10 @@ def _hold_path(config: HarnessConfig) -> Path:
 
 
 def land(config: HarnessConfig, track_id: str, commit: str) -> None:
-    """Fast-forward clean local main under an exclusive lock and require verification."""
+    """Fast-forward the approved target. Both targets share one pending delivery hold."""
     track = _track(config, track_id)
-    with _exclusive(config, "main", track_id, *track.merge.after):
+    target = config.base_branch
+    with _exclusive(config, "landing", target, track_id, *track.merge.after):
         hold = _hold_path(config)
         if hold.exists():
             raise HarnessError(f"Verify the previous landing before continuing. See {hold}")
@@ -912,42 +920,44 @@ def land(config: HarnessConfig, track_id: str, commit: str) -> None:
         receipt = _receipt(landing)
         if landing.get("approval", {}).get("receipt") != receipt:
             raise HarnessError("Exact landing requires human approval")
-        pending = {"track": track_id, "commit": commit, "receipt": receipt}
-        # An interruption after advancing main must leave the publication hold in place.
+        pending = {"track": track_id, "target": target, "commit": commit, "receipt": receipt}
+        # An interruption after advancing the branch must leave the hold in place.
         hold.write_text(json.dumps(pending), encoding="utf-8")
         try:
-            if _clean_head(config, "main", config.root) != landing["inputs"]["base"]:
-                raise HarnessError("main advanced before landing")
+            if _clean_head(config, target, config.root) != landing["inputs"]["base"]:
+                raise HarnessError(f"{target} advanced before landing")
             _git(config.root, "merge", "--ff-only", "--no-overwrite-ignore", commit)
         except HarnessError:
-            if _clean_head(config, "main", config.root) == landing["inputs"]["base"]:
+            if _clean_head(config, target, config.root) == landing["inputs"]["base"]:
                 hold.unlink()
             raise
-        if _clean_head(config, "main", config.root) != commit:
-            raise HarnessError("Unexpected revision after integration. Inspect main before recovery.")
+        if _clean_head(config, target, config.root) != commit:
+            raise HarnessError(f"Unexpected revision after integration. Inspect {target} before recovery.")
 
 
 def verify_landing(config: HarnessConfig, track_id: str, commit: str) -> None:
-    """Release the local hold only after the journey passes on the integrated contents."""
+    """Verify the target checkout and retain failed attempts across recovery."""
     track = _track(config, track_id)
-    with _exclusive(config, "main", track_id):
+    target = config.base_branch
+    with _exclusive(config, "landing", target, track_id):
         state = _read_state(config, track)
         landing = state.get("landing", {})
         hold = _hold_path(config)
         if not hold.is_file() or not landing or landing["inputs"]["plan"] != _fingerprint(asdict(config)):
             raise HarnessError("No matching landing to verify")
-        expected = {"track": track_id, "commit": commit, "receipt": _receipt(landing)}
+        expected = {"track": track_id, "target": target, "commit": commit, "receipt": _receipt(landing)}
         if json.loads(hold.read_text(encoding="utf-8")) != expected:
             raise HarnessError("Pending landing differs from the requested candidate")
-        if _clean_head(config, "main", config.root) != commit or _item_commit(config, track) != commit:
-            raise HarnessError("Local main and the integration worktree must match the approved commit")
-        checks = tuple(c for c in track.checks if c.profile == "journey")
-        results = _execute_checks(config, track_id, checks)
-        landing["verification"] = {"at": datetime.now(UTC).isoformat(), "results": results}
+        if _clean_head(config, target, config.root) != commit or _item_commit(config, track) != commit:
+            raise HarnessError(f"Local {target} and the integration worktree must match the approved commit")
+        profiles = {"journey"} if target == "main" else {"focused", "journey"}
+        checks = tuple(c for c in track.checks if c.profile in profiles)
+        results = _execute_checks(config, track_id, checks, landed=True)
+        landing.setdefault("verification", []).append({"at": datetime.now(UTC).isoformat(), "results": results})
         _write_state(config, track, state)
         if not _passed(checks, results):
-            raise HarnessError("Post-landing journey failed. Further landings paused.")
-        if _clean_head(config, "main", config.root) != commit or _item_commit(config, track) != commit:
+            raise HarnessError("Post-landing verification failed. Further landings paused.")
+        if _clean_head(config, target, config.root) != commit or _item_commit(config, track) != commit:
             raise HarnessError("Commit changed during verification")
         hold.unlink()
 
@@ -1113,10 +1123,10 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(approve_landing(config, args.track, args.commit, args.notes), indent=2))
         elif args.command == "land":
             land(config, args.track, args.commit)
-            print(f"Advanced local main to {args.commit}. Run landing-verify before further integrations.")
+            print(f"Advanced local {config.base_branch} to {args.commit}. Run landing-verify before further integrations.")
         elif args.command == "landing-verify":
             verify_landing(config, args.track, args.commit)
-            print(f"Verified {args.commit} on local main. No push was performed.")
+            print(f"Verified {args.commit} on local {config.base_branch}. No push was performed.")
         elif args.command == "scope-template":
             print(json.dumps(scope_template(config, args.track), indent=2))
         elif args.command == "inspect-state":
