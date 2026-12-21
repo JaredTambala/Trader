@@ -1,4 +1,4 @@
-"""Prove landing decisions with a disposable main and real linked worktrees.
+"""Prove landing decisions with disposable target branches and real linked worktrees.
 
 Subject: Exact worktree evidence, combined checks and local fast-forward.
 Level: Repository workflow integration.
@@ -15,6 +15,7 @@ import subprocess
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -72,14 +73,15 @@ def _git(path: Path, *args: str) -> str:
 
 
 @pytest.fixture
-def batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, decision_block) -> harness.HarnessConfig:
+def batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, decision_block, request) -> harness.HarnessConfig:
     """Create two source branches with a rule that fails when both are present."""
     for name in list(os.environ):
         if name.startswith("GIT_"):
             monkeypatch.delenv(name)
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    _git(tmp_path, "init", "-b", "main")
+    target = getattr(request, "param", "main")
+    _git(tmp_path, "init", "-b", target)
     _git(tmp_path, "config", "user.name", "Test")
     _git(tmp_path, "config", "--local", "trader.scopeReviewer", REVIEWER_ID)
     _git(tmp_path, "config", "user.email", "test@example.com")
@@ -87,24 +89,26 @@ def batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, decision_block) -> ha
     manifest = yaml.safe_load((ROOT / "plans/development_tracks.yaml").read_text())
     manifest["vision_page_id"] = VISION_PAGE_ID
     manifest["state_page_id"] = STATE_PAGE_ID
-    manifest["repository"]["base_branch"] = "main"  # This fixture exercises a release batch.
+    manifest["repository"]["base_branch"] = target
     for name in ("left", "right", "combined"):
         track = dict(manifest["tracks"][0], id=name, branch=f"dev/{name}", workspace_files=[], depends_on=[])
         if name in ITEM_PAGES:
             track["scope_page_id"] = ITEM_PAGES[name]
-        track["merge"] = {"mode": "independent", "target": "main"}
+        track["merge"] = {"mode": "independent", "target": target}
         track["checks"] = [
             {"name": "source", "command": f"test -f {name}"},
             {"name": "contract", "profile": "compatibility",
              "command": "test -f adapter || test ! -f left || test ! -f right"},
         ]
         if name == "combined":
-            track["merge"] = {"mode": "integration", "target": "main", "after": ["left", "right"]}
+            track["merge"] = {"mode": "integration", "target": target, "after": ["left", "right"]}
             track["checks"] = [
-                {"name": "connected", "profile": "journey",
-                 "command": "test -f left && test -f right && test ! -f .trader-development/pause"},
-                {"name": "CI fixture", "profile": "ci", "command": "git diff --check"},
+                {"name": "connected", "profile": "journey" if target == "main" else "focused",
+                 "command": 'test "$PYTHONPATH" = "$PWD/src:$PWD" && test -f left && test -f right '
+                            '&& test ! -f .trader-development/pause'},
             ]
+            if target == "main":
+                track["checks"].append({"name": "CI fixture", "profile": "ci", "command": "git diff --check"})
         manifest["tracks"].append(track)
     (tmp_path / LOCAL_MANIFEST).parent.mkdir()
     (tmp_path / LOCAL_MANIFEST).write_text(yaml.safe_dump(manifest))
@@ -149,6 +153,7 @@ def test_independent_passes_do_not_admit_a_failing_combination(batch: harness.Ha
     assert _git(batch.root, "rev-parse", "HEAD") == result["inputs"]["base"]
 
 
+@pytest.mark.parametrize("batch", ["main", "develop"], indirect=True)
 def test_approved_candidate_lands_once_and_verification_holds_the_queue(
     batch: harness.HarnessConfig, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -160,12 +165,11 @@ def test_approved_candidate_lands_once_and_verification_holds_the_queue(
     with pytest.raises(harness.HarnessError, match="human approval"):
         harness.land(batch, "combined", sha)
     assert harness.main([*cli, "landing-approve", "combined", "--commit", sha, "--notes", "fixture review"]) == 0
-    with harness._exclusive(batch, "main"), pytest.raises(harness.HarnessError, match="busy"):
+    with harness._exclusive(batch, batch.base_branch), pytest.raises(harness.HarnessError, match="busy"):
         harness.land(batch, "combined", sha)
     assert harness.main([*cli, "land", "combined", "--commit", sha]) == 0
     assert _git(batch.root, "rev-parse", "HEAD") == sha
-    pause = batch.worktrees_dir / "combined/.trader-development/pause"
-    pause.parent.mkdir(exist_ok=True)
+    pause = batch.root / ".trader-development/pause"
     pause.touch()
     with pytest.raises(harness.HarnessError, match="Post-landing"):
         harness.verify_landing(batch, "combined", sha)
@@ -175,6 +179,54 @@ def test_approved_candidate_lands_once_and_verification_holds_the_queue(
         harness.landing_check(batch, "combined")
     pause.unlink()
     assert harness.main([*cli, "landing-verify", "combined", "--commit", sha]) == 0
+    assert not harness._hold_path(batch).exists()
+    landing = harness._read_state(batch, batch.tracks[-1])["landing"]
+    assert landing["approval"]["target"] == landing["inputs"]["target"] == batch.base_branch
+    assert landing["approval"]["base"] == landing["inputs"]["base"]
+    assert [attempt["results"][0]["returncode"] for attempt in landing["verification"]] == [1, 0]
+
+
+def test_landed_database_journey_stays_in_its_registered_worktree(batch, monkeypatch):
+    """Only the worktree holding the private database receipt can exercise the landed database journey."""
+    sha = _repair(batch)
+    candidate = batch.tracks[-1]
+    db = harness.Check(
+        "private test store",
+        'test "$(git branch --show-current)" = dev/combined && test "$PYTHONPATH" = "$PWD/src:$PWD"',
+        "journey", requires_database=True,
+    )
+    track = replace(candidate, checks=(*candidate.checks, db))
+    config = replace(batch, tracks=(*batch.tracks[:-1], track))
+
+    def database(tree, mode):
+        assert Path(tree.path) == config.worktrees_dir / "combined" and mode == "test"
+        return SimpleNamespace(port=5432, name="fixture", password="fixture")
+
+    monkeypatch.setattr(harness, "load_database", database)
+    harness.landing_check(config, "combined")
+    harness.approve_landing(config, "combined", sha, "fixture approval")
+    harness.land(config, "combined", sha)
+    harness.verify_landing(config, "combined", sha)
+    assert not harness._hold_path(config).exists()
+
+
+@pytest.mark.parametrize("batch", ["develop"], indirect=True)
+def test_develop_approval_cannot_move_to_another_target_or_a_new_base(batch):
+    """A focused check belongs to one develop tip, even when main names the same revision."""
+    sha = _repair(batch)
+    harness.landing_check(batch, "combined")
+    harness.approve_landing(batch, "combined", sha, "local test decision")
+    _git(batch.root, "switch", "-c", "main")
+    with pytest.raises(harness.HarnessError, match="Expected develop"):
+        harness.land(batch, "combined", sha)
+    with pytest.raises(harness.HarnessError, match="matching"):
+        harness.land(replace(batch, base_branch="main"), "combined", sha)
+    _git(batch.root, "switch", "develop")
+    _git(batch.root, "commit", "--allow-empty", "-m", "target moved")
+    changed = _git(batch.root, "rev-parse", "HEAD")
+    with pytest.raises(harness.HarnessError):
+        harness.land(batch, "combined", sha)
+    assert _git(batch.root, "rev-parse", "HEAD") == changed
     assert not harness._hold_path(batch).exists()
 
 
