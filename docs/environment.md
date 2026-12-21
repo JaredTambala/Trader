@@ -207,7 +207,8 @@ retained snapshot and calendar settings used after the database connection is av
 The Console read contract does not provision a service principal, PostgreSQL roles, grants, credentials, or
 database-wide access policy. During local development, its migration DSN may use the existing developer database
 identity. Run installation explicitly; API startup never runs it. The installer includes a bounded, transactional
-version 9 scope-layout upgrade; review the [producer migration behavior](_packages/trader/event_store.md#upgrading-an-installed-version-9-scope)
+version 9 scope-layout upgrade. For an existing database, check the
+[retired crypto table blocker](#existing-local-trader-data) before running installation. Review the [producer migration behavior](_packages/trader/event_store.md#upgrading-an-installed-version-9-scope)
 before upgrading an existing deployment. External dependent objects block that upgrade and remain intact on rollback:
 
 <!-- verified: integration:postgres tests/trader/event_store/test_console_read_contract.py -->
@@ -245,7 +246,7 @@ TRADER_CONSOLE_DATABASE_URL='postgresql://reader:secret@127.0.0.1:5432/trader' \
   uv run python -m trader.event_store.console_read_contract status
 ```
 
-The report describes the version-1 API requirement and the producer's pending releases. It is a preflight explanation,
+The report describes the current Console API's contract 13 requirement and the producer's pending releases. It is a preflight explanation,
 not deployment discovery or a registry of external products; each database consumer separately validates the relations
 it declares and refreshes its own metadata after an explicit migration.
 
@@ -268,32 +269,67 @@ size, acquisition/open/close timeouts, statement timeout, and presentation timez
 
 ### Existing local Trader data
 
-The dedicated Console demo is intentionally empty. To inspect the existing local Trader market data, install the current
-producer-owned read contract explicitly against the local `trader` database, then configure the API with
-`TRADER_CONSOLE_DATABASE_URL=postgresql://trader:traderpass@127.0.0.1:5432/trader`,
+If you arrived from [Getting Started](workflows/getting_started.md) via the
+[Console connection lesson](workflows/console_connection.md#finish-the-session), keep the two databases separate.
+The ready synthetic demo (scope `console-demo`) intentionally has no datasets. The current producer contract
+(version 13) publishes **equity only**: Data lists stock datasets and bounded OHLCV bars from
+`console_read.stock_bars` when the selected database contains equity bars. Installation publishes views; it does not
+load prices. The stock/crypto inventory below is a dated contract 11 observation, not an installation target.
+
+**Before installing against existing data**, use the [connected status and verifier](#console-database-access)
+with `TRADER_CONSOLE_DATABASE_URL` set to the database you intend to use. Offline status shows the release
+requirements; connected status and verify check metadata and relation shapes, not whether a retired source table
+contains rows. With a SQL client connected to the same database and an identity that can read the legacy table,
+run this read-only check:
+
+```sql
+BEGIN READ ONLY;
+SELECT to_regclass('public.crypto_bar_events') AS retired_table;
+```
+
+Only if `retired_table` is not NULL, run the following in the same session:
+
+```sql
+SELECT EXISTS (SELECT 1 FROM public.crypto_bar_events) AS has_legacy_rows;
+```
+
+End the read-only transaction with `COMMIT;` in either case. If the check fails, do not treat that as proof
+that the table is empty.
+
+If `has_legacy_rows` is true, stop. The installer locks `public.crypto_bar_events` and refuses a populated
+table with “Empty the retired crypto dataset before installing the equity read contract,” rolling back the
+installation transaction. The message is a blocker, not a cleanup instruction. Keep the existing database and
+working API intact; use a separate equity database for the current Console or defer the upgrade until the data
+owner has approved a preservation plan. Do not delete or truncate rows, drop schemas, or use `CASCADE` to get
+past the blocker. An absent or empty table clears only this check: on successful installation the retired view
+and any empty retired table are removed with `RESTRICT`. Unsupported scope layouts and external dependencies
+can still block installation.
+
+On a suitable database with the Trader producer tables, use the explicit [installation command](#console-database-access)
+with the migration owner's DSN if contract 13 is not installed. Verify the selected database before switching
+from a working API. Configure `TRADER_CONSOLE_DATABASE_URL` for that database and, for example, set
 `TRADER_CONSOLE_SCOPE_ID=trader-local`, `TRADER_CONSOLE_SCOPE_DISPLAY_NAME='Trader local data'`, and
-`TRADER_CONSOLE_SCOPE_ENVIRONMENT=backtest`. Start `uv run trader-console-api` and the separate frontend; `/data`
-then discovers the published `console_read` stock/crypto datasets and bounded OHLCV bars. This path reads the
-producer-owned views only and does not copy, truncate, or otherwise mutate market-data rows. Keep the synthetic demo
-available for isolated outage and compatibility exercises.
+`TRADER_CONSOLE_SCOPE_ENVIRONMENT=backtest`. Start `uv run --extra console trader-console-api` and point the
+[separate frontend](_packages/trader_console/README.md#start-the-screen) at it with `TRADER_CONSOLE_API_ORIGIN`
+(default `http://127.0.0.1:8001`). In Connection, confirm the intended scope and **Database schema: Compatible**
+(`/health/ready`); liveness alone is not enough. Open **Data** (`/data`) to check the stock inventory and, if
+present, open a dataset to inspect its bars. These reads do not mutate market-data rows.
 
-Run the contract verifier before replacing a working API process. The supported installer now upgrades the exact
-version 9 `backtest_scope` layout transactionally to the canonical version 11 layout, rebuilding only its checked
-producer-owned dependent views and retaining existing owners and grants. Unknown layouts or external dependencies
-remain explicit blockers: retain the previous database/API, resolve the named dependency, and retry the installer.
-Do not drop the schema or use `CASCADE` to force an upgrade. API liveness alone does not prove that the selected database
-is compatible; check readiness and the published dataset inventory.
+#### Historical observation: contract 11 on 25 October 2026
 
-The local upgrade was verified on 25 October 2026: the `trader` database now publishes contract 11, with all
-77,956,963 crypto bars and 1,579,151 stock bars retained. Exact source counts and relation identities matched before
-and after; bar-row fingerprints used a deterministic bounded sample, while other source relations were fully hashed.
-The normal API on `127.0.0.1:29976` admits scope `trader-local`, and the rebuilt frontend on `127.0.0.1:25059` targets
-it. Browser navigation and hard refresh showed the real dataset catalog and OHLCV chart; public inventory reports
-178 datasets and both experiment/run lists and existing comparison definitions return HTTP 200. Local schema-only
-backup, source evidence, HTTP responses and browser screenshots are retained under `artifacts/console_scope_migration/`.
+The local version 9 scope-layout upgrade to contract 11 retained all 77,956,963 crypto bars and 1,579,151 stock
+bars in the `trader` database. Exact source counts and relation identities matched before and after; bar-row
+fingerprints used a deterministic bounded sample, while other source relations were fully hashed. At the time,
+the API on `127.0.0.1:29976` admitted scope `trader-local` and the rebuilt frontend on `127.0.0.1:25059`
+targeted it. Browser navigation and hard refresh showed the dataset catalog and OHLCV chart; the public inventory
+reported 178 datasets, and experiment/run lists and existing comparison definitions returned HTTP 200. Local
+schema-only backup, source evidence, HTTP responses and browser screenshots were retained under
+`artifacts/console_scope_migration/`. These observations do not establish today's database contents, contract 13
+compatibility, or current crypto support.
 
-This verifies the producer upgrade and public market-data reads, with explicit remaining deployment gaps. Saved
-data scopes require separate Console-owned storage: HTTP 503 `saved_data_scope_storage_unavailable` means the
+#### Separate Console-owned storage and authentication
+
+Saved data scopes require separate Console-owned storage: HTTP 503 `saved_data_scope_storage_unavailable` means the
 selected database lacks the expected table shape. Use the explicit
 `python -m trader_console_api.repositories.saved_data_scopes_schema install` command with the selected
 `TRADER_CONSOLE_DATABASE_URL`, then run the same module with `status`. Installation is additive and safe to repeat;
@@ -310,8 +346,8 @@ so this setup did not create a scope with invented evidence references. Installe
 under `artifacts/console_saved_scope_setup/`.
 One full real-run detail request exceeded a 45-second client limit, so full backtest
 review and eligible comparison save/reopen are not qualified by this deployment check. These follow-ups belong to
-the linked local deployment work rather than the producer migration. The previous isolated API on port 29975 remains
-available for separate synthetic testing; the frontend now uses the real-data API.
+the linked local deployment work rather than the producer migration. At the time, the isolated API on port 29975 was kept
+for synthetic testing and the frontend targeted the real-data API.
 
 The normal API entrypoint supports explicitly configured local human authentication. Configure the
 [local provider](_packages/trader_console_api/usage.md#supported-local-human-authentication) before using protected
@@ -332,14 +368,14 @@ Rollback is an owner action and removes only the Console schema. It refuses to c
 <!-- verified: integration:postgres tests/trader/event_store/test_console_read_contract.py -->
 ```bash
 export TRADER_CONSOLE_MIGRATION_DSN='postgresql://migration-owner:secret@127.0.0.1:5432/trader'
-uv run trader-console-read-contract rollback --confirm-version 2
+uv run trader-console-read-contract rollback --confirm-version 13
 unset TRADER_CONSOLE_MIGRATION_DSN
 ```
 
 ## Installation profiles
 
 One distribution ships all seven package namespaces and their docs. The base installation supports core replay,
-stock/crypto provider adapters and deterministic research services. It retains Alpaca, PostgreSQL, Pydantic, YAML and
+equity market-data provider adapters and deterministic research services. It retains Alpaca, PostgreSQL, Pydantic, YAML and
 environment loading; it does not install graph agents, PDF extraction or transport servers.
 
 | Extra | Capability |

@@ -16,19 +16,25 @@ from trader.event_store.console_read_contract import (
     CONSOLE_READ_CONTRACT_VERSION,
     CONSOLE_READ_COLUMNS,
     CONSOLE_READ_SOURCES,
+    CONSOLE_READ_VERSION_QUERY,
     CONSOLE_READ_VIEW_SQL,
     assess_console_read_compatibility,
+    install_console_read_contract,
 )
 
 
 class _QueryResult:
-    def fetchone(self) -> None:
-        return None
+    def __init__(self, row: tuple[object, ...] | None) -> None:
+        self.row = row
+
+    def fetchone(self) -> tuple[object, ...] | None:
+        return self.row
 
 
 class _RecordingConnection:
-    def __init__(self) -> None:
+    def __init__(self, rows: dict[str, tuple[object, ...]] | None = None) -> None:
         self.statements: list[str] = []
+        self.rows = rows or {}
 
     def transaction(self) -> nullcontext[None]:
         return nullcontext()
@@ -39,7 +45,7 @@ class _RecordingConnection:
         del parameters
         rendered = statement if isinstance(statement, str) else statement.as_string()
         self.statements.append(rendered)
-        return _QueryResult()
+        return _QueryResult(self.rows.get(rendered))
 
 
 def test_console_read_contract_uses_explicit_allowlisted_columns() -> None:
@@ -73,6 +79,8 @@ def test_console_read_contract_uses_explicit_allowlisted_columns() -> None:
         (2, 2, 1, False, "console_consumer_too_old"),
         (1, 1, 2, False, "console_read_contract_too_old"),
         (1, 2, 1, False, "console_read_contract_invalid"),
+        (11, 1, 13, False, "console_read_contract_too_old"),
+        (13, 13, 13, True, None),
         (None, None, 1, False, "console_read_contract_missing"),
     ],
 )
@@ -136,8 +144,6 @@ def test_console_read_relation_names_do_not_encode_contract_version() -> None:
 
 def test_install_plan_does_not_provision_database_authorization() -> None:
     """Keep roles, credentials, grants, and revocations outside contract installation."""
-    from trader.event_store.console_read_contract import install_console_read_contract
-
     connection = _RecordingConnection()
 
     install_console_read_contract(connection)
@@ -147,3 +153,42 @@ def test_install_plan_does_not_provision_database_authorization() -> None:
     assert "ALTER ROLE" not in migration_sql
     assert "GRANT " not in migration_sql
     assert "REVOKE " not in migration_sql
+
+
+def test_fresh_install_publishes_only_equity_bars() -> None:
+    """Publish the stock bar view without recreating retired crypto views."""
+    connection = _RecordingConnection()
+
+    install_console_read_contract(connection)
+
+    views = [
+        stmt for stmt in connection.statements if stmt.lstrip().startswith("CREATE OR REPLACE VIEW")
+    ]
+    assert any(
+        'console_read."stock_bars"' in stmt and 'public."stock_bar_events"' in stmt
+        for stmt in views
+    )
+    assert all("crypto_bars" not in stmt and "crypto_bar_events" not in stmt for stmt in views)
+
+
+def test_populated_legacy_crypto_table_blocks_contract_13_installation() -> None:
+    """Refuse the historical database before retiring the relations or publishing 13."""
+    connection = _RecordingConnection({
+        CONSOLE_READ_VERSION_QUERY: (11, 1),
+        "SELECT to_regclass('public.crypto_bar_events')": ("crypto_bar_events",),
+        "SELECT 1 FROM public.crypto_bar_events LIMIT 1": (1,),
+    })
+
+    with pytest.raises(RuntimeError, match="Empty the retired crypto dataset"):
+        install_console_read_contract(connection)
+
+    assert connection.statements[-2:] == [
+        "LOCK TABLE public.crypto_bar_events IN ACCESS EXCLUSIVE MODE",
+        "SELECT 1 FROM public.crypto_bar_events LIMIT 1",
+    ]
+    assert not any(
+        stmt.lstrip().startswith((
+            "DROP ", "DELETE ", "TRUNCATE ", "INSERT INTO console_read.contract_versions",
+        ))
+        for stmt in connection.statements
+    )
