@@ -128,16 +128,24 @@ Compare the same `client_order_id` in `local_open`, `broker_open_in_scope` and `
 For example, an accepted order visible only in the broker's in-scope list is still an open broker obligation.
 Look up its client order ID in local order history. An ID absent from the local open list may already have a terminal
 event, such as a local cancellation.
-If the account, scope or broker response is uncertain, keep the halt in place and resolve that uncertainty before
-choosing either procedure. The [Core order recovery runbook](_packages/trader/operations.md#order-recovery-runbook)
+Review every row in `local_open`, including symbols outside the configuration and orders from earlier runs.
+Reconciliation can append events for any of these rows in the selected event store. The configured universe
+limits which broker-open orders can be adopted, not which existing local open orders can be repaired.
+Clean-start instead closes only local open rows matching the configured symbol set (normalized using the
+configured asset class). An empty symbol set does not restrict clean-start. With only SPY configured and both
+SPY and AAPL locally open, reconciliation can change both; clean-start changes only SPY.
+
+Establish the broker disposition of every locally open order before choosing a repair. If any row is unaccounted
+for, or the account, scope or broker response is uncertain, keep the halt in place and run neither command.
+The [Core order recovery runbook](_packages/trader/operations.md#order-recovery-runbook)
 owns both operations.
 
 ### Reconcile when local history must follow the broker
 
-Choose this branch to resume with the broker's order accounted for. Reconciliation can append a missing local
+Choose this branch only after accounting for the full local write scope above. Reconciliation can append a missing local
 record for an in-scope broker-open order whose client order ID has no local history, or update an open local order
-from its broker status. If that ID already has a terminal local event, the helper skips adoption. Keep the halt set
-and investigate why the broker still has the order open.
+from its broker status, with a fill event when applicable. If the broker-open ID already has a terminal local
+event, the helper skips adoption. Keep the halt set and investigate why the broker still has the order open.
 
 An earlier submission may already have filled and disappeared from the broker's open list. Check its individual
 order status and fills in the intended account before choosing reconciliation. If the helper finds no match in the
@@ -159,9 +167,9 @@ broker order causes reconciliation to fail.
 ### Clean up local records for a deliberate fresh start
 
 Choose this branch only when you have handled the broker obligations separately and intend to close the remaining
-local open records for the configured symbols and asset class. Clean-start appends local cancellation events and
+local open records in the clean-start scope above. Clean-start appends local cancellation events and
 preserves earlier history. It never contacts the broker. If you still need an open broker order represented locally,
-use the reconciliation branch above.
+consider reconciliation only after accounting for every local open row.
 
 <!-- verified: integration:postgres/provider tests/trader/runtime/test_order_recovery.py -->
 ```bash
@@ -169,8 +177,9 @@ uv run python run_order_recovery.py configs/example.yaml clean-start
 uv run python run_order_recovery.py configs/example.yaml report
 ```
 
-The affected IDs should disappear from `local_open`. If an ID still appears in a broker-open list, the broker
-obligation is still open even though the latest local event says `canceled`. Resolve it before restarting.
+The affected IDs should disappear from `local_open`; out-of-scope local rows remain. If an ID still appears in a
+broker-open list, the broker obligation is still open even though the latest local event says `canceled`. Resolve
+it before restarting.
 
 ### After an interrupted run
 

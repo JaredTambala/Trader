@@ -313,3 +313,66 @@ def test_report_identifies_out_of_scope_broker_orders(tmp_path) -> None:
 
     assert report.broker_open_in_scope == 0
     assert report.broker_open_out_of_scope == 1
+
+
+@pytest.mark.parametrize(
+    ("mode", "closures"),
+    [
+        ("resume", [("AAPL", "reconciled_missing"), ("SPY", "reconciled_missing")]),
+        ("clean_start", [("SPY", "local_clean_start")]),
+    ],
+)
+def test_recovery_local_write_scope(tmp_path, mode, closures) -> None:
+    """Reconcile all local opens; clean-start only the configured symbol."""
+    store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
+    baseline = [("AAPL", "submitted", None), ("SPY", "submitted", None)]
+    for symbol, status, reason in baseline:
+        store.record_event(
+            "order_events",
+            {
+                "order_event_id": f"evt_{symbol}",
+                "client_order_id": f"cid_{symbol}",
+                "run_id": f"run_{symbol}",
+                "session_id": f"run_{symbol}",
+                "cycle_id": f"cycle_{symbol}",
+                "symbol": symbol,
+                "side": "buy",
+                "qty": 1.0,
+                "order_type": "market",
+                "status": status,
+                "broker_order_id": None,
+                "rejection_reason": reason,
+                "created_at": datetime(2026, 1, 20, tzinfo=timezone.utc),
+            },
+        )
+
+    if mode == "resume":
+        report = run_startup_recovery(
+            event_store=store,
+            broker=_broker(store, FakeTradingClient()),
+            configured_symbols=("SPY",),
+            configured_asset_class="us_equity",
+            mode=mode,
+        )
+        assert report.local_closed_missing == 2
+    else:
+        report = run_local_clean_start(
+            event_store=store,
+            configured_symbols=("SPY",),
+            configured_asset_class="us_equity",
+        )
+        assert report.local_clean_start_closed == 1
+
+    assert {row["client_order_id"] for row in report.local_open} == {
+        "cid_AAPL",
+        "cid_SPY",
+    }
+    history = store.connection().execute(
+        """
+        SELECT symbol, status, rejection_reason
+        FROM order_events
+        ORDER BY symbol, created_at
+        """
+    ).fetchall()
+    expected = baseline + [(symbol, "canceled", reason) for symbol, reason in closures]
+    assert history == sorted(expected, key=lambda row: row[0])
